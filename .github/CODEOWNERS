@@ -1,5 +1,5 @@
 # The designated approver owns all repository content
-* @alumban21
+* @alumban21 @bboy2009
 
 # The designated approver also owns this configuration
-/.github/CODEOWNERS @alumban21
+/.github/CODEOWNERS @alumban21 @bboy2009
