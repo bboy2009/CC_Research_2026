@@ -1,0 +1,15 @@
+Step 00a: Data model definitions
+Step 00b: Set up process flow for image processing
+Step 00c: Set configurations
+Step 00d: Validate configurations
+Step 01:  Load Image
+Step 02a: Pre-process: Detect blue background >> output 1 image file
+Step 02b: Pre-process: Invert background mask to obtain object mask >> output 1 image file
+Step 02c: Pre-process: Clean object mask >> output 1 image file
+Step 03a: Process: Use distance transform + watershed to separate touching objects
+Step 03b: Process: Extract one contour per object
+Step 04:  Process: Measure area, perimeter, length, width, center, and angle
+Step 03d: Process: Draw contours and measurement axes
+Step 04:  Save images and measurement data in CSV format
+
+
