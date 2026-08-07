@@ -60,3 +60,87 @@ For every source image:
 For the complete execution:
 
 batch_summary.csv
+
+
+
+For SYSTEM_PROTO_2 =========================================================
+
+# Pill Dispenser Vision Prototype
+
+## Overview
+
+This project is an AI-powered pill identification prototype using OpenAI Vision.
+
+The prototype performs the following:
+
+- Load calibration data
+- Process one or more images
+- Identify and count pills
+- Save measurements to SQLite
+- Export CSV reports
+- Save the raw JSON response
+- (Optional) Generate annotated images
+
+The prototype does NOT include:
+
+- Webcam support
+- Arduino integration
+- Scheduler
+- Frontend
+
+These will be added in the production system.
+
+---
+
+## Project Structure
+
+```
+vision_prototype/
+
+config/
+database/
+models/
+vision/
+reporting/
+utilities/
+
+images/
+calibration/
+outputs/
+logs/
+tests/
+```
+
+---
+
+## Create Virtual Environment
+
+Windows
+
+```bash
+python -m venv .venv
+```
+
+Activate
+
+```bash
+.venv\Scripts\activate
+```
+
+Install
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+Generate requirements.txt
+
+```bash
+pip-compile requirements.in
+```
+
+Run
+
+```bash
+python main.py
+```

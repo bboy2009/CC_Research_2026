@@ -5,8 +5,8 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from src.my_system.features.image_process_GenAI.flow_orchestrator import run_pipeline
-from src.my_system.features.image_process_GenAI.models import AppConfig, ProcessingOptions
+from src.system_proto_1.features.image_process_GenAI.flow_orchestrator import run_pipeline
+from src.system_proto_1.features.image_process_GenAI.models import AppConfig, ProcessingOptions
 
 
 # -----------------------------------------------------------------------------
@@ -14,10 +14,10 @@ from src.my_system.features.image_process_GenAI.models import AppConfig, Process
 # -----------------------------------------------------------------------------
 
 # This can point to one image or to a directory containing multiple images.
-INPUT_PATH = Path("data/samples/SampleSet01/Pill_B_7.jpg")
+INPUT_PATH = Path("data/samples/SampleSet01/Pill_C_6.jpg")
 
 # All generated JSON, CSV, and annotated JPG files are written here.
-OUTPUT_DIRECTORY = Path("data/output/pill_annotations")
+OUTPUT_DIRECTORY = Path("data/system_proto_1/output/pill_annotations")
 
 # OpenAI model and request configuration.
 APP_CONFIG = AppConfig(

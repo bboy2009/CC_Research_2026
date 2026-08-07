@@ -2,7 +2,7 @@ from __future__ import annotations
 import base64
 import mimetypes
 from pathlib import Path
-from src.my_system.features.image_process_GenAI.models import SUPPORTED_IMAGE_EXTENSIONS
+from src.system_proto_1.features.image_process_GenAI.models import SUPPORTED_IMAGE_EXTENSIONS
 
 
 def collect_images(input_path: Path) -> list[Path]:
