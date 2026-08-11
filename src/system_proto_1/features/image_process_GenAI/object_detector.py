@@ -7,8 +7,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, TypeVar
 from openai import OpenAI
-from src.my_system.features.image_process_GenAI.image_loader import encode_image_as_data_url
-from src.my_system.features.image_process_GenAI.models import AnalysisResult, AppConfig
+from src.system_proto_1.features.image_process_GenAI.image_loader import encode_image_as_data_url
+from src.system_proto_1.features.image_process_GenAI.models import AnalysisResult, AppConfig
 
 
 ANALYSIS_PROMPT = """

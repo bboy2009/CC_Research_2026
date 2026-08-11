@@ -3,10 +3,10 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 from openai import OpenAI
-from src.my_system.features.image_process_GenAI.image_loader import collect_images
-from src.my_system.features.image_process_GenAI.models import AppConfig, ProcessingOptions, ProcessingResult
-from src.my_system.features.image_process_GenAI.object_detector import identify_objects
-from src.my_system.features.image_process_GenAI.output_generator import (
+from src.system_proto_1.features.image_process_GenAI.image_loader import collect_images
+from src.system_proto_1.features.image_process_GenAI.models import AppConfig, ProcessingOptions, ProcessingResult
+from src.system_proto_1.features.image_process_GenAI.object_detector import identify_objects
+from src.system_proto_1.features.image_process_GenAI.output_generator import (
     build_output_paths,
     generate_annotated_image,
     save_analysis_outputs,

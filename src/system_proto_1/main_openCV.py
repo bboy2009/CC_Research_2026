@@ -1,10 +1,10 @@
 from pathlib import Path
-from src.my_system.features.image_process_openCV.flow_orchestrator import process_image
-from src.my_system.features.image_process_openCV.models import (
+from src.system_proto_1.features.image_process_openCV.flow_orchestrator import process_image
+from src.system_proto_1.features.image_process_openCV.models import (
     DetectorConfig,
     SegmentationMethod,
 )
-# from my_system.features.image_process.preprocess_image_v1 import process_image
+# from src.system_proto_1.features.image_process.preprocess_image_v1 import process_image
 
 
 if __name__ == "__main__":

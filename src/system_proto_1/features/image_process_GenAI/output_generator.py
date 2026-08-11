@@ -6,8 +6,8 @@ import json
 from pathlib import Path
 from typing import Any
 from openai import OpenAI
-from src.my_system.features.image_process_GenAI.models import AnalysisResult, AppConfig, OutputPaths, ProcessingResult
-from src.my_system.features.image_process_GenAI.object_detector import call_with_retries
+from src.system_proto_1.features.image_process_GenAI.models import AnalysisResult, AppConfig, OutputPaths, ProcessingResult
+from src.system_proto_1.features.image_process_GenAI.object_detector import call_with_retries
 
 
 ANNOTATION_PROMPT_TEMPLATE = """
