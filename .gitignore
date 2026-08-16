@@ -1,23 +1,45 @@
-# Virtual environments
+# Python virtual environments
 venv/
 env/
 .venv/
 
-# Python cache
+# Python bytecode / cache
 __pycache__/
 *.py[cod]
+*$py.class
 
-# Environment variables and secrets
+# Local environment variables and secrets
 .env
+.env.local
 
-# VS Code settings
+# VS Code is ignored by default for personal settings.
+# Remove this line later if shared workspace settings are intentionally committed.
 .vscode/
 
 # Operating system files
 .DS_Store
 Thumbs.db
 
-# Build files
+# Build files / packages
 dist/
 build/
 *.egg-info/
+
+# Tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Coverage
+.coverage
+.coverage.*
+htmlcov/
+
+# Runtime database and logs
+data/medicine_dispenser/database/*.db
+data/medicine_dispenser/database/*.db-*
+logs/*.log
+
+# OS/editor noise
+.DS_Store
+Thumbs.db

@@ -1,0 +1,253 @@
+name: Medicine Dispenser CI
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+
+# ---------------------------------------------------------------------------
+# Minimum permissions required by this workflow.
+# ---------------------------------------------------------------------------
+
+permissions:
+  contents: read
+
+
+# ---------------------------------------------------------------------------
+# If another commit is pushed to the same branch while CI is still running,
+# cancel the older run.
+# ---------------------------------------------------------------------------
+
+concurrency:
+  group: medicine-dispenser-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+
+jobs:
+
+  validate:
+
+    name: Validate Medicine Dispenser
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 15
+
+
+    steps:
+
+      # ---------------------------------------------------------------------
+      # 1. Checkout repository
+      # ---------------------------------------------------------------------
+
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+
+      # ---------------------------------------------------------------------
+      # 2. Set up Python
+      #
+      # Keep this aligned with the Python version used by the current
+      # development environment.
+      #
+      # setup-python also caches pip downloads based on the compiled
+      # requirement lock files.
+      # ---------------------------------------------------------------------
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+
+          cache: "pip"
+
+          cache-dependency-path: |
+            requirements/medicine-dispenser.txt
+            requirements/medicine-dispenser-dev.txt
+
+
+      # ---------------------------------------------------------------------
+      # 3. Display environment information
+      #
+      # This is useful when debugging CI without modifying anything.
+      # ---------------------------------------------------------------------
+
+      - name: Display Python environment
+        run: |
+          python --version
+          python -m pip --version
+
+
+      # ---------------------------------------------------------------------
+      # 4. Verify required lock files exist
+      # ---------------------------------------------------------------------
+
+      - name: Verify requirement lock files
+        shell: bash
+        run: |
+          test -f requirements/medicine-dispenser.txt
+          test -f requirements/medicine-dispenser-dev.txt
+
+
+      # ---------------------------------------------------------------------
+      # 5. Guard against editable requirements in the generated lock files.
+      #
+      # Editable requirements such as:
+      #
+      #   -e .
+      #
+      # must not appear in either lock file.
+      # ---------------------------------------------------------------------
+
+      - name: Verify lock files contain no editable requirements
+        shell: bash
+        run: |
+          if grep -Eq '^[[:space:]]*-e[[:space:]]+' \
+            requirements/medicine-dispenser.txt \
+            requirements/medicine-dispenser-dev.txt
+          then
+            echo "ERROR: Editable requirement found in generated lock file."
+            exit 1
+          fi
+
+          echo "Requirement lock files contain no editable requirements."
+
+
+      # ---------------------------------------------------------------------
+      # 6. Install production dependencies
+      #
+      # CI consumes the already-compiled lock file.
+      #
+      # It does NOT run pip-compile.
+      # ---------------------------------------------------------------------
+
+      - name: Install production dependencies
+        run: |
+          python -m pip install \
+            -r requirements/medicine-dispenser.txt
+
+
+      # ---------------------------------------------------------------------
+      # 7. Install development/test dependencies
+      # ---------------------------------------------------------------------
+
+      - name: Install development dependencies
+        run: |
+          python -m pip install \
+            -r requirements/medicine-dispenser-dev.txt
+
+
+      # ---------------------------------------------------------------------
+      # 8. Install the Medicine Dispenser package itself.
+      #
+      # --no-deps is intentional because dependency installation was already
+      # completed from the compiled lock files.
+      # ---------------------------------------------------------------------
+
+      - name: Install Medicine Dispenser
+        run: |
+          python -m pip install \
+            --no-deps \
+            -e .
+
+
+      # ---------------------------------------------------------------------
+      # 9. Verify dependency consistency
+      # ---------------------------------------------------------------------
+
+      - name: Check dependency consistency
+        run: |
+          python -m pip check
+
+
+      # ---------------------------------------------------------------------
+      # 10. Verify the production package can be imported
+      # ---------------------------------------------------------------------
+
+      - name: Medicine Dispenser import smoke test
+        run: |
+          python -c "import medicine_dispenser; print('medicine_dispenser version:', medicine_dispenser.__version__)"
+
+
+      # ---------------------------------------------------------------------
+      # 11. Ruff lint
+      #
+      # IMPORTANT:
+      #
+      # Do not lint legacy prototypes as part of M0.
+      #
+      # Only validate:
+      #
+      #   src/medicine_dispenser
+      #   tests
+      # ---------------------------------------------------------------------
+
+      - name: Ruff lint
+        run: |
+          python -m ruff check \
+            src/medicine_dispenser \
+            tests
+
+
+      # ---------------------------------------------------------------------
+      # 12. Ruff formatting validation
+      # ---------------------------------------------------------------------
+
+      - name: Ruff format check
+        run: |
+          python -m ruff format \
+            --check \
+            src/medicine_dispenser \
+            tests
+
+
+      # ---------------------------------------------------------------------
+      # 13. Static type checking
+      # ---------------------------------------------------------------------
+
+      - name: Mypy
+        run: |
+          python -m mypy \
+            src/medicine_dispenser \
+            tests
+
+
+      # ---------------------------------------------------------------------
+      # 14. Unit/integration tests + coverage
+      # ---------------------------------------------------------------------
+
+      - name: Pytest
+        run: |
+          python -m pytest \
+            --cov=medicine_dispenser \
+            --cov-report=term-missing
+
+
+      # ---------------------------------------------------------------------
+      # 15. Application startup smoke test
+      #
+      # M0 main.py should start, load configuration and exit successfully.
+      # ---------------------------------------------------------------------
+
+      - name: Application startup smoke test
+        env:
+          ENVIRONMENT: test
+          SIMULATION_MODE: "true"
+        run: |
+          python -m medicine_dispenser.main
+
+
+      # ---------------------------------------------------------------------
+      # 16. Final confirmation
+      # ---------------------------------------------------------------------
+
+      - name: M0 validation complete
+        run: |
+          echo "Medicine Dispenser Milestone 0 validation passed."

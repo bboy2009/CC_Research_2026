@@ -1,0 +1,16 @@
+# Medicine Dispenser - development dependencies
+#
+# Reuse the compiled production dependency versions.
+#
+# This path is written relative to the repository root because setup_m0.ps1
+# runs pip-tools from the repository root.
+-c medicine-dispenser.txt
+
+# Keep the exact pip-tools version already approved for the shared prototype
+# environment. The setup script does not install or upgrade pip-tools itself.
+pip-tools==7.6.0
+
+mypy>=1.14,<2
+pytest>=8,<10
+pytest-cov>=5,<8
+ruff>=0.9,<1
