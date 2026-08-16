@@ -1,0 +1,14 @@
+# Medicine Dispenser - production dependencies
+#
+# IMPORTANT:
+# Do not place "-e ." in this file.
+# The local project is installed separately by setup_m0.ps1 using:
+#
+#   python -m pip install --no-deps -e .
+#
+# Keeping editable requirements out of the compiled requirement files avoids
+# pip constraint errors when production/development locks are layered.
+
+pydantic>=2.10,<3
+pydantic-settings>=2.7,<3
+python-dotenv>=1.0,<2

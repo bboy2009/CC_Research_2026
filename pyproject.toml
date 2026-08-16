@@ -1,0 +1,77 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+
+[project]
+name = "medicine-dispenser"
+version = "0.1.0"
+description = "Production software foundation for the Medicine Dispensing Device."
+readme = "docs/development/M0_PRODUCTION_FOUNDATION.md"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.10,<3",
+    "pydantic-settings>=2.7,<3",
+    "python-dotenv>=1.0,<2",
+]
+
+
+[project.optional-dependencies]
+dev = [
+    "mypy>=1.14,<2",
+    "pip-tools==7.6.0",
+    "pytest>=8,<10",
+    "pytest-cov>=5,<8",
+    "ruff>=0.9,<1",
+]
+
+
+[project.scripts]
+medicine-dispenser = "medicine_dispenser.main:main"
+
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["medicine_dispenser*"]
+
+
+[tool.setuptools.package-data]
+medicine_dispenser = ["py.typed"]
+
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = [
+    "-ra",
+    "--strict-config",
+    "--strict-markers",
+]
+
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "I",
+    "UP",
+    "B",
+]
+
+
+[tool.ruff.lint.isort]
+known-first-party = ["medicine_dispenser"]
+
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src/medicine_dispenser", "tests"]
+warn_unused_configs = true
+pretty = true
