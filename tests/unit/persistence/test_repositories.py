@@ -17,6 +17,7 @@ from medicine_dispenser.persistence import Database, SqliteUnitOfWork
 
 def test_core_domain_objects_round_trip_through_repositories(tmp_path: Path) -> None:
     database = Database(tmp_path / "medicine_dispenser.db")
+    database.initialize()
 
     patient = Patient(1, "Patient One", "UTC")
     medication = Medication(1, "Medication A", strength="10 mg")

@@ -81,22 +81,16 @@ data/medicine_dispenser/**
 
 
 # ---------------------------------------------------------------------------
-# Notes about prototype data
+# Prototype runtime data
 # ---------------------------------------------------------------------------
 #
-# Prototype data directories are intentionally NOT blanket-ignored here.
-# Existing prototype research/calibration assets may already be versioned and
-# should not be silently removed from source control.
+# Prototype runtime-data directories are ignored for new/untracked files to
+# avoid accidentally adding large research outputs, calibration images, or
+# generated databases. Files that are already tracked by Git remain tracked
+# until explicitly removed from the index.
 #
-# If large/generated prototype datasets need cleanup later, add explicit rules
-# for those directories after reviewing what is currently tracked.
-#
-# Examples:
-#   data/system_proto_1/
-#   data/system_proto_2/
-#   data/system_proto_3/
+# Review prototype assets deliberately before adding new data to source control.
 
 data/system_proto_1/
 data/system_proto_2/
 data/system_proto_3/
-

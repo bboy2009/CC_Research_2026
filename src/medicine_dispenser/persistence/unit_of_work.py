@@ -30,7 +30,6 @@ class SqliteUnitOfWork:
     def __enter__(self) -> Self:
         if self._connection is not None:
             raise RuntimeError("Unit of Work is already active.")
-        self._database.initialize()
         self._connection = self._database.connect()
         self._connection.execute("BEGIN")
         self._completed = False

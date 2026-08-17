@@ -22,8 +22,10 @@ powershell -ExecutionPolicy Bypass -File .\scripts\run_medicine_dispenser.ps1 -V
 "@
 }
 
-Write-Host "Starting Medicine Dispenser..."
+Write-Host "Starting Medicine Dispenser API..."
 Write-Host "Shared virtual environment: $VenvPath"
+Write-Host "Default URL: http://127.0.0.1:8000"
+Write-Host "OpenAPI docs: http://127.0.0.1:8000/docs"
 Write-Host ""
 
 & $PythonPath -m medicine_dispenser.main

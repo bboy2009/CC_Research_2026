@@ -23,6 +23,7 @@ from medicine_dispenser.persistence import Database, SqliteUnitOfWork
 
 def test_extended_repositories_round_trip(tmp_path: Path) -> None:
     database = Database(tmp_path / "medicine_dispenser.db")
+    database.initialize()
     occurred_at = datetime(2026, 8, 17, 8, 30, tzinfo=UTC)
 
     dose = ScheduledDose(1, 1, occurred_at)

@@ -8,7 +8,7 @@ The implementation provides:
 
 - connection-per-workflow SQLite access;
 - `PRAGMA foreign_keys = ON` on every connection;
-- deterministic ordered migrations;
+- deterministic ordered migrations executed at application startup;
 - schema version history;
 - concrete SQLite repositories;
 - technology-independent repository and Unit-of-Work ports;
@@ -30,6 +30,16 @@ with SqliteUnitOfWork(database) as uow:
 ```
 
 If the workflow raises before `commit()`, the entire transaction is rolled back.
+
+## Database Initialization Rule
+
+Schema creation and migration are application-startup responsibilities. `SqliteUnitOfWork`
+does not call `Database.initialize()` and therefore does not acquire a migration/write lock on
+every API request. The production FastAPI composition root runs migrations once through the
+application lifespan before serving requests.
+
+Tests that construct persistence infrastructure directly must initialize their temporary
+database explicitly before opening a Unit of Work.
 
 ## Initial Schema
 
