@@ -1,0 +1,91 @@
+"""Application-facing device and simulation-control ports."""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import Protocol
+
+from medicine_dispenser.domain.enums import Station, StationLHandoffState
+from medicine_dispenser.domain.models import (
+    CarouselPose,
+    CarrierPosition,
+    CompartmentPlacement,
+)
+
+
+class DeviceState(StrEnum):
+    """High-level physical device state visible to the application."""
+
+    POWER_ON = "POWER_ON"
+    HOMING = "HOMING"
+    READY = "READY"
+    MOVING = "MOVING"
+    ACCESS_WAIT = "ACCESS_WAIT"
+    FAULT = "FAULT"
+
+
+class DeviceFault(StrEnum):
+    """Faults supported by the M2 stateful simulator."""
+
+    HOMING_FAILURE = "HOMING_FAILURE"
+    MOTION_TIMEOUT = "MOTION_TIMEOUT"
+    PARTIAL_REMOVAL = "PARTIAL_REMOVAL"
+    UNKNOWN_HANDOFF = "UNKNOWN_HANDOFF"
+    MISSING_COMPARTMENT = "MISSING_COMPARTMENT"
+    MOTOR_FAILURE = "MOTOR_FAILURE"
+
+
+class DeviceOperationError(RuntimeError):
+    """Raised when a device operation cannot safely complete."""
+
+
+@dataclass(frozen=True, slots=True)
+class DeviceStatus:
+    """Current application-facing status of the device."""
+
+    state: DeviceState
+    pose: CarouselPose
+    handoff_state: StationLHandoffState
+    lights_on: bool
+    active_fault: DeviceFault | None
+    homed: bool
+    last_action: str
+
+
+class DevicePort(Protocol):
+    """Stable application-facing mechanical device interface."""
+
+    def home(self) -> DeviceStatus: ...
+
+    def get_status(self) -> DeviceStatus: ...
+
+    def move_position_to_station(
+        self,
+        position: CarrierPosition,
+        station: Station,
+    ) -> DeviceStatus: ...
+
+    def light_on(self) -> DeviceStatus: ...
+
+    def light_off(self) -> DeviceStatus: ...
+
+    def get_handoff_state(self) -> StationLHandoffState: ...
+
+    def recover(self) -> DeviceStatus: ...
+
+
+class SimulationControlPort(Protocol):
+    """Development-only controls intentionally excluded from DevicePort."""
+
+    def synchronize(
+        self,
+        pose: CarouselPose,
+        placements: Sequence[CompartmentPlacement],
+    ) -> DeviceStatus: ...
+
+    def inject_fault(self, fault: DeviceFault) -> DeviceStatus: ...
+
+    def force_handoff_state(
+        self,
+        state: StationLHandoffState | None,
+    ) -> DeviceStatus: ...

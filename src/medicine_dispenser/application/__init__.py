@@ -7,6 +7,10 @@ from medicine_dispenser.application.errors import (
     ApplicationValidationError,
 )
 from medicine_dispenser.application.service import MedicineDispenserService, UnitOfWorkFactory
+from medicine_dispenser.application.simulator_service import (
+    SimulatorDevelopmentService,
+    SimulatorStatusView,
+)
 
 __all__ = [
     "ApplicationConflictError",
@@ -14,5 +18,7 @@ __all__ = [
     "ApplicationNotFoundError",
     "ApplicationValidationError",
     "MedicineDispenserService",
+    "SimulatorDevelopmentService",
+    "SimulatorStatusView",
     "UnitOfWorkFactory",
 ]

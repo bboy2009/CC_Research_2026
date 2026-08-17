@@ -1,5 +1,13 @@
 """Technology-independent ports used by the application layer."""
 
+from medicine_dispenser.ports.device_port import (
+    DeviceFault,
+    DeviceOperationError,
+    DevicePort,
+    DeviceState,
+    DeviceStatus,
+    SimulationControlPort,
+)
 from medicine_dispenser.ports.repositories import (
     CarouselRepositoryPort,
     CompartmentMedicationRepositoryPort,
@@ -18,6 +26,11 @@ __all__ = [
     "CarouselRepositoryPort",
     "CompartmentMedicationRepositoryPort",
     "CompartmentRepositoryPort",
+    "DeviceFault",
+    "DeviceOperationError",
+    "DevicePort",
+    "DeviceState",
+    "DeviceStatus",
     "DoseAssignmentRepositoryPort",
     "EventRepositoryPort",
     "MedicationRepositoryPort",
@@ -25,5 +38,6 @@ __all__ = [
     "PlacementRepositoryPort",
     "ScheduleRepositoryPort",
     "ScheduledDoseRepositoryPort",
+    "SimulationControlPort",
     "UnitOfWork",
 ]

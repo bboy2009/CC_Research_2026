@@ -1,4 +1,4 @@
-"""Pydantic request/response contracts for the initial production API."""
+"""Pydantic request/response contracts for the production API."""
 
 from datetime import date, datetime, time
 
@@ -21,6 +21,13 @@ class DeviceResponse(ApiModel):
     carrier_positions: int
     maximum_operational_compartments: int
     position_at_station_a: int
+    state: str | None = None
+    station_l_state: str | None = None
+    station_l_compartment_id: str | None = None
+    lights_on: bool | None = None
+    active_fault: str | None = None
+    homed: bool | None = None
+    last_action: str | None = None
 
 
 class CarouselPositionResponse(ApiModel):
@@ -127,3 +134,36 @@ class AlertResponse(ApiModel):
     message: str
     created_at: datetime
     state: str
+
+
+class SimulatorStatusResponse(ApiModel):
+    state: str
+    position_at_station_a: int
+    station_l_position: int
+    station_l_state: str
+    station_l_compartment_id: str | None
+    lights_on: bool
+    active_fault: str | None
+    homed: bool
+    last_action: str
+
+
+class SimulatorMoveRequest(ApiModel):
+    position: int = Field(ge=1, le=12)
+    station: str = Field(min_length=1, max_length=1)
+
+
+class SimulatorLightRequest(ApiModel):
+    on: bool
+
+
+class SimulatorInsertRequest(ApiModel):
+    compartment_id: str = Field(min_length=3)
+
+
+class SimulatorFaultRequest(ApiModel):
+    fault: str = Field(min_length=1)
+
+
+class SimulatorHandoffRequest(ApiModel):
+    state: str = Field(min_length=1)
