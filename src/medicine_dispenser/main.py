@@ -8,8 +8,12 @@ from contextlib import asynccontextmanager
 import uvicorn
 from fastapi import FastAPI
 
+from medicine_dispenser.adapters.device import SimulatedDeviceAdapter
 from medicine_dispenser.api import create_app
-from medicine_dispenser.application import MedicineDispenserService
+from medicine_dispenser.application import (
+    MedicineDispenserService,
+    SimulatorDevelopmentService,
+)
 from medicine_dispenser.config.logging_config import configure_logging
 from medicine_dispenser.config.settings import Settings
 from medicine_dispenser.persistence import Database, SqliteUnitOfWork
@@ -24,20 +28,36 @@ def create_settings() -> Settings:
 
 
 def create_application(settings: Settings | None = None) -> FastAPI:
-    """Compose concrete persistence infrastructure with the application/API layers."""
+    """Compose persistence, optional simulator, application services, and API."""
 
     runtime_settings = settings or create_settings()
     database = Database(runtime_settings.database_path)
-    service = MedicineDispenserService(lambda: SqliteUnitOfWork(database))
+
+    def unit_of_work_factory() -> SqliteUnitOfWork:
+        return SqliteUnitOfWork(database)
+
+    service = MedicineDispenserService(unit_of_work_factory)
+
+    development_service: SimulatorDevelopmentService | None = None
+    if runtime_settings.simulation_mode:
+        simulated_device = SimulatedDeviceAdapter()
+        development_service = SimulatorDevelopmentService(
+            unit_of_work_factory=unit_of_work_factory,
+            device=simulated_device,
+            controls=simulated_device,
+        )
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         database.initialize()
+        if development_service is not None:
+            development_service.initialize_from_persistence()
         yield
 
     return create_app(
         service=service,
         settings=runtime_settings,
+        development_service=development_service,
         lifespan=lifespan,
     )
 

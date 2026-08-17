@@ -1,4 +1,4 @@
-"""Initial FastAPI routes for persisted Medicine Dispenser state."""
+"""FastAPI routes for persisted product state and M2 simulation controls."""
 
 from fastapi import APIRouter, status
 
@@ -18,6 +18,12 @@ from medicine_dispenser.api.schemas import (
     ScheduleCreateRequest,
     ScheduledDoseResponse,
     ScheduleResponse,
+    SimulatorFaultRequest,
+    SimulatorHandoffRequest,
+    SimulatorInsertRequest,
+    SimulatorLightRequest,
+    SimulatorMoveRequest,
+    SimulatorStatusResponse,
 )
 from medicine_dispenser.application.read_models import (
     CompartmentView,
@@ -27,6 +33,10 @@ from medicine_dispenser.application.read_models import (
     ScheduleView,
 )
 from medicine_dispenser.application.service import MedicineDispenserService
+from medicine_dispenser.application.simulator_service import (
+    SimulatorDevelopmentService,
+    SimulatorStatusView,
+)
 from medicine_dispenser.config.settings import Settings
 
 
@@ -94,11 +104,26 @@ def _next_dose_response(view: NextDoseView) -> NextDoseResponse:
     )
 
 
+def _simulator_response(view: SimulatorStatusView) -> SimulatorStatusResponse:
+    return SimulatorStatusResponse(
+        state=view.state,
+        position_at_station_a=view.position_at_station_a,
+        station_l_position=view.station_l_position,
+        station_l_state=view.station_l_state,
+        station_l_compartment_id=view.station_l_compartment_id,
+        lights_on=view.lights_on,
+        active_fault=view.active_fault,
+        homed=view.homed,
+        last_action=view.last_action,
+    )
+
+
 def create_router(
     service: MedicineDispenserService,
     settings: Settings,
+    development_service: SimulatorDevelopmentService | None = None,
 ) -> APIRouter:
-    """Create the M1 API router with explicit application-service dependencies."""
+    """Create API routes around production services and optional simulator controls."""
 
     router = APIRouter(prefix="/api")
 
@@ -110,12 +135,22 @@ def create_router(
     @router.get("/device", response_model=DeviceResponse)
     def get_device() -> DeviceResponse:
         device = service.device()
+        simulator = None if development_service is None else development_service.status()
         return DeviceResponse(
             simulation_mode=settings.simulation_mode,
             installed_compartments=device.installed_compartments,
             carrier_positions=device.carrier_positions,
             maximum_operational_compartments=device.maximum_operational_compartments,
             position_at_station_a=device.position_at_station_a,
+            state=None if simulator is None else simulator.state,
+            station_l_state=None if simulator is None else simulator.station_l_state,
+            station_l_compartment_id=(
+                None if simulator is None else simulator.station_l_compartment_id
+            ),
+            lights_on=None if simulator is None else simulator.lights_on,
+            active_fault=None if simulator is None else simulator.active_fault,
+            homed=None if simulator is None else simulator.homed,
+            last_action=None if simulator is None else simulator.last_action,
         )
 
     @router.get("/carousel", response_model=CarouselResponse)
@@ -164,7 +199,7 @@ def create_router(
 
     @router.get("/medications", response_model=list[MedicationResponse])
     def list_medications() -> list[MedicationResponse]:
-        return [_medication_response(medication) for medication in service.list_medications()]
+        return [_medication_response(item) for item in service.list_medications()]
 
     @router.post(
         "/medications",
@@ -183,7 +218,7 @@ def create_router(
 
     @router.get("/schedules", response_model=list[ScheduleResponse])
     def list_schedules() -> list[ScheduleResponse]:
-        return [_schedule_response(schedule) for schedule in service.list_schedules()]
+        return [_schedule_response(item) for item in service.list_schedules()]
 
     @router.post(
         "/schedules",
@@ -223,5 +258,52 @@ def create_router(
             )
             for alert in service.list_alerts()
         ]
+
+    if settings.simulation_mode and development_service is not None:
+
+        @router.get("/development/status", response_model=SimulatorStatusResponse)
+        def development_status() -> SimulatorStatusResponse:
+            return _simulator_response(development_service.status())
+
+        @router.post("/development/home", response_model=SimulatorStatusResponse)
+        def development_home() -> SimulatorStatusResponse:
+            return _simulator_response(development_service.home())
+
+        @router.post("/development/move", response_model=SimulatorStatusResponse)
+        def development_move(request: SimulatorMoveRequest) -> SimulatorStatusResponse:
+            return _simulator_response(
+                development_service.move(
+                    position=request.position,
+                    station=request.station,
+                )
+            )
+
+        @router.post("/development/light", response_model=SimulatorStatusResponse)
+        def development_light(request: SimulatorLightRequest) -> SimulatorStatusResponse:
+            return _simulator_response(development_service.set_lighting(on=request.on))
+
+        @router.post("/development/insert", response_model=SimulatorStatusResponse)
+        def development_insert(request: SimulatorInsertRequest) -> SimulatorStatusResponse:
+            return _simulator_response(
+                development_service.insert_compartment(request.compartment_id)
+            )
+
+        @router.post("/development/remove", response_model=SimulatorStatusResponse)
+        def development_remove() -> SimulatorStatusResponse:
+            return _simulator_response(development_service.remove_compartment())
+
+        @router.post("/development/fault", response_model=SimulatorStatusResponse)
+        def development_fault(request: SimulatorFaultRequest) -> SimulatorStatusResponse:
+            return _simulator_response(development_service.inject_fault(request.fault))
+
+        @router.post("/development/handoff", response_model=SimulatorStatusResponse)
+        def development_handoff(
+            request: SimulatorHandoffRequest,
+        ) -> SimulatorStatusResponse:
+            return _simulator_response(development_service.force_handoff_state(request.state))
+
+        @router.post("/development/recover", response_model=SimulatorStatusResponse)
+        def development_recover() -> SimulatorStatusResponse:
+            return _simulator_response(development_service.recover())
 
     return router

@@ -1,0 +1,91 @@
+export interface DeviceResponse {
+  simulation_mode: boolean;
+  installed_compartments: number;
+  carrier_positions: number;
+  maximum_operational_compartments: number;
+  position_at_station_a: number;
+  state: string | null;
+  station_l_state: string | null;
+  station_l_compartment_id: string | null;
+  lights_on: boolean | null;
+  active_fault: string | null;
+  homed: boolean | null;
+  last_action: string | null;
+}
+
+export interface CarouselPosition {
+  position: number;
+  position_code: string;
+  station: string;
+  compartment_id: string | null;
+}
+
+export interface CarouselResponse {
+  position_at_station_a: number;
+  installed_count: number;
+  maximum_operational_compartments: number;
+  positions: CarouselPosition[];
+}
+
+export interface CompartmentMedication {
+  medication_id: number;
+  quantity: number;
+}
+
+export interface CompartmentResponse {
+  compartment_id: string;
+  lifecycle: string;
+  active: boolean;
+  carrier_position: number | null;
+  contents: CompartmentMedication[];
+}
+
+export interface AlertResponse {
+  alert_id: number;
+  alert_type: string;
+  severity: string;
+  message: string;
+  created_at: string;
+  state: string;
+}
+
+export interface NextDoseResponse {
+  dose: {
+    scheduled_dose_id: number;
+    schedule_id: number;
+    due_at: string;
+    state: string;
+  };
+  schedule: {
+    schedule_id: number;
+    patient_id: number;
+    medication_id: number;
+    quantity: number;
+    time_of_day: string;
+    recurrence_rule: string;
+    start_date: string;
+    timezone: string;
+    end_date: string | null;
+    active: boolean;
+  };
+  medication: {
+    medication_id: number;
+    name: string;
+    strength: string | null;
+    description: string | null;
+    active: boolean;
+  };
+  compartment_id: string | null;
+}
+
+export interface SimulatorStatus {
+  state: string;
+  position_at_station_a: number;
+  station_l_position: number;
+  station_l_state: string;
+  station_l_compartment_id: string | null;
+  lights_on: boolean;
+  active_fault: string | null;
+  homed: boolean;
+  last_action: string;
+}

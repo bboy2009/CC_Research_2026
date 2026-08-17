@@ -94,3 +94,11 @@ data/medicine_dispenser/**
 data/system_proto_1/
 data/system_proto_2/
 data/system_proto_3/
+
+# ---------------------------------------------------------------------------
+# React / Vite frontend
+# ---------------------------------------------------------------------------
+
+node_modules/
+frontend/dist/
+frontend/.vite/

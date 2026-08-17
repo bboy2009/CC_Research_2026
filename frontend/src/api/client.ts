@@ -1,0 +1,72 @@
+import type {
+  AlertResponse,
+  CarouselResponse,
+  CompartmentResponse,
+  DeviceResponse,
+  NextDoseResponse,
+  SimulatorStatus,
+} from "../models/api";
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(path, {
+    headers: {
+      "Content-Type": "application/json",
+      ...(init?.headers ?? {}),
+    },
+    ...init,
+  });
+
+  if (!response.ok) {
+    let detail = `Request failed with status ${response.status}`;
+    try {
+      const payload = (await response.json()) as { detail?: string };
+      detail = payload.detail ?? detail;
+    } catch {
+      // Keep the fallback message when the response is not JSON.
+    }
+    throw new Error(detail);
+  }
+
+  return (await response.json()) as T;
+}
+
+export const api = {
+  device: () => request<DeviceResponse>("/api/device"),
+  carousel: () => request<CarouselResponse>("/api/carousel"),
+  compartments: () => request<CompartmentResponse[]>("/api/compartments"),
+  compartment: (id: string) =>
+    request<CompartmentResponse>(`/api/compartments/${encodeURIComponent(id)}`),
+  nextDose: () => request<NextDoseResponse | null>("/api/next-dose"),
+  alerts: () => request<AlertResponse[]>("/api/alerts"),
+  simulatorStatus: () => request<SimulatorStatus>("/api/development/status"),
+  home: () => request<SimulatorStatus>("/api/development/home", { method: "POST" }),
+  move: (position: number, station: string) =>
+    request<SimulatorStatus>("/api/development/move", {
+      method: "POST",
+      body: JSON.stringify({ position, station }),
+    }),
+  light: (on: boolean) =>
+    request<SimulatorStatus>("/api/development/light", {
+      method: "POST",
+      body: JSON.stringify({ on }),
+    }),
+  insert: (compartmentId: string) =>
+    request<SimulatorStatus>("/api/development/insert", {
+      method: "POST",
+      body: JSON.stringify({ compartment_id: compartmentId }),
+    }),
+  remove: () =>
+    request<SimulatorStatus>("/api/development/remove", { method: "POST" }),
+  fault: (fault: string) =>
+    request<SimulatorStatus>("/api/development/fault", {
+      method: "POST",
+      body: JSON.stringify({ fault }),
+    }),
+  handoff: (state: string) =>
+    request<SimulatorStatus>("/api/development/handoff", {
+      method: "POST",
+      body: JSON.stringify({ state }),
+    }),
+  recover: () =>
+    request<SimulatorStatus>("/api/development/recover", { method: "POST" }),
+};
