@@ -22,7 +22,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\run_m0_checks.ps1 -VenvDirect
 "@
 }
 
-Write-Host "Medicine Dispenser - Milestone 0 Validation"
+Write-Host "Medicine Dispenser - Production Validation"
 Write-Host "Shared virtual environment: $VenvPath"
 Write-Host ""
 
@@ -138,7 +138,7 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host ""
 Write-Host "6/6 Medicine Dispenser startup smoke test"
 
-& $PythonPath -m medicine_dispenser.main
+& $PythonPath -m medicine_dispenser.main --check
 
 if ($LASTEXITCODE -ne 0) {
     throw "Medicine Dispenser startup smoke test failed."
@@ -146,7 +146,7 @@ if ($LASTEXITCODE -ne 0) {
 
 Write-Host ""
 Write-Host "----------------------------------------"
-Write-Host "All Milestone 0 checks passed."
+Write-Host "All production checks passed."
 Write-Host "Shared prototype environment is intact."
 Write-Host "----------------------------------------"
 Write-Host ""

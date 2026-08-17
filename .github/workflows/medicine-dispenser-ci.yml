@@ -233,7 +233,7 @@ jobs:
       # ---------------------------------------------------------------------
       # 15. Application startup smoke test
       #
-      # M0 main.py should start, load configuration and exit successfully.
+      # The --check flag validates composition/database startup without starting the server.
       # ---------------------------------------------------------------------
 
       - name: Application startup smoke test
@@ -241,13 +241,13 @@ jobs:
           ENVIRONMENT: test
           SIMULATION_MODE: "true"
         run: |
-          python -m medicine_dispenser.main
+          python -m medicine_dispenser.main --check
 
 
       # ---------------------------------------------------------------------
       # 16. Final confirmation
       # ---------------------------------------------------------------------
 
-      - name: M0 validation complete
+      - name: Production validation complete
         run: |
-          echo "Medicine Dispenser Milestone 0 validation passed."
+          echo "Medicine Dispenser production validation passed."

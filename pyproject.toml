@@ -7,17 +7,21 @@ build-backend = "setuptools.build_meta"
 name = "medicine-dispenser"
 version = "0.1.0"
 description = "Production software foundation for the Medicine Dispensing Device."
-readme = "docs/development/M0_PRODUCTION_FOUNDATION.md"
+readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "fastapi>=0.140,<1",
     "pydantic>=2.10,<3",
     "pydantic-settings>=2.7,<3",
     "python-dotenv>=1.0,<2",
+    "tzdata>=2025.1",
+    "uvicorn>=0.51,<1",
 ]
 
 
 [project.optional-dependencies]
 dev = [
+    "httpx>=0.28,<1",
     "mypy>=1.14,<2",
     "pip-tools==7.6.0",
     "pytest>=8,<10",

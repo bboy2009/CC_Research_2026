@@ -11,10 +11,12 @@ __pycache__/
 # Local environment variables and secrets
 .env
 .env.local
+.env.*.local
 
 # VS Code is ignored by default for personal settings.
 # Remove this line later if shared workspace settings are intentionally committed.
 .vscode/
+.idea/
 
 # Operating system files
 .DS_Store
@@ -35,11 +37,60 @@ build/
 .coverage.*
 htmlcov/
 
-# Runtime database and logs
-data/medicine_dispenser/database/*.db
-data/medicine_dispenser/database/*.db-*
+# logs
 logs/*.log
 
 # OS/editor noise
 .DS_Store
 Thumbs.db
+
+
+# ---------------------------------------------------------------------------
+# Medicine Dispenser runtime data
+# ---------------------------------------------------------------------------
+#
+# Runtime application data must not be committed to Git. This directory may
+# eventually contain SQLite databases, WAL/journal files, captured images,
+# inspection artifacts, exports, and other generated operational data.
+#
+# Ignore everything below data/medicine_dispenser by default.
+#
+# The exceptions below allow Git to track only:
+#   - directory marker files (.gitkeep)
+#   - README.md files documenting the purpose of a data directory
+#
+# Product database schema and migrations belong under:
+#   src/medicine_dispenser/persistence/migrations/
+#
+# Deterministic test fixtures belong under:
+#   tests/fixtures/
+#
+# Do not store patient/runtime medication data in Git.
+
+data/medicine_dispenser/**
+
+# Allow the production data directory hierarchy to remain visible.
+!data/medicine_dispenser/
+!data/medicine_dispenser/**/
+
+# Track only directory markers and documentation inside runtime data.
+!data/medicine_dispenser/.gitkeep
+!data/medicine_dispenser/**/.gitkeep
+!data/medicine_dispenser/README.md
+!data/medicine_dispenser/**/README.md
+
+
+# ---------------------------------------------------------------------------
+# Prototype runtime data
+# ---------------------------------------------------------------------------
+#
+# Prototype runtime-data directories are ignored for new/untracked files to
+# avoid accidentally adding large research outputs, calibration images, or
+# generated databases. Files that are already tracked by Git remain tracked
+# until explicitly removed from the index.
+#
+# Review prototype assets deliberately before adding new data to source control.
+
+data/system_proto_1/
+data/system_proto_2/
+data/system_proto_3/

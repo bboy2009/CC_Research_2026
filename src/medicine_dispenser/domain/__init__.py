@@ -1,1 +1,1 @@
-"""Pure product domain concepts and business rules."""
+"""Pure product domain for the Medicine Dispenser application."""

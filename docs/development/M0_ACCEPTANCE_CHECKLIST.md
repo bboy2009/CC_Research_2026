@@ -31,17 +31,17 @@
 
 ## CI
 
-- [ ] `Medicine Dispenser CI` runs on pull requests into `main`.
-- [ ] CI requires no OpenAI credentials.
-- [ ] CI requires no camera.
-- [ ] CI requires no Arduino/device hardware.
-- [ ] CI passes.
+- [X] `Medicine Dispenser CI` runs on pull requests into `main`.
+- [X] CI requires no OpenAI credentials.
+- [X] CI requires no camera.
+- [X] CI requires no Arduino/device hardware.
+- [X] CI passes.
 
 ## Cleanup
 
 After all checks above pass:
 
-- [ ] remove obsolete `src/system_production/` using `git rm`.
-- [ ] verify prototypes remain.
-- [ ] commit generated requirements lock files.
-- [ ] open PR from `feature/m0-production-foundation`.
+- [X] remove obsolete `src/system_production/` using `git rm`.
+- [X] verify prototypes remain.
+- [X] commit generated requirements lock files.
+- [X] open PR from `feature/m0-production-foundation`.

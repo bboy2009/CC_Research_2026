@@ -15,6 +15,8 @@ def test_default_settings() -> None:
     assert settings.simulation_mode is True
     assert settings.data_directory == Path("data/medicine_dispenser")
     assert settings.database_path == Path("data/medicine_dispenser/database/medicine_dispenser.db")
+    assert settings.api_host == "127.0.0.1"
+    assert settings.api_port == 8000
     assert settings.log_level == "INFO"
 
 

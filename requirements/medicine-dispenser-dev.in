@@ -1,14 +1,15 @@
 # Medicine Dispenser - development dependencies
 #
 # Reuse the compiled production dependency versions.
-#
-# This path is written relative to the repository root because setup_m0.ps1
-# runs pip-tools from the repository root.
+# This constraint path is relative to this requirements directory.
 -c medicine-dispenser.txt
 
 # Keep the exact pip-tools version already approved for the shared prototype
 # environment. The setup script does not install or upgrade pip-tools itself.
 pip-tools==7.6.0
+
+# FastAPI's TestClient uses HTTPX.
+httpx>=0.28,<1
 
 mypy>=1.14,<2
 pytest>=8,<10

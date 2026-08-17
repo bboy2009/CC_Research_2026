@@ -9,7 +9,8 @@ The project has evolved through several software prototypes and is now transitio
 - **PRD v1.5**
 - **SRD v1.2**
 - **Mechanical Design V3**
-- the current Milestone 0 production-foundation implementation
+- completed Milestone 0 production foundation
+- completed Milestone 1 V3 domain, SQLite persistence, and FastAPI skeleton
 
 The current production application is located in:
 
@@ -472,13 +473,29 @@ If the virtual environment is already activated:
 python -m medicine_dispenser.main
 ```
 
-Milestone 0 currently performs a startup/configuration smoke test rather than starting the complete product service.
+The current production entry point starts the FastAPI backend. By default it listens on:
+
+```text
+http://127.0.0.1:8000
+```
+
+Interactive OpenAPI documentation is available at:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+For a non-blocking startup/database validation, run:
+
+```powershell
+python -m medicine_dispenser.main --check
+```
 
 ---
 
-# Milestone 0 Validation
+## Production Validation
 
-Run all M0 checks with:
+Run the complete production quality gate with:
 
 ```powershell
 .\scripts\run_m0_checks.ps1
@@ -505,7 +522,7 @@ The script validates:
 A successful run should end with:
 
 ```text
-All Milestone 0 checks passed.
+All production checks passed.
 ```
 
 ---
@@ -722,50 +739,68 @@ M0 is complete when:
 
 ---
 
+
+# Milestone 1
+
+Milestone 1 establishes the first functional production backend. It is delivered in three slices:
+
+1. **M1A — Mechanical Design V3 domain model and invariants**
+2. **M1B — SQLite migrations, repositories, and Unit of Work**
+3. **M1C — FastAPI application service and initial API contracts**
+
+Key outcomes include:
+
+- independent C-ID, carrier-position, station, and carousel-pose concepts;
+- 12 carrier positions with a maximum of 11 operationally installed compartments;
+- versioned SQLite persistence with foreign keys and transactional Unit of Work;
+- migrations executed at application startup rather than per request;
+- real persisted API state for carousel, compartments, patients, medications, schedules, next dose, and alerts;
+- thin FastAPI routes over a technology-independent application service.
+
+The milestone acceptance checklist is maintained in:
+
+```text
+docs/development/M1_ACCEPTANCE_CHECKLIST.md
+```
+
+---
+
 # Current Production Package
 
-The M0 production package currently looks approximately like:
+After Milestone 1, the production package contains the real V3 domain model, application
+service, SQLite persistence layer, and FastAPI delivery layer:
 
 ```text
 src/medicine_dispenser/
 ├── __init__.py
 ├── main.py
 ├── py.typed
-│
 ├── config/
-│   ├── __init__.py
-│   ├── settings.py
-│   └── logging_config.py
-│
-├── api/
-│   └── __init__.py
-│
-├── application/
-│   └── __init__.py
-│
 ├── domain/
-│   ├── __init__.py
 │   ├── enums/
-│   │   └── __init__.py
+│   ├── errors/
 │   └── models/
-│       └── __init__.py
-│
 ├── ports/
-│   └── __init__.py
-│
-├── adapters/
-│   └── __init__.py
-│
+│   ├── repositories.py
+│   └── unit_of_work.py
 ├── persistence/
-│   └── __init__.py
-│
+│   ├── database.py
+│   ├── unit_of_work.py
+│   ├── migrations/
+│   └── repositories/
+├── application/
+│   ├── errors.py
+│   ├── read_models.py
+│   └── service.py
+├── api/
+│   ├── app.py
+│   ├── routes.py
+│   └── schemas.py
+├── adapters/
 └── simulator/
-    └── __init__.py
 ```
 
-Many of these packages are deliberately empty during M0.
-
-They define the production boundaries that later milestones will populate.
+`adapters/` and `simulator/` remain intentionally light until Milestone 2 and later hardware/vision slices.
 
 ---
 
@@ -775,9 +810,9 @@ The planned implementation sequence is:
 
 | Milestone | Objective |
 |---|---|
-| **M0** | Production architecture foundation |
-| **M1** | Mechanical Design V3 domain model, persistence foundation, API skeleton |
-| **M2** | Stateful V3 simulator and first interactive UI |
+| **M0 ✅** | Production architecture foundation |
+| **M1 ✅** | Mechanical Design V3 domain model, persistence foundation, API skeleton |
+| **M2 ⏳** | Stateful V3 simulator and first interactive UI |
 | **M3** | Loading and refill workflows |
 | **M4** | Scheduling and complete simulated scheduled-dose workflow |
 | **M5** | Production vision integration |
@@ -988,17 +1023,14 @@ The production implementation follows these principles:
 
 # Current Status
 
-The repository is currently transitioning from prototype development to the clean `medicine_dispenser` production architecture.
+The clean `medicine_dispenser` production architecture is established and Milestones 0 and 1 are functionally complete.
 
-Milestone 0 establishes the engineering baseline.
-
-Once M0 passes locally and in GitHub CI, implementation proceeds to:
+Current state:
 
 ```text
-Milestone 1
-Mechanical Design V3 Domain Model
-+
-Persistence Foundation
-+
-Initial API Skeleton
+M0  Production foundation                         COMPLETE
+M1  V3 domain + SQLite persistence + FastAPI      COMPLETE
+M2  Stateful simulator + first React UI           NEXT
 ```
+
+Milestone 2 will extend the real backend with a stateful Mechanical Design V3 simulator and the first interactive React/TypeScript frontend. The UI should use the production API rather than frontend-only mock state.

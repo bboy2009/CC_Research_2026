@@ -34,6 +34,9 @@ class Settings(BaseSettings):
 
     simulation_mode: bool = True
 
+    api_host: str = "127.0.0.1"
+    api_port: int = 8000
+
     log_level: LogLevel = "INFO"
 
     model_config = SettingsConfigDict(
