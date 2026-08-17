@@ -4,6 +4,9 @@ import type {
   CompartmentResponse,
   DeviceResponse,
   NextDoseResponse,
+  LoadWorkflowResponse,
+  MedicationResponse,
+  RefillOverviewResponse,
   SimulatorStatus,
 } from "../models/api";
 
@@ -38,6 +41,34 @@ export const api = {
     request<CompartmentResponse>(`/api/compartments/${encodeURIComponent(id)}`),
   nextDose: () => request<NextDoseResponse | null>("/api/next-dose"),
   alerts: () => request<AlertResponse[]>("/api/alerts"),
+
+  medications: () => request<MedicationResponse[]>("/api/medications"),
+  createMedication: (payload: {
+    medication_id: number;
+    name: string;
+    strength?: string | null;
+    description?: string | null;
+    active?: boolean;
+  }) =>
+    request<MedicationResponse>("/api/medications", {
+      method: "POST",
+      body: JSON.stringify({ active: true, ...payload }),
+    }),
+  refill: () => request<RefillOverviewResponse>("/api/refill"),
+  refillStart: (payload: {
+    compartment_id: string;
+    contents: Array<{ medication_id: number; quantity: number }>;
+  }) =>
+    request<LoadWorkflowResponse>("/api/refill/start", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  refillObserveInsertion: () =>
+    request<LoadWorkflowResponse>("/api/refill/observe-insertion", { method: "POST" }),
+  refillVerify: () =>
+    request<LoadWorkflowResponse>("/api/refill/verify", { method: "POST" }),
+  refillClear: () =>
+    request<RefillOverviewResponse>("/api/refill/clear", { method: "POST" }),
   simulatorStatus: () => request<SimulatorStatus>("/api/development/status"),
   home: () => request<SimulatorStatus>("/api/development/home", { method: "POST" }),
   move: (position: number, station: string) =>

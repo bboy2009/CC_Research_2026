@@ -10,6 +10,7 @@ from medicine_dispenser.application import (
     ApplicationNotFoundError,
     ApplicationValidationError,
     MedicineDispenserService,
+    RefillWorkflow,
     SimulatorDevelopmentService,
 )
 from medicine_dispenser.config.settings import Settings
@@ -20,6 +21,7 @@ def create_app(
     service: MedicineDispenserService,
     settings: Settings,
     development_service: SimulatorDevelopmentService | None = None,
+    refill_workflow: RefillWorkflow | None = None,
     lifespan: Lifespan[FastAPI] | None = None,
 ) -> FastAPI:
     """Create a FastAPI instance around composed application services."""
@@ -64,5 +66,12 @@ def create_app(
     app.add_exception_handler(ApplicationNotFoundError, not_found_error_handler)
     app.add_exception_handler(ApplicationConflictError, conflict_error_handler)
 
-    app.include_router(create_router(service, settings, development_service))
+    app.include_router(
+        create_router(
+            service,
+            settings,
+            development_service,
+            refill_workflow,
+        )
+    )
     return app

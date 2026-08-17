@@ -10,11 +10,16 @@ from medicine_dispenser.api.schemas import (
     CompartmentResponse,
     DeviceResponse,
     HealthResponse,
+    LoadWorkflowResponse,
     MedicationCreateRequest,
     MedicationResponse,
     NextDoseResponse,
     PatientCreateRequest,
     PatientResponse,
+    RefillCandidateResponse,
+    RefillOverviewResponse,
+    RefillStartRequest,
+    RequestedContentResponse,
     ScheduleCreateRequest,
     ScheduledDoseResponse,
     ScheduleResponse,
@@ -25,6 +30,7 @@ from medicine_dispenser.api.schemas import (
     SimulatorMoveRequest,
     SimulatorStatusResponse,
 )
+from medicine_dispenser.application.load_compartment_workflow import LoadWorkflowView
 from medicine_dispenser.application.read_models import (
     CompartmentView,
     MedicationView,
@@ -32,6 +38,7 @@ from medicine_dispenser.application.read_models import (
     PatientView,
     ScheduleView,
 )
+from medicine_dispenser.application.refill_workflow import RefillOverviewView, RefillWorkflow
 from medicine_dispenser.application.service import MedicineDispenserService
 from medicine_dispenser.application.simulator_service import (
     SimulatorDevelopmentService,
@@ -118,10 +125,47 @@ def _simulator_response(view: SimulatorStatusView) -> SimulatorStatusResponse:
     )
 
 
+def _load_workflow_response(view: LoadWorkflowView) -> LoadWorkflowResponse:
+    return LoadWorkflowResponse(
+        phase=view.phase.value,
+        compartment_id=view.compartment_id,
+        target_position=view.target_position,
+        target_position_code=view.target_position_code,
+        station_l_state=view.station_l_state,
+        requested_contents=[
+            RequestedContentResponse(
+                medication_id=item.medication_id,
+                medication_name=item.medication_name,
+                quantity=item.quantity,
+            )
+            for item in view.requested_contents
+        ],
+        identity_verification=view.identity_verification,
+        medication_verification=view.medication_verification,
+        completed_position=view.completed_position,
+        next_access_position=view.next_access_position,
+        message=view.message,
+    )
+
+
+def _refill_overview_response(view: RefillOverviewView) -> RefillOverviewResponse:
+    return RefillOverviewResponse(
+        needs_refill=[
+            RefillCandidateResponse(
+                compartment_id=item.compartment_id,
+                lifecycle=item.lifecycle,
+            )
+            for item in view.needs_refill
+        ],
+        active=None if view.active is None else _load_workflow_response(view.active),
+    )
+
+
 def create_router(
     service: MedicineDispenserService,
     settings: Settings,
     development_service: SimulatorDevelopmentService | None = None,
+    refill_workflow: RefillWorkflow | None = None,
 ) -> APIRouter:
     """Create API routes around production services and optional simulator controls."""
 
@@ -258,6 +302,32 @@ def create_router(
             )
             for alert in service.list_alerts()
         ]
+
+    if refill_workflow is not None:
+
+        @router.get("/refill", response_model=RefillOverviewResponse)
+        def refill_overview() -> RefillOverviewResponse:
+            return _refill_overview_response(refill_workflow.overview())
+
+        @router.post("/refill/start", response_model=LoadWorkflowResponse)
+        def refill_start(request: RefillStartRequest) -> LoadWorkflowResponse:
+            view = refill_workflow.start(
+                compartment_id=request.compartment_id,
+                contents=[(item.medication_id, item.quantity) for item in request.contents],
+            )
+            return _load_workflow_response(view)
+
+        @router.post("/refill/observe-insertion", response_model=LoadWorkflowResponse)
+        def refill_observe_insertion() -> LoadWorkflowResponse:
+            return _load_workflow_response(refill_workflow.observe_insertion())
+
+        @router.post("/refill/verify", response_model=LoadWorkflowResponse)
+        def refill_verify() -> LoadWorkflowResponse:
+            return _load_workflow_response(refill_workflow.verify_and_complete())
+
+        @router.post("/refill/clear", response_model=RefillOverviewResponse)
+        def refill_clear() -> RefillOverviewResponse:
+            return _refill_overview_response(refill_workflow.clear())
 
     if settings.simulation_mode and development_service is not None:
 

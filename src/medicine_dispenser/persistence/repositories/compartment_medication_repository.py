@@ -39,3 +39,10 @@ class CompartmentMedicationRepository:
             )
             for row in rows
         )
+
+    def delete_for_compartment(self, compartment_id: str) -> None:
+        normalized = RemovableCompartment(compartment_id).c_id
+        self._connection.execute(
+            "DELETE FROM compartment_medication WHERE compartment_id = ?",
+            (normalized,),
+        )

@@ -44,9 +44,9 @@ and initial FastAPI contracts.
 
 - [x] `scripts/run_m0_checks.ps1` passes after the M1 finalization overlay is applied.
 - [x] FastAPI starts locally and `/docs` is reachable.
-- [ ] Git status contains only intended source/configuration/documentation changes.
-- [ ] M1 feature branch is pushed to GitHub.
-- [ ] Medicine Dispenser CI passes on the M1 pull request.
-- [ ] M1 pull request is merged into `main`.
+- [x] Git status contains only intended source/configuration/documentation changes.
+- [x] M1 feature branch is pushed to GitHub.
+- [x] Medicine Dispenser CI passes on the M1 pull request.
+- [x] M1 pull request is merged into `main`.
 
 When all quality-gate items are checked, Milestone 1 is closed and Milestone 2 may begin.
