@@ -699,3 +699,199 @@ input {
     flex: 1 1 130px;
   }
 }
+
+
+/* M3 guided loading / refill workflow */
+.workflow-card {
+  margin-bottom: 1rem;
+  border: 1px solid var(--line, #203850);
+  border-radius: 18px;
+  background: rgba(14, 31, 48, 0.82);
+  padding: 1rem 1.15rem;
+}
+
+.workflow-card__header,
+.workflow-actions,
+.workflow-progress,
+.candidate-list {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.workflow-card__header {
+  justify-content: space-between;
+  margin-bottom: 0.9rem;
+}
+
+.workflow-card__header h2 {
+  margin: 0.15rem 0 0;
+  font-size: 1.15rem;
+}
+
+.workflow-phase {
+  border: 1px solid #2e8b70;
+  border-radius: 999px;
+  padding: 0.35rem 0.65rem;
+  color: #86efc6;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.workflow-phase--idle {
+  border-color: #355571;
+  color: #9fc7ed;
+}
+
+.workflow-start-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.8fr);
+  gap: 1rem;
+}
+
+.workflow-fields {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 0.7fr auto;
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.workflow-fields label,
+.medication-bootstrap {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.76rem;
+  color: #9fc7ed;
+}
+
+.workflow-fields input,
+.workflow-fields select,
+.medication-bootstrap input {
+  width: 100%;
+  border: 1px solid #355571;
+  border-radius: 9px;
+  background: #12283d;
+  color: #e8f2ff;
+  padding: 0.58rem 0.65rem;
+}
+
+.workflow-side {
+  border-left: 1px solid #203850;
+  padding-left: 1rem;
+}
+
+.candidate-list {
+  flex-wrap: wrap;
+  margin-top: 0.45rem;
+}
+
+.candidate-chip {
+  border-radius: 999px;
+  padding: 0.35rem 0.55rem;
+  font-size: 0.7rem;
+}
+
+.medication-bootstrap {
+  margin-top: 0.8rem;
+  border-top: 1px solid #203850;
+  padding-top: 0.8rem;
+}
+
+.medication-bootstrap p {
+  margin: 0;
+  color: #84a9ca;
+}
+
+.workflow-progress {
+  display: grid;
+  grid-template-columns: 0.8fr 0.8fr 0.9fr 2fr;
+  margin-bottom: 0.8rem;
+}
+
+.workflow-progress > div {
+  display: grid;
+  gap: 0.18rem;
+  border-right: 1px solid #203850;
+  padding-right: 0.7rem;
+}
+
+.workflow-progress > div:last-child {
+  border-right: 0;
+}
+
+.workflow-progress span,
+.workflow-instruction span {
+  color: #84a9ca;
+  font-size: 0.72rem;
+}
+
+.workflow-instruction {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+  border-radius: 10px;
+  background: rgba(44, 98, 145, 0.16);
+  padding: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.workflow-instruction strong {
+  width: 100%;
+}
+
+.workflow-actions {
+  flex-wrap: wrap;
+}
+
+.primary-action {
+  background: #246ca5;
+  border-color: #4e9bd5;
+}
+
+.secondary-action {
+  margin-left: auto;
+}
+
+.workflow-error {
+  margin-bottom: 0.8rem;
+  border: 1px solid #8f4551;
+  border-radius: 10px;
+  background: rgba(143, 69, 81, 0.18);
+  color: #ffb8c2;
+  padding: 0.65rem 0.75rem;
+}
+
+@media (max-width: 1050px) {
+  .workflow-start-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .workflow-side {
+    border-left: 0;
+    border-top: 1px solid #203850;
+    padding-left: 0;
+    padding-top: 0.8rem;
+  }
+
+  .workflow-fields,
+  .workflow-progress {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .workflow-fields,
+  .workflow-progress {
+    grid-template-columns: 1fr;
+  }
+
+  .workflow-progress > div {
+    border-right: 0;
+    border-bottom: 1px solid #203850;
+    padding: 0.45rem 0;
+  }
+
+  .secondary-action {
+    margin-left: 0;
+  }
+}

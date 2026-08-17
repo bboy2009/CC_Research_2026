@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { CarouselView } from "./components/CarouselView";
 import { CompartmentDetail } from "./components/CompartmentDetail";
 import { DevelopmentControls } from "./components/DevelopmentControls";
+import { GuidedRefill } from "./components/GuidedRefill";
 import { StatusCard } from "./components/StatusCard";
 import { useDashboard } from "./hooks/useDashboard";
 
@@ -31,7 +32,7 @@ export default function App() {
       <header className="topbar">
         <div>
           <span className="eyebrow">Medicine Dispensing Device</span>
-          <h1>M2 Simulator Dashboard</h1>
+          <h1>Medicine Dispenser Dashboard</h1>
         </div>
         <div className="topbar__meta">
           <span className="backend-dot" /> Real FastAPI backend
@@ -48,6 +49,8 @@ export default function App() {
           <StatusCard label="Next dose" value={dashboard.nextDose?.medication.name ?? "None scheduled"} detail={dashboard.nextDose ? new Date(dashboard.nextDose.dose.due_at).toLocaleString() : "M4 scheduling activates this flow"} />
           <StatusCard label="Active alerts" value={String(dashboard.alerts.filter((item) => item.state === "ACTIVE").length)} detail={dashboard.device?.active_fault ?? "No injected fault"} tone={dashboard.device?.active_fault ? "danger" : "normal"} />
         </section>
+
+        <GuidedRefill device={dashboard.device} onChanged={dashboard.refresh} />
 
         <section className="primary-grid">
           {dashboard.carousel ? <CarouselView carousel={dashboard.carousel} selectedCompartment={selectedCompartment} onSelectCompartment={setSelectedCompartment} /> : null}

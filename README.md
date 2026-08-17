@@ -2,36 +2,58 @@
 
 ## Overview
 
-This repository contains the software research, prototype implementations, and production application for a personal medicine dispensing device.
+This repository contains the software research, prototype implementations, and production application for a personalized medicine dispensing device.
 
-The project has evolved through several software prototypes and is now transitioning into a production-oriented architecture aligned with:
+The project has evolved through several prototype generations and is now being developed as a production-oriented modular application aligned with:
 
 - **PRD v1.5**
 - **SRD v1.2**
 - **Mechanical Design V3**
-- completed Milestone 0 production foundation
-- completed Milestone 1 V3 domain, SQLite persistence, and FastAPI skeleton
+- the approved milestone-based build plan
 
-The current production application is located in:
+The production application is located under:
 
 ```text
 src/medicine_dispenser/
 ```
 
-Previous prototypes remain in the repository for reference, experimentation, comparison, and selective code migration.
+Historical prototypes remain available for research and selective code migration, but production code must remain isolated from all `system_proto_*` packages.
 
-They must remain isolated from the production application.
+The current production implementation includes:
+
+- M0 — production engineering foundation;
+- M1 — V3 domain model, SQLite persistence, repositories, Unit of Work, and FastAPI;
+- M2 — stateful V3 simulator and first interactive React/TypeScript UI;
+- M3 — guided Station-L loading/refill workflow using simulated device and vision adapters.
+
+At the current development point, M3 has passed the automated local quality gate. Manual browser acceptance, GitHub CI, merge, and the final `m3-complete` tag should be completed before formally closing the milestone.
 
 ---
 
-# Repository Structure
+# Current Milestone Status
 
-The high-level structure is:
+| Milestone | Scope | Status |
+|---|---|---|
+| **M0** | Production architecture foundation | ✅ Complete |
+| **M1** | V3 domain model, SQLite persistence, repositories/UoW, FastAPI | ✅ Complete |
+| **M2** | Stateful V3 simulator and first interactive React UI | ✅ Complete |
+| **M3** | Guided Station-L loading and refill workflow | 🟡 Implemented / local automated validation passed |
+| **M4** | Scheduling and complete simulated scheduled-dose workflow | ⏭ Next |
+| **M5** | Production vision integration | Planned |
+| **M6** | Serial protocol and firmware simulator | Planned |
+| **M7** | Physical hardware integration | Planned |
+| **M8** | Recovery, safety, security, and resilience | Planned |
+| **M9** | Integrated prototype validation | Planned |
+
+---
+
+# High-Level Repository Structure
 
 ```text
-CC_Research_2026/
+Device/
 │
 ├── .github/
+│   ├── CODEOWNERS
 │   └── workflows/
 │       └── medicine-dispenser-ci.yml
 │
@@ -41,6 +63,9 @@ CC_Research_2026/
 ├── pyproject.toml
 ├── README.md
 │
+├── requirements.in
+├── requirements.txt
+│
 ├── requirements/
 │   ├── medicine-dispenser.in
 │   ├── medicine-dispenser.txt
@@ -49,18 +74,17 @@ CC_Research_2026/
 │
 ├── scripts/
 │   ├── setup_m0.ps1
+│   ├── setup_m2_frontend.ps1
 │   ├── run_m0_checks.ps1
-│   └── run_medicine_dispenser.ps1
+│   ├── run_m2_checks.ps1
+│   ├── run_m3_checks.ps1
+│   ├── run_medicine_dispenser.ps1
+│   └── run_frontend.ps1
 │
 ├── src/
 │   ├── system_proto_1/
-│   │   └── ...
-│   │
 │   ├── system_proto_2/
-│   │   └── ...
-│   │
 │   ├── system_proto_3/
-│   │   └── ...
 │   │
 │   └── medicine_dispenser/
 │       ├── __init__.py
@@ -68,53 +92,57 @@ CC_Research_2026/
 │       ├── py.typed
 │       │
 │       ├── config/
-│       │   ├── __init__.py
-│       │   ├── settings.py
-│       │   └── logging_config.py
-│       │
 │       ├── api/
-│       │   └── __init__.py
-│       │
 │       ├── application/
-│       │   └── __init__.py
-│       │
 │       ├── domain/
-│       │   ├── __init__.py
-│       │   ├── enums/
-│       │   │   └── __init__.py
-│       │   └── models/
-│       │       └── __init__.py
-│       │
 │       ├── ports/
-│       │   └── __init__.py
-│       │
 │       ├── adapters/
-│       │   └── __init__.py
-│       │
 │       ├── persistence/
-│       │   └── __init__.py
-│       │
 │       └── simulator/
-│           └── __init__.py
 │
-├── data/
-│   ├── system_proto_1/
-│   ├── system_proto_2/
-│   ├── system_proto_3/
-│   └── medicine_dispenser/
+├── frontend/
+│   ├── index.html
+│   ├── package.json
+│   ├── package-lock.json
+│   ├── tsconfig.json
+│   ├── vite.config.ts
+│   │
+│   └── src/
+│       ├── api/
+│       ├── components/
+│       ├── hooks/
+│       ├── models/
+│       ├── App.tsx
+│       ├── main.tsx
+│       ├── styles.css
+│       └── vite-env.d.ts
 │
 ├── tests/
 │   ├── unit/
 │   └── integration/
 │
 ├── docs/
-│   └── ...
+│   ├── OpenCV_Prototype_Architecture.txt
+│   └── development/
+│       ├── M0_ACCEPTANCE_CHECKLIST.md
+│       ├── M0_PRODUCTION_FOUNDATION.md
+│       ├── M1A_DOMAIN_MODEL.md
+│       ├── M1B_PERSISTENCE.md
+│       ├── M1C_API.md
+│       ├── M1_ACCEPTANCE_CHECKLIST.md
+│       ├── M2_SIMULATOR_UI.md
+│       ├── M2_ACCEPTANCE_CHECKLIST.md
+│       ├── M3_DETAILED_BUILD_PLAN.md
+│       └── M3_ACCEPTANCE_CHECKLIST.md
 │
-└── firmware/
-    └── ...
+└── data/
+    ├── system_proto_1/
+    ├── system_proto_2/
+    ├── system_proto_3/
+    └── medicine_dispenser/
 ```
 
-Some directories shown above are introduced progressively in later milestones and may not yet contain implementation code.
+Generated files such as SQLite databases, Python caches, frontend build output, and package metadata are intentionally excluded from source control.
 
 ---
 
@@ -122,7 +150,7 @@ Some directories shown above are introduced progressively in later milestones an
 
 ## Prototype Systems
 
-The prototype packages are:
+Historical prototype code is retained under:
 
 ```text
 src/system_proto_1/
@@ -130,20 +158,17 @@ src/system_proto_2/
 src/system_proto_3/
 ```
 
-These packages contain earlier experiments and working prototype implementations.
+These prototypes may contain earlier implementations of:
 
-They may include:
-
-- vision experiments;
-- calibration logic;
+- OpenCV image processing;
+- OpenAI Vision experiments;
+- calibration tooling;
 - SQLite prototype schemas;
-- OpenAI Vision integration;
-- computer-vision experiments;
+- measurement and annotation utilities;
 - experiment runners;
-- measurement tools;
-- prototype workflow code.
+- prototype orchestration and workflow code.
 
-The prototypes are retained because they provide useful evidence, experiments, and implementation references.
+They remain useful as research references.
 
 However, production code must not directly depend on them.
 
@@ -153,11 +178,13 @@ For example, this is prohibited:
 from system_proto_3.vision.vision_engine import VisionEngine
 ```
 
-Production functionality that originates in a prototype must instead be selectively ported or refactored into the production package.
+If prototype functionality is useful, it should be selectively reviewed and ported into the appropriate production package.
+
+Production isolation is protected by automated tests.
 
 ---
 
-## Production Application
+# Production Application
 
 The production package is:
 
@@ -165,74 +192,72 @@ The production package is:
 src/medicine_dispenser/
 ```
 
-The package name intentionally describes the product rather than the development stage.
-
-Preferred imports therefore look like:
+Preferred imports use the product namespace:
 
 ```python
 from medicine_dispenser.config.settings import Settings
 ```
 
-rather than:
+The production package is also the only package included in the `medicine-dispenser` Python distribution:
 
-```python
-from system_production.config import Settings
+```toml
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["medicine_dispenser*"]
 ```
 
-or:
-
-```python
-from system_proto_3.config import Settings
-```
-
-The old `src/system_production/` scaffold has been retired in favor of the clean `medicine_dispenser` package.
+This prevents historical prototypes from being packaged as part of the production application.
 
 ---
 
 # Production Architecture
 
-The target dependency direction is:
+The application follows a modular-monolith structure with explicit dependency boundaries.
 
 ```text
-Browser / UI
-     |
-     v
-API
-     |
-     v
-Application Workflows
-     |
-     +--------------------+
-     |                    |
-     v                    v
-   Domain               Ports
-                          ^
-                          |
-                       Adapters
+React / Browser
+      |
+      v
+    FastAPI
+      |
+      v
+Application Services / Workflows
+      |
+      +---------------------------+
+      |                           |
+      v                           v
+    Domain                      Ports
+                                  ^
+                                  |
+                    +-------------+-------------+
+                    |                           |
+                    v                           v
+                 Adapters                  Persistence
+              device / vision               SQLite
 ```
 
-The main architectural areas are:
+The primary package responsibilities are:
 
 | Package | Responsibility |
 |---|---|
-| `api` | HTTP/API presentation layer |
-| `application` | Product workflows and orchestration |
-| `domain` | Pure product concepts and business rules |
-| `ports` | Interfaces required by application logic |
-| `adapters` | Technology-specific implementations |
-| `persistence` | Database and repository implementation |
-| `simulator` | Mechanical Design V3 development simulator |
-| `config` | Runtime settings and logging |
+| `api` | FastAPI application, routes, request/response schemas |
+| `application` | Product workflows, orchestration, application-level services |
+| `domain` | Product entities, enums, invariants, business rules |
+| `ports` | Technology-independent interfaces |
+| `adapters` | Simulated or physical implementations of external/device interfaces |
+| `persistence` | SQLite, migrations, repositories, Unit of Work |
+| `simulator` | Stateful Mechanical Design V3 simulation |
+| `config` | Typed runtime settings and logging |
 
-A key architectural rule is:
+A core architectural rule is:
 
-> The application workflow must not depend directly on whether a device, camera, vision provider, clock, or notification system is simulated or physical.
+> Product workflows must depend on interfaces and domain concepts rather than directly depending on FastAPI, SQLite, OpenAI, OpenCV, or serial libraries.
 
 ---
 
 # Dependency Rules
 
-The following dependency direction is allowed:
+Allowed direction:
 
 ```text
 api
@@ -248,9 +273,10 @@ adapters
 
 persistence
   -> domain
+  -> ports
 ```
 
-The following dependency direction is prohibited:
+Prohibited examples:
 
 ```text
 domain -> FastAPI
@@ -260,6 +286,7 @@ domain -> OpenCV
 domain -> serial libraries
 
 application -> sqlite3
+application -> FastAPI
 application -> OpenAI SDK
 application -> OpenCV
 application -> pyserial
@@ -269,19 +296,506 @@ medicine_dispenser -> system_proto_*
 
 ---
 
+# Mechanical Design V3 Domain Model
+
+The production software deliberately separates these concepts:
+
+```text
+RemovableCompartment
+CarrierPosition
+Station
+CarouselPose
+CompartmentPlacement
+```
+
+They must not be collapsed into a single identifier.
+
+Example:
+
+```text
+Compartment C-4
+      |
+      v
+CompartmentPlacement
+      |
+      v
+Carrier Position P07
+      |
+      v
+CarouselPose
+      |
+      v
+currently aligned with fixed Station A
+```
+
+Current Mechanical Design V3 assumptions represented in the software include:
+
+```text
+12 indexed rotating carrier positions: P01-P12
+
+12 fixed stations: A-L
+
+maximum installed operational compartments: 11
+
+Station A:
+scheduled medication inspection position
+
+Station L:
+load / refill / handoff / pickup access position
+```
+
+C-ID is a logical identity and is independent from physical carrier position.
+
+A compartment such as `C-4` may return to a different empty carrier position without changing its C-ID.
+
+---
+
+# Production Domain Areas
+
+The current domain model includes concepts such as:
+
+```text
+Patient
+Medication
+Schedule
+ScheduledDose
+DoseAssignment
+
+RemovableCompartment
+CompartmentPlacement
+CompartmentMedication
+
+CarrierPosition
+CarouselPose
+Station
+
+InspectionEvent
+PresentationEvent
+PickupEvent
+Alert
+SystemEvent
+```
+
+Compartment physical state and scheduled-dose/adherence state are intentionally separate concepts.
+
+For example, later workflows may legitimately contain:
+
+```text
+ScheduledDose = NOT_COLLECTED
+RemovableCompartment = PRESENTED
+Station L = FULLY_PRESENT
+```
+
+at the same time.
+
+---
+
+# Persistence
+
+Production persistence uses Python's built-in SQLite support.
+
+Core implementation:
+
+```text
+src/medicine_dispenser/persistence/
+├── database.py
+├── unit_of_work.py
+│
+├── migrations/
+│   ├── runner.py
+│   └── versions/
+│       └── v001_initial_schema.py
+│
+└── repositories/
+    ├── carousel_repository.py
+    ├── compartment_medication_repository.py
+    ├── compartment_repository.py
+    ├── dose_assignment_repository.py
+    ├── event_repository.py
+    ├── medication_repository.py
+    ├── patient_repository.py
+    ├── placement_repository.py
+    ├── schedule_repository.py
+    └── scheduled_dose_repository.py
+```
+
+The initial schema contains persistent structures for:
+
+```text
+schema_version
+patient
+medication
+schedule
+scheduled_dose
+dose_assignment
+removable_compartment
+compartment_medication
+compartment_placement
+carousel_state
+inspection_event
+presentation_event
+pickup_event
+alert
+system_event
+```
+
+Foreign-key enforcement is enabled on SQLite connections.
+
+Database migrations are initialized once through the application startup/lifespan path rather than by every Unit of Work.
+
+---
+
+# Unit of Work
+
+Application workflows own transaction boundaries.
+
+Conceptually:
+
+```python
+with unit_of_work_factory() as uow:
+    uow.compartments.save(...)
+    uow.placements.save(...)
+    uow.events.add(...)
+
+    uow.commit()
+```
+
+Repositories do not independently commit application workflow changes.
+
+If a workflow fails before commit, the Unit of Work rolls back the transaction.
+
+This is especially important for loading/refill, scheduled dispensing, inspection, pickup, and recovery workflows where several related records must remain consistent.
+
+---
+
+# M2 Stateful Simulator
+
+Milestone 2 introduced the first stateful simulation of Mechanical Design V3.
+
+The simulator supports device states including:
+
+```text
+POWER_ON
+HOMING
+READY
+MOVING
+ACCESS_WAIT
+FAULT
+```
+
+Simulation capabilities include:
+
+- homing;
+- movement of a carrier position to a fixed station;
+- lighting control;
+- Station-L insertion/removal state;
+- partial-removal simulation;
+- unknown Station-L state;
+- persisted carousel synchronization;
+- fault injection;
+- recovery.
+
+Fault scenarios include:
+
+```text
+HOMING_FAILURE
+MOTION_TIMEOUT
+PARTIAL_REMOVAL
+UNKNOWN_HANDOFF
+MISSING_COMPARTMENT
+MOTOR_FAILURE
+```
+
+The same application workflows are intended to remain usable when simulated device adapters are later replaced by serial/hardware adapters.
+
+---
+
+# M3 Loading and Refill Workflow
+
+Milestone 3 adds the first guided caregiver-oriented product workflow.
+
+The loading/refill flow uses:
+
+```text
+React UI
+    |
+    v
+FastAPI
+    |
+    v
+RefillWorkflow / LoadCompartmentWorkflow
+    |
+    +--------------------+
+    |                    |
+    v                    v
+DevicePort            VisionPort
+    |                    |
+    v                    v
+Simulated Device    Simulated Vision
+    |
+    v
+Unit of Work / SQLite
+```
+
+The M3 workflow deliberately uses a simulated `VisionPort`.
+
+Real camera capture and production vision-provider integration are deferred to M5.
+
+## Successful load flow
+
+```text
+Request C-ID + medication + quantity
+              |
+              v
+Require device READY
+              |
+              v
+Require Station L EMPTY
+              |
+              v
+Bind operation to current empty Pxx at Station L
+              |
+              v
+WAITING_FOR_INSERTION
+              |
+              v
+Station L becomes FULLY_PRESENT
+              |
+              v
+Verify compartment identity
+              |
+              v
+Verify medication contents
+              |
+              +----------- mismatch / unknown
+              |                    |
+              |                    v
+              |              no placement write
+              |              no contents write
+              |              no VERIFIED transition
+              |
+              v match
+BEGIN SQLite transaction
+              |
+              +--> compartment lifecycle = VERIFIED
+              +--> placement saved
+              +--> medication contents saved/replaced
+              +--> inspection event saved
+              +--> system event saved
+              |
+              v
+COMMIT
+              |
+              v
+Synchronize simulator
+              |
+              v
+Move next empty carrier position to Station L
+              |
+              v
+COMPLETED
+```
+
+Because the V3 carrier contains 12 indexed positions while at most 11 compartments may be operationally installed, a valid operational configuration always retains at least one empty carrier position.
+
+## Arbitrary-order refill
+
+M3 does not infer a carrier position from the numeric portion of C-ID.
+
+For example, returned compartments:
+
+```text
+C-1
+C-2
+C-4
+```
+
+may be loaded back in arbitrary order and assigned to whichever empty rotating carrier position is currently presented at Station L.
+
+Unrelated installed C-ID placements remain unchanged.
+
+---
+
+# Frontend
+
+The current graphical interface is implemented with:
+
+```text
+React
+TypeScript
+Vite
+```
+
+under:
+
+```text
+frontend/
+```
+
+The frontend communicates with the real FastAPI application through `/api`.
+
+It does not maintain a separate frontend-only mock backend.
+
+Current UI surfaces include:
+
+- overall device status;
+- Station-L status;
+- installed-compartment count;
+- next scheduled dose;
+- active alerts;
+- 12-station carousel visualization;
+- carrier-position/C-ID mapping;
+- compartment detail;
+- guided load/refill workflow;
+- collapsible development/simulator controls;
+- simulator fault and recovery controls.
+
+The UI intentionally distinguishes:
+
+```text
+Station     fixed physical location
+Pxx         rotating carrier position
+C-ID        removable compartment identity
+```
+
+Station A and Station L are visually treated as special-purpose stations.
+
+---
+
+# Guided Refill UI
+
+The M3 guided panel supports:
+
+```text
+Select / enter C-ID
+        |
+        v
+Select medication
+        |
+        v
+Enter quantity
+        |
+        v
+Start guided load
+        |
+        v
+Wait for Station-L insertion
+        |
+        v
+Simulation: mark Station L FULLY_PRESENT
+        |
+        v
+Verify and complete
+        |
+        v
+Persist placement/content/audit state
+        |
+        v
+Move next empty position to Station L
+```
+
+The low-level simulator controls remain available for development and testing but are secondary to the guided workflow.
+
+---
+
+# API
+
+The default API prefix is:
+
+```text
+/api
+```
+
+API documentation is provided by FastAPI at:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+Additional documentation endpoints:
+
+```text
+http://127.0.0.1:8000/redoc
+http://127.0.0.1:8000/openapi.json
+```
+
+## Product endpoints
+
+Current product routes include:
+
+```text
+GET  /api/health
+
+GET  /api/device
+GET  /api/carousel
+
+GET  /api/compartments
+GET  /api/compartments/{compartment_id}
+
+GET  /api/patients
+POST /api/patients
+
+GET  /api/medications
+POST /api/medications
+
+GET  /api/schedules
+POST /api/schedules
+
+GET  /api/next-dose
+GET  /api/alerts
+```
+
+## M3 refill endpoints
+
+```text
+GET  /api/refill
+
+POST /api/refill/start
+POST /api/refill/observe-insertion
+POST /api/refill/verify
+POST /api/refill/clear
+```
+
+## Simulation/development endpoints
+
+When:
+
+```dotenv
+SIMULATION_MODE=true
+```
+
+the following development endpoints are available:
+
+```text
+GET  /api/development/status
+
+POST /api/development/home
+POST /api/development/move
+POST /api/development/light
+POST /api/development/insert
+POST /api/development/remove
+POST /api/development/fault
+POST /api/development/handoff
+POST /api/development/recover
+```
+
+These endpoints are development tools and are not intended to become normal caregiver product controls.
+
+---
+
 # Python Environment
 
 ## Shared Virtual Environment
 
-At the current stage, the production application intentionally uses the **same virtual environment as the prototypes**.
+The production application currently intentionally uses the same Python virtual environment as the historical prototypes.
 
-The default environment is:
+Default:
 
 ```text
 .venv/
 ```
 
-Example repository layout:
+Example:
 
 ```text
 Device/
@@ -294,19 +808,18 @@ Device/
 └── ...
 ```
 
-This decision means dependency changes must be conservative.
+The environment strategy is intentionally conservative.
 
-The M0 setup process therefore intentionally:
+The setup process:
 
-- does **not** upgrade `pip`;
-- does **not** install or upgrade `pip-tools`;
-- does **not** use `pip-sync`;
-- does **not** directly execute `pip-compile.exe`;
-- does **not** remove unrelated prototype packages;
-- uses the currently installed packages as dependency constraints;
-- invokes pip-tools using the selected Python interpreter.
+- does not upgrade pip automatically;
+- does not run `pip-sync`;
+- does not automatically upgrade `pip-tools`;
+- invokes pip-tools using `python -m piptools`;
+- installs production dependencies without removing unrelated prototype packages;
+- installs `medicine_dispenser` separately in editable mode.
 
-The existing approved `pip-tools` version is:
+The approved pip-tools version is:
 
 ```text
 7.6.0
@@ -314,7 +827,7 @@ The existing approved `pip-tools` version is:
 
 ---
 
-# Activating the Virtual Environment
+# Activating the Python Virtual Environment
 
 From the repository root in PowerShell:
 
@@ -322,120 +835,140 @@ From the repository root in PowerShell:
 .\.venv\Scripts\Activate.ps1
 ```
 
-The command prompt should then appear similar to:
+The prompt should then resemble:
 
 ```text
-(.venv) PS C:\...\CC_Research_2026\Device>
+(.venv) PS C:\...\Device>
 ```
 
-Activation is useful for normal development but is not required by the supplied scripts because the scripts explicitly execute:
-
-```text
-.venv\Scripts\python.exe
-```
+Activation is useful for interactive development, although the supplied PowerShell scripts explicitly use `.venv\Scripts\python.exe` and do not require prior activation.
 
 ---
 
-# Dependency Management
+# Python Dependency Management
 
-Production dependency input:
+Production input:
 
 ```text
 requirements/medicine-dispenser.in
 ```
 
-Development dependency input:
+Development input:
 
 ```text
 requirements/medicine-dispenser-dev.in
 ```
 
-Generated production lock:
+Compiled production lock:
 
 ```text
 requirements/medicine-dispenser.txt
 ```
 
-Generated development lock:
+Compiled development lock:
 
 ```text
 requirements/medicine-dispenser-dev.txt
 ```
 
-The input files deliberately contain **no editable requirements** such as:
+The editable local package is deliberately not embedded in these lock files.
 
-```text
--e .
+The application is installed separately with:
+
+```powershell
+python -m pip install --no-deps -e .
 ```
 
-The local application is installed separately in editable mode by the setup script.
-
-This avoids pip/pip-tools constraint errors involving editable requirements.
+The current production dependency set includes FastAPI, Pydantic, Pydantic Settings, python-dotenv, timezone data, and Uvicorn.
 
 ---
 
-# Initial Environment Setup
+# Initial Python Setup
 
 From the repository root:
-
-```powershell
-.\scripts\setup_m0.ps1
-```
-
-If PowerShell blocks execution:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\setup_m0.ps1
 ```
 
-The script performs the following steps:
+The script validates the shared environment, compiles the production/development requirements, installs required packages conservatively, installs the production application in editable mode, verifies prototype imports, and performs dependency checks.
 
-1. verifies the existing `.venv`;
-2. verifies Python and pip;
-3. runs `pip check`;
-4. verifies the existing `pip-tools` installation;
-5. executes pip-tools using:
+Despite the historical `m0` name, this script remains the current controlled Python dependency/setup workflow.
 
-   ```text
-   python -m piptools compile
-   ```
+---
 
-6. captures currently installed package versions as temporary constraints;
-7. removes stale M0 lock files before recompilation;
-8. compiles the production requirements;
-9. compiles the development requirements;
-10. verifies generated locks contain no editable requirements;
-11. performs a pip installation dry run;
-12. installs required M0 dependencies without `pip-sync`;
-13. installs `medicine_dispenser` in editable mode;
-14. reruns `pip check`;
-15. verifies prototype package imports;
-16. verifies the production package import;
-17. creates `.env` from `.env.example` if necessary.
+# Frontend Environment
+
+The current frontend uses Node/npm.
+
+The repository's frontend package declares:
+
+```text
+Node.js >= 20.19.0
+```
+
+Frontend dependencies are installed under:
+
+```text
+frontend/node_modules/
+```
+
+which must not be committed.
+
+The generated lock file:
+
+```text
+frontend/package-lock.json
+```
+
+should be committed.
+
+---
+
+# Frontend Setup
+
+From the repository root:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\setup_m2_frontend.ps1
+```
+
+The script:
+
+```text
+checks node
+checks npm
+runs npm install
+generates/updates package-lock.json
+runs TypeScript validation
+runs Vite production build
+```
+
+The script retains its M2 name because the frontend foundation was introduced in M2 and continues to be reused by later milestones.
 
 ---
 
 # Configuration
 
-The production application uses typed configuration implemented in:
+Runtime configuration is typed through:
 
 ```text
 src/medicine_dispenser/config/settings.py
 ```
 
-Local runtime configuration is stored in:
+Local configuration is read from:
 
 ```text
 .env
 ```
 
-A template is provided in:
+A template is provided:
 
 ```text
 .env.example
 ```
 
-Example:
+Current example:
 
 ```dotenv
 APP_NAME=Medicine Dispenser
@@ -446,6 +979,9 @@ DATABASE_PATH=data/medicine_dispenser/database/medicine_dispenser.db
 
 SIMULATION_MODE=true
 
+API_HOST=127.0.0.1
+API_PORT=8000
+
 LOG_LEVEL=INFO
 ```
 
@@ -453,77 +989,124 @@ Do not commit `.env`.
 
 ---
 
-# Running the Production Application
+# Running the Application Locally
 
-Using the supplied script:
+Use two PowerShell terminals.
 
-```powershell
-.\scripts\run_medicine_dispenser.ps1
-```
-
-or:
+## Terminal 1 — backend
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\run_medicine_dispenser.ps1
 ```
 
-If the virtual environment is already activated:
-
-```powershell
-python -m medicine_dispenser.main
-```
-
-The current production entry point starts the FastAPI backend. By default it listens on:
+Default API:
 
 ```text
 http://127.0.0.1:8000
 ```
 
-Interactive OpenAPI documentation is available at:
+FastAPI docs:
 
 ```text
 http://127.0.0.1:8000/docs
 ```
 
-For a non-blocking startup/database validation, run:
+## Terminal 2 — frontend
 
 ```powershell
-python -m medicine_dispenser.main --check
+powershell -ExecutionPolicy Bypass -File .\scripts\run_frontend.ps1
+```
+
+Open:
+
+```text
+http://127.0.0.1:5173
+```
+
+The Vite development server proxies `/api` calls to the real FastAPI backend.
+
+---
+
+# Running the M3 Browser Acceptance Flow
+
+Before formally closing M3, perform the guided flow through the actual browser UI.
+
+Recommended sequence:
+
+```text
+1. Start backend.
+2. Start frontend.
+3. Home the simulated device if necessary.
+4. Create or select a medication.
+5. Enter a C-ID, for example C-7.
+6. Enter the expected quantity.
+7. Start the guided load workflow.
+8. Simulate insertion at Station L.
+9. Verify and complete.
+10. Confirm the workflow reports COMPLETED.
+11. Confirm the C-ID appears in the carousel.
+12. Select the C-ID and confirm medication/quantity.
+13. Confirm Station L is aligned with the next empty Pxx.
+```
+
+This verifies the real chain:
+
+```text
+React
+  -> FastAPI
+  -> application workflow
+  -> simulated DevicePort
+  -> simulated VisionPort
+  -> Unit of Work
+  -> SQLite
+  -> simulator synchronization
+  -> React refresh
 ```
 
 ---
 
-## Production Validation
+# Validation
 
-Run the complete production quality gate with:
-
-```powershell
-.\scripts\run_m0_checks.ps1
-```
-
-or:
+## Python production gate
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\run_m0_checks.ps1
 ```
 
-The script validates:
+This currently validates:
 
 ```text
-0/6  Shared environment dependency check
-1/6  Prototype package import smoke check
-2/6  Ruff lint
-3/6  Ruff format check
-4/6  Mypy
-5/6  Pytest
-6/6  Medicine Dispenser startup smoke test
+shared dependency consistency
+prototype import isolation
+Ruff lint
+Ruff formatting
+mypy
+pytest + coverage
+backend startup smoke test
 ```
 
-A successful run should end with:
+## M2 backend + frontend gate
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\run_m2_checks.ps1
+```
+
+This runs the Python gate plus:
 
 ```text
-All production checks passed.
+frontend TypeScript check
+frontend production build
 ```
+
+## M3 gate
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\run_m3_checks.ps1
+```
+
+M3-specific workflow tests are included in the standard pytest suite, while `run_m3_checks.ps1` also reuses the full M2/Python/frontend quality gate.
+
+At the current development point, the local M3 automated gate passes.
 
 ---
 
@@ -534,25 +1117,31 @@ After activating `.venv`:
 ## Ruff lint
 
 ```powershell
-python -m ruff check src/medicine_dispenser tests
+python -m ruff check src\medicine_dispenser tests
 ```
 
-## Ruff auto-format
+## Ruff safe auto-fix
 
 ```powershell
-python -m ruff format src/medicine_dispenser tests
+python -m ruff check --fix src\medicine_dispenser tests
 ```
 
-## Ruff formatting validation
+## Ruff format
 
 ```powershell
-python -m ruff format --check src/medicine_dispenser tests
+python -m ruff format src\medicine_dispenser tests
+```
+
+## Ruff format validation
+
+```powershell
+python -m ruff format --check src\medicine_dispenser tests
 ```
 
 ## Mypy
 
 ```powershell
-python -m mypy src/medicine_dispenser tests
+python -m mypy src\medicine_dispenser tests
 ```
 
 ## Pytest
@@ -564,9 +1153,7 @@ python -m pytest
 ## Pytest with coverage
 
 ```powershell
-python -m pytest `
-    --cov=medicine_dispenser `
-    --cov-report=term-missing
+python -m pytest --cov=medicine_dispenser --cov-report=term-missing
 ```
 
 ## Dependency consistency
@@ -575,91 +1162,137 @@ python -m pytest `
 python -m pip check
 ```
 
+## Frontend TypeScript check
+
+```powershell
+cd frontend
+npm run typecheck
+```
+
+## Frontend production build
+
+```powershell
+npm run build
+```
+
 ---
 
-# GitHub Continuous Integration
+# Runtime Data Policy
 
-The production CI workflow is:
-
-```text
-.github/workflows/medicine-dispenser-ci.yml
-```
-
-CI currently validates:
+Production runtime data lives under:
 
 ```text
-src/medicine_dispenser/
-tests/
+data/medicine_dispenser/
 ```
 
-It deliberately does not run Ruff or mypy against the historical prototypes.
-
-CI uses the committed lock files:
+Typical future structure may include:
 
 ```text
-requirements/medicine-dispenser.txt
-requirements/medicine-dispenser-dev.txt
+data/medicine_dispenser/
+├── database/
+├── images/
+├── inspections/
+└── exports/
 ```
 
-CI does not:
+Runtime contents are intentionally excluded from normal Git tracking.
 
-- run `pip-compile`;
-- run `pip-sync`;
-- require OpenAI credentials;
-- require camera hardware;
-- require Arduino hardware;
-- modify prototype environments.
-
-The workflow performs:
+This includes:
 
 ```text
-checkout
-    |
-    v
-Python setup
-    |
-    v
-install locked dependencies
-    |
-    v
-install medicine_dispenser
-    |
-    v
-pip check
-    |
-    v
-import smoke test
-    |
-    v
-Ruff
-    |
-    v
-Ruff formatting check
-    |
-    v
-mypy
-    |
-    v
-pytest
-    |
-    v
-application startup smoke test
+SQLite databases
+SQLite WAL/SHM/journal files
+captured images
+inspection artifacts
+exports
+runtime medication data
+patient operational data
+generated logs
 ```
+
+Only intentionally maintained documentation or directory-marker files such as `.gitkeep` should normally be tracked under the production runtime-data tree.
+
+Product database schema and migration source belongs in:
+
+```text
+src/medicine_dispenser/persistence/migrations/
+```
+
+Deterministic automated-test fixtures should belong under:
+
+```text
+tests/fixtures/
+```
+
+rather than production runtime data.
+
+Prototype runtime data directories are also ignored for new/untracked files to reduce the risk of accidentally committing large research datasets.
+
+---
+
+# Generated Files That Must Not Be Committed
+
+Examples:
+
+```text
+.env
+.venv/
+
+.coverage
+htmlcov/
+
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+__pycache__/
+*.pyc
+
+*.egg-info/
+
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+data/medicine_dispenser/database/*.db
+other production runtime data
+```
+
+Before every commit:
+
+```powershell
+git status
+```
+
+For additional review:
+
+```powershell
+git diff
+git diff --cached
+```
+
+Press:
+
+```text
+q
+```
+
+to exit Git's pager when reviewing a long diff.
 
 ---
 
 # Git Workflow
 
-Recommended workflow for each milestone or feature:
+Recommended milestone/feature workflow:
 
 ```powershell
-git checkout main
+git switch main
 git pull origin main
 
-git checkout -b feature/<feature-name>
+git switch -c feature/<feature-name>
 ```
 
-Make the required changes.
+Make the changes and run the applicable milestone gate.
 
 Then:
 
@@ -667,8 +1300,25 @@ Then:
 git status
 git add -A
 git status
+git diff --cached
+```
+
+Commit:
+
+```powershell
 git commit -m "descriptive commit message"
+```
+
+Push:
+
+```powershell
 git push -u origin feature/<feature-name>
+```
+
+For later pushes on the same branch:
+
+```powershell
+git push
 ```
 
 Open a Pull Request into:
@@ -677,330 +1327,182 @@ Open a Pull Request into:
 main
 ```
 
-Confirm the GitHub CI checks pass before merging.
+Wait for GitHub CI to pass before merging.
 
-After merge:
+---
+
+# Milestone Tags
+
+After a milestone PR is merged into `main`, update local `main`:
 
 ```powershell
-git checkout main
+git switch main
 git pull origin main
+```
+
+Then create an annotated milestone tag.
+
+Example for M3:
+
+```powershell
+git tag -a m3-complete -m "Milestone 3 complete: loading and refill workflows"
+git push origin m3-complete
+```
+
+Recommended convention:
+
+```text
+m0-complete
+m1-complete
+m2-complete
+m3-complete
+m4-complete
+...
+```
+
+The tag should identify the accepted merged `main` commit, not the pre-merge feature branch commit.
+
+---
+
+# Branch Cleanup
+
+After the milestone PR is merged and tagged:
+
+```powershell
+git switch main
+git pull origin main
+
 git branch -d feature/<feature-name>
-```
-
-If appropriate, remove the remote feature branch through GitHub or:
-
-```powershell
 git push origin --delete feature/<feature-name>
+git fetch --prune
+```
+
+Use `git branch -d`, not `-D`, unless you intentionally want to force-delete an unmerged local branch.
+
+---
+
+# Milestone Documentation
+
+Development milestone documents are stored under:
+
+```text
+docs/development/
+```
+
+Current documents include:
+
+```text
+M0_PRODUCTION_FOUNDATION.md
+M0_ACCEPTANCE_CHECKLIST.md
+
+M1A_DOMAIN_MODEL.md
+M1B_PERSISTENCE.md
+M1C_API.md
+M1_ACCEPTANCE_CHECKLIST.md
+
+M2_SIMULATOR_UI.md
+M2_ACCEPTANCE_CHECKLIST.md
+
+M3_DETAILED_BUILD_PLAN.md
+M3_ACCEPTANCE_CHECKLIST.md
+```
+
+Acceptance checklists should be updated only when the associated evidence is actually complete.
+
+For example, GitHub CI, merge, and milestone tagging should remain unchecked until they occur.
+
+---
+
+# M3 Acceptance Summary
+
+Automated implementation currently covers:
+
+- loading starts only from a valid device/Station-L state;
+- insertion evidence is required before verification;
+- compartment identity verification occurs through `VisionPort`;
+- medication verification occurs through `VisionPort`;
+- mismatch does not persist placement or medication contents;
+- successful verification persists related state transactionally;
+- next empty position is moved to Station L;
+- C-ID remains independent of carrier position;
+- initial loading supports 11 unique operational compartments;
+- arbitrary-order return/refill is supported;
+- unrelated placements remain unchanged;
+- maximum 11 operational compartments remains enforced;
+- the React UI uses real FastAPI endpoints;
+- existing M0-M2 automated tests continue to run through the M3 quality gate.
+
+Before formal M3 closure, also confirm:
+
+```text
+guided browser workflow passes
+git status contains only intended changes
+GitHub CI passes
+PR is merged into main
+m3-complete tag is created
 ```
 
 ---
 
-# Milestone 0
+# Next Milestone — M4
 
-## Purpose
+After M3 is formally closed, the next major development phase is:
 
-Milestone 0 establishes the clean production engineering foundation.
+## M4 — Scheduling and Complete Simulated Scheduled-Dose Workflow
 
-It intentionally does **not** implement product features.
-
-M0 provides:
-
-- production package namespace;
-- project configuration;
-- typed runtime settings;
-- logging;
-- dependency-management foundation;
-- test infrastructure;
-- Ruff;
-- mypy;
-- pytest;
-- GitHub CI;
-- architectural package boundaries;
-- prototype-isolation safeguards.
-
----
-
-## Milestone 0 Completion Gate
-
-M0 is complete when:
-
-- `medicine_dispenser` installs successfully;
-- the package imports successfully;
-- `system_proto_1`, `system_proto_2`, and `system_proto_3` remain isolated;
-- production code contains no `system_proto_*` dependency;
-- production configuration loads correctly;
-- `pip check` passes;
-- Ruff lint passes;
-- Ruff formatting passes;
-- mypy passes;
-- pytest passes;
-- application startup smoke test passes;
-- GitHub CI passes.
-
----
-
-
-# Milestone 1
-
-Milestone 1 establishes the first functional production backend. It is delivered in three slices:
-
-1. **M1A — Mechanical Design V3 domain model and invariants**
-2. **M1B — SQLite migrations, repositories, and Unit of Work**
-3. **M1C — FastAPI application service and initial API contracts**
-
-Key outcomes include:
-
-- independent C-ID, carrier-position, station, and carousel-pose concepts;
-- 12 carrier positions with a maximum of 11 operationally installed compartments;
-- versioned SQLite persistence with foreign keys and transactional Unit of Work;
-- migrations executed at application startup rather than per request;
-- real persisted API state for carousel, compartments, patients, medications, schedules, next dose, and alerts;
-- thin FastAPI routes over a technology-independent application service.
-
-The milestone acceptance checklist is maintained in:
+M4 is expected to build on the existing:
 
 ```text
-docs/development/M1_ACCEPTANCE_CHECKLIST.md
+domain model
+SQLite repositories / Unit of Work
+FastAPI
+stateful simulator
+React UI
+Station-L workflow foundation
 ```
 
----
-
-# Current Production Package
-
-After Milestone 1, the production package contains the real V3 domain model, application
-service, SQLite persistence layer, and FastAPI delivery layer:
+and add the complete simulated scheduled-dose lifecycle, including concepts such as:
 
 ```text
-src/medicine_dispenser/
-├── __init__.py
-├── main.py
-├── py.typed
-├── config/
-├── domain/
-│   ├── enums/
-│   ├── errors/
-│   └── models/
-├── ports/
-│   ├── repositories.py
-│   └── unit_of_work.py
-├── persistence/
-│   ├── database.py
-│   ├── unit_of_work.py
-│   ├── migrations/
-│   └── repositories/
-├── application/
-│   ├── errors.py
-│   ├── read_models.py
-│   └── service.py
-├── api/
-│   ├── app.py
-│   ├── routes.py
-│   └── schemas.py
-├── adapters/
-└── simulator/
+schedule evaluation
+        |
+        v
+ScheduledDose becomes due
+        |
+        v
+locate assigned C-ID
+        |
+        v
+move target to Station A
+        |
+        v
+inspection / verification
+        |
+        v
+move same compartment to Station L
+        |
+        v
+presentation / pickup window
+        |
+        v
+collected / not-collected outcome
+        |
+        v
+persist audit/adherence state
 ```
 
-`adapters/` and `simulator/` remain intentionally light until Milestone 2 and later hardware/vision slices.
-
----
-
-# Production Roadmap
-
-The planned implementation sequence is:
-
-| Milestone | Objective |
-|---|---|
-| **M0 ✅** | Production architecture foundation |
-| **M1 ✅** | Mechanical Design V3 domain model, persistence foundation, API skeleton |
-| **M2 ⏳** | Stateful V3 simulator and first interactive UI |
-| **M3** | Loading and refill workflows |
-| **M4** | Scheduling and complete simulated scheduled-dose workflow |
-| **M5** | Production vision integration |
-| **M6** | Serial protocol and firmware simulator |
-| **M7** | Physical hardware integration |
-| **M8** | Recovery, safety, security, and resilience |
-| **M9** | Integrated prototype validation |
-
----
-
-# Mechanical Design V3 Direction
-
-The production application is being designed around the current Mechanical Design V3 architecture.
-
-The product model separates:
+M4 should continue to preserve the separation between:
 
 ```text
-RemovableCompartment
-CarrierPosition
-Station
-CarouselPose
-CompartmentPlacement
+medication schedule state
+dose/adherence state
+physical compartment lifecycle
+carrier position
+fixed station
+Station-L physical presence state
 ```
 
-These concepts must not be collapsed into one identifier.
-
-For example:
-
-```text
-C-4
- |
- v
-CompartmentPlacement
- |
- v
-CarrierPosition P07
- |
- v
-CarouselPose
- |
- v
-currently aligned with Station A
-```
-
-The current product direction uses:
-
-```text
-12 indexed carrier positions
-maximum 11 installed operational compartments
-fixed Stations A through L
-Station A = scheduled medication inspection
-Station L = load / refill / handoff / pickup verification
-```
-
-These domain concepts are introduced beginning in Milestone 1.
-
----
-
-# Simulator Strategy
-
-Physical hardware is not required for early product development.
-
-The application will eventually operate through interfaces such as:
-
-```text
-DevicePort
-CameraPort
-VisionPort
-ClockPort
-NotificationPort
-```
-
-Development implementations can provide:
-
-```text
-SimulatedDevice
-SimulatedCamera
-SimulatedVision
-SimulatedClock
-```
-
-while production implementations can later provide:
-
-```text
-SerialDeviceAdapter
-PhysicalCameraAdapter
-ProductionVisionAdapter
-SystemClock
-```
-
-The application workflows should remain unchanged when simulated adapters are replaced with physical adapters.
-
----
-
-# Vision Prototype Reuse
-
-The existing prototype Vision implementation remains valuable.
-
-Useful functionality may later be selectively moved from the prototype into:
-
-```text
-src/medicine_dispenser/adapters/vision/
-```
-
-Potential reusable concepts include:
-
-- OpenAI Vision integration;
-- structured output models;
-- calibration handling;
-- image serialization;
-- annotation generation;
-- experiment metrics;
-- evaluation tooling.
-
-Production code must not simply import these components from `system_proto_3`.
-
-They should be ported, reviewed, and adapted to the production interfaces during the appropriate milestone.
-
----
-
-# Runtime Data
-
-Prototype and production data must remain separated.
-
-Example:
-
-```text
-data/
-├── system_proto_1/
-├── system_proto_2/
-├── system_proto_3/
-└── medicine_dispenser/
-    ├── database/
-    ├── images/
-    ├── inspections/
-    └── exports/
-```
-
-Production code must not reference paths such as:
-
-```text
-data/system_proto_3/
-```
-
----
-
-# Files That Must Not Be Committed
-
-The following local/generated files should remain outside Git:
-
-```text
-.env
-.venv/
-.coverage
-htmlcov/
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-__pycache__/
-*.pyc
-*.egg-info/
-```
-
-Before committing, always check:
-
-```powershell
-git status
-```
-
----
-
-# Windows Line Endings
-
-The repository uses `.gitattributes` to normalize source files.
-
-Typical rules include:
-
-```text
-*.py    LF
-*.toml  LF
-*.yml   LF
-*.yaml  LF
-*.md    LF
-
-*.ps1   CRLF
-```
-
-This minimizes unnecessary changes between Windows development and Linux GitHub CI.
+Production camera/vision-provider integration remains deferred to M5.
 
 ---
 
@@ -1008,29 +1510,54 @@ This minimizes unnecessary changes between Windows development and Linux GitHub 
 
 The production implementation follows these principles:
 
-1. **Keep prototypes isolated.**
+1. **Keep historical prototypes isolated from production code.**
 2. **Do not build production features directly on prototype namespaces.**
-3. **Prefer small vertical slices over large subsystem rewrites.**
-4. **Build against interfaces so simulation can later be replaced by hardware.**
-5. **Use the real API and application workflows for the UI rather than disposable frontend-only mock data.**
-6. **Keep domain logic independent from infrastructure.**
+3. **Implement in small, testable vertical slices.**
+4. **Use interfaces so simulators can later be replaced by physical hardware.**
+5. **Use the real FastAPI/application workflow from the React UI rather than disposable frontend mocks.**
+6. **Keep domain logic independent from infrastructure frameworks.**
 7. **Make state transitions explicit and testable.**
-8. **Persist workflow changes transactionally once persistence is introduced.**
-9. **Treat physical safety state separately from medication/dose state.**
-10. **Do not silently infer patient medication consumption from compartment removal.**
+8. **Persist multi-record workflow transitions transactionally.**
+9. **Keep medication/dose state separate from physical compartment/device state.**
+10. **Never infer medication consumption solely from compartment movement or removal.**
+11. **Keep C-ID independent from rotating carrier position.**
+12. **Treat Station A and Station L as fixed physical stations with distinct responsibilities.**
+13. **Do not commit production runtime patient/medication data to Git.**
+14. **Preserve reproducibility through committed Python and npm lock files.**
 
 ---
 
-# Current Status
+# Current Development State
 
-The clean `medicine_dispenser` production architecture is established and Milestones 0 and 1 are functionally complete.
+The project has progressed beyond the initial infrastructure phase.
 
-Current state:
+The current end-to-end development stack is:
 
 ```text
-M0  Production foundation                         COMPLETE
-M1  V3 domain + SQLite persistence + FastAPI      COMPLETE
-M2  Stateful simulator + first React UI           NEXT
+React / TypeScript / Vite
+          |
+          v
+       FastAPI
+          |
+          v
+Application Services + Guided Workflows
+          |
+          +-------------------+
+          |                   |
+          v                   v
+       DevicePort          VisionPort
+          |                   |
+          v                   v
+Stateful V3 Simulator   Simulated Vision
+          |
+          v
+ Repository Ports / Unit of Work
+          |
+          v
+        SQLite
+          |
+          v
+     Domain Model
 ```
 
-Milestone 2 will extend the real backend with a stateful Mechanical Design V3 simulator and the first interactive React/TypeScript frontend. The UI should use the production API rather than frontend-only mock state.
+This provides a solid simulated product foundation for the next phase: scheduled-dose orchestration in M4 and production vision integration in M5.

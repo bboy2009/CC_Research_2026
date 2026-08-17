@@ -167,3 +167,43 @@ class SimulatorFaultRequest(ApiModel):
 
 class SimulatorHandoffRequest(ApiModel):
     state: str = Field(min_length=1)
+
+
+class LoadContentRequest(BaseModel):
+    medication_id: int = Field(gt=0)
+    quantity: int = Field(gt=0)
+
+
+class RefillStartRequest(BaseModel):
+    compartment_id: str = Field(min_length=3, max_length=32)
+    contents: list[LoadContentRequest] = Field(min_length=1)
+
+
+class RequestedContentResponse(BaseModel):
+    medication_id: int
+    medication_name: str
+    quantity: int
+
+
+class LoadWorkflowResponse(BaseModel):
+    phase: str
+    compartment_id: str
+    target_position: int
+    target_position_code: str
+    station_l_state: str
+    requested_contents: list[RequestedContentResponse]
+    identity_verification: str | None
+    medication_verification: str | None
+    completed_position: int | None
+    next_access_position: int | None
+    message: str
+
+
+class RefillCandidateResponse(BaseModel):
+    compartment_id: str
+    lifecycle: str
+
+
+class RefillOverviewResponse(BaseModel):
+    needs_refill: list[RefillCandidateResponse]
+    active: LoadWorkflowResponse | None

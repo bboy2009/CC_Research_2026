@@ -89,3 +89,42 @@ export interface SimulatorStatus {
   homed: boolean;
   last_action: string;
 }
+
+
+export interface MedicationResponse {
+  medication_id: number;
+  name: string;
+  strength: string | null;
+  description: string | null;
+  active: boolean;
+}
+
+export interface RequestedContentResponse {
+  medication_id: number;
+  medication_name: string;
+  quantity: number;
+}
+
+export interface LoadWorkflowResponse {
+  phase: string;
+  compartment_id: string;
+  target_position: number;
+  target_position_code: string;
+  station_l_state: string;
+  requested_contents: RequestedContentResponse[];
+  identity_verification: string | null;
+  medication_verification: string | null;
+  completed_position: number | null;
+  next_access_position: number | null;
+  message: string;
+}
+
+export interface RefillCandidateResponse {
+  compartment_id: string;
+  lifecycle: string;
+}
+
+export interface RefillOverviewResponse {
+  needs_refill: RefillCandidateResponse[];
+  active: LoadWorkflowResponse | null;
+}

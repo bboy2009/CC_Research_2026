@@ -9,9 +9,12 @@ import uvicorn
 from fastapi import FastAPI
 
 from medicine_dispenser.adapters.device import SimulatedDeviceAdapter
+from medicine_dispenser.adapters.vision import SimulatedVisionAdapter
 from medicine_dispenser.api import create_app
 from medicine_dispenser.application import (
+    LoadCompartmentWorkflow,
     MedicineDispenserService,
+    RefillWorkflow,
     SimulatorDevelopmentService,
 )
 from medicine_dispenser.config.logging_config import configure_logging
@@ -39,12 +42,31 @@ def create_application(settings: Settings | None = None) -> FastAPI:
     service = MedicineDispenserService(unit_of_work_factory)
 
     development_service: SimulatorDevelopmentService | None = None
+    refill_workflow: RefillWorkflow | None = None
     if runtime_settings.simulation_mode:
         simulated_device = SimulatedDeviceAdapter()
+        simulated_vision = SimulatedVisionAdapter()
         development_service = SimulatorDevelopmentService(
             unit_of_work_factory=unit_of_work_factory,
             device=simulated_device,
             controls=simulated_device,
+        )
+
+        def synchronize_simulator_after_persistence() -> None:
+            if development_service is None:
+                return
+            development_service.force_handoff_state("AUTO")
+            development_service.initialize_from_persistence()
+
+        loader = LoadCompartmentWorkflow(
+            unit_of_work_factory=unit_of_work_factory,
+            device=simulated_device,
+            vision=simulated_vision,
+            on_persistence_changed=synchronize_simulator_after_persistence,
+        )
+        refill_workflow = RefillWorkflow(
+            unit_of_work_factory=unit_of_work_factory,
+            loader=loader,
         )
 
     @asynccontextmanager
@@ -58,6 +80,7 @@ def create_application(settings: Settings | None = None) -> FastAPI:
         service=service,
         settings=runtime_settings,
         development_service=development_service,
+        refill_workflow=refill_workflow,
         lifespan=lifespan,
     )
 

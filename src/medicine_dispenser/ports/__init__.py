@@ -21,6 +21,11 @@ from medicine_dispenser.ports.repositories import (
     ScheduleRepositoryPort,
 )
 from medicine_dispenser.ports.unit_of_work import UnitOfWork
+from medicine_dispenser.ports.vision_port import (
+    VerificationDecision,
+    VerificationResult,
+    VisionPort,
+)
 
 __all__ = [
     "CarouselRepositoryPort",
@@ -36,8 +41,11 @@ __all__ = [
     "MedicationRepositoryPort",
     "PatientRepositoryPort",
     "PlacementRepositoryPort",
-    "ScheduleRepositoryPort",
     "ScheduledDoseRepositoryPort",
+    "ScheduleRepositoryPort",
     "SimulationControlPort",
     "UnitOfWork",
+    "VerificationDecision",
+    "VerificationResult",
+    "VisionPort",
 ]

@@ -28,6 +28,18 @@ class EventRepository:
     def __init__(self, connection: sqlite3.Connection) -> None:
         self._connection = connection
 
+    def next_inspection_event_id(self) -> int:
+        row = self._connection.execute(
+            "SELECT COALESCE(MAX(inspection_event_id), 0) + 1 AS next_id FROM inspection_event"
+        ).fetchone()
+        return int(row["next_id"])
+
+    def next_system_event_id(self) -> int:
+        row = self._connection.execute(
+            "SELECT COALESCE(MAX(system_event_id), 0) + 1 AS next_id FROM system_event"
+        ).fetchone()
+        return int(row["next_id"])
+
     def save_inspection(self, event: InspectionEvent) -> None:
         self._connection.execute(
             """
