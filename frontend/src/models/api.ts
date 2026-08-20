@@ -128,3 +128,24 @@ export interface RefillOverviewResponse {
   needs_refill: RefillCandidateResponse[];
   active: LoadWorkflowResponse | null;
 }
+
+
+export interface DoseStatusItemResponse {
+  scheduled_dose_id: number;
+  schedule_id: number;
+  due_at: string;
+  state: string;
+  compartment_id: string | null;
+}
+
+export interface DoseWorkflowOverviewResponse {
+  now: string;
+  doses: DoseStatusItemResponse[];
+}
+
+export interface DoseTickResponse {
+  now: string;
+  created_dose_ids: number[];
+  resolved_pickup_ids: number[];
+  processed_dose_ids: number[];
+}

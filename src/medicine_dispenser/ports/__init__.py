@@ -1,5 +1,6 @@
 """Technology-independent ports used by the application layer."""
 
+from medicine_dispenser.ports.clock_port import ClockPort, SimulatedClockControlPort
 from medicine_dispenser.ports.device_port import (
     DeviceFault,
     DeviceOperationError,
@@ -28,6 +29,8 @@ from medicine_dispenser.ports.vision_port import (
 )
 
 __all__ = [
+    "ClockPort",
+    "SimulatedClockControlPort",
     "CarouselRepositoryPort",
     "CompartmentMedicationRepositoryPort",
     "CompartmentRepositoryPort",

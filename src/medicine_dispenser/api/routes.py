@@ -1,4 +1,4 @@
-"""FastAPI routes for persisted product state and M2 simulation controls."""
+"""FastAPI routes for product state, M3 refill, and M4 dose simulation."""
 
 from fastapi import APIRouter, status
 
@@ -6,9 +6,13 @@ from medicine_dispenser.api.schemas import (
     AlertResponse,
     CarouselPositionResponse,
     CarouselResponse,
+    ClockAdvanceRequest,
     CompartmentMedicationResponse,
     CompartmentResponse,
     DeviceResponse,
+    DoseStatusItemResponse,
+    DoseTickResponse,
+    DoseWorkflowOverviewResponse,
     HealthResponse,
     LoadWorkflowResponse,
     MedicationCreateRequest,
@@ -29,6 +33,12 @@ from medicine_dispenser.api.schemas import (
     SimulatorLightRequest,
     SimulatorMoveRequest,
     SimulatorStatusResponse,
+)
+from medicine_dispenser.application.dose_orchestrator import (
+    DoseOrchestrator,
+    DoseOrchestratorResult,
+    DoseWorkflowOverview,
+    SimulatedDoseClockService,
 )
 from medicine_dispenser.application.load_compartment_workflow import LoadWorkflowView
 from medicine_dispenser.application.read_models import (
@@ -161,11 +171,38 @@ def _refill_overview_response(view: RefillOverviewView) -> RefillOverviewRespons
     )
 
 
+def _dose_overview_response(view: DoseWorkflowOverview) -> DoseWorkflowOverviewResponse:
+    return DoseWorkflowOverviewResponse(
+        now=view.now,
+        doses=[
+            DoseStatusItemResponse(
+                scheduled_dose_id=item.scheduled_dose_id,
+                schedule_id=item.schedule_id,
+                due_at=item.due_at,
+                state=item.state,
+                compartment_id=item.compartment_id,
+            )
+            for item in view.doses
+        ],
+    )
+
+
+def _dose_tick_response(result: DoseOrchestratorResult) -> DoseTickResponse:
+    return DoseTickResponse(
+        now=result.now,
+        created_dose_ids=list(result.created_dose_ids),
+        resolved_pickup_ids=list(result.resolved_pickup_ids),
+        processed_dose_ids=list(result.processed_dose_ids),
+    )
+
+
 def create_router(
     service: MedicineDispenserService,
     settings: Settings,
     development_service: SimulatorDevelopmentService | None = None,
     refill_workflow: RefillWorkflow | None = None,
+    dose_orchestrator: DoseOrchestrator | None = None,
+    simulated_clock_service: SimulatedDoseClockService | None = None,
 ) -> APIRouter:
     """Create API routes around production services and optional simulator controls."""
 
@@ -328,6 +365,22 @@ def create_router(
         @router.post("/refill/clear", response_model=RefillOverviewResponse)
         def refill_clear() -> RefillOverviewResponse:
             return _refill_overview_response(refill_workflow.clear())
+
+    if dose_orchestrator is not None:
+
+        @router.get("/dose-workflow", response_model=DoseWorkflowOverviewResponse)
+        def dose_workflow_overview() -> DoseWorkflowOverviewResponse:
+            return _dose_overview_response(dose_orchestrator.overview())
+
+        @router.post("/dose-workflow/tick", response_model=DoseTickResponse)
+        def dose_workflow_tick() -> DoseTickResponse:
+            return _dose_tick_response(dose_orchestrator.tick())
+
+    if simulated_clock_service is not None:
+
+        @router.post("/development/clock/advance", response_model=DoseTickResponse)
+        def development_clock_advance(request: ClockAdvanceRequest) -> DoseTickResponse:
+            return _dose_tick_response(simulated_clock_service.advance_minutes(request.minutes))
 
     if settings.simulation_mode and development_service is not None:
 

@@ -4,6 +4,7 @@ import { CarouselView } from "./components/CarouselView";
 import { CompartmentDetail } from "./components/CompartmentDetail";
 import { DevelopmentControls } from "./components/DevelopmentControls";
 import { GuidedRefill } from "./components/GuidedRefill";
+import { ScheduledDosePanel } from "./components/ScheduledDosePanel";
 import { StatusCard } from "./components/StatusCard";
 import { useDashboard } from "./hooks/useDashboard";
 
@@ -49,6 +50,8 @@ export default function App() {
           <StatusCard label="Next dose" value={dashboard.nextDose?.medication.name ?? "None scheduled"} detail={dashboard.nextDose ? new Date(dashboard.nextDose.dose.due_at).toLocaleString() : "M4 scheduling activates this flow"} />
           <StatusCard label="Active alerts" value={String(dashboard.alerts.filter((item) => item.state === "ACTIVE").length)} detail={dashboard.device?.active_fault ?? "No injected fault"} tone={dashboard.device?.active_fault ? "danger" : "normal"} />
         </section>
+
+        <ScheduledDosePanel onChanged={dashboard.refresh} />
 
         <GuidedRefill device={dashboard.device} onChanged={dashboard.refresh} />
 

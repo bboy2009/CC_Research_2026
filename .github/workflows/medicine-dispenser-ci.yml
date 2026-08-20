@@ -112,4 +112,4 @@ jobs:
         run: npm run build
 
       - name: Production validation complete
-        run: echo "Medicine Dispenser M3 backend and frontend validation passed."
+        run: echo "Medicine Dispenser M4 backend and frontend validation passed."

@@ -39,6 +39,18 @@ class DoseAssignmentRepository:
         ).fetchone()
         return None if row is None else self._from_row(row)
 
+    def next_id(self) -> int:
+        row = self._connection.execute(
+            "SELECT COALESCE(MAX(assignment_id), 0) + 1 AS next_id FROM dose_assignment"
+        ).fetchone()
+        return int(row["next_id"])
+
+    def list_all(self) -> tuple[DoseAssignment, ...]:
+        rows = self._connection.execute(
+            "SELECT * FROM dose_assignment ORDER BY assignment_id"
+        ).fetchall()
+        return tuple(self._from_row(row) for row in rows)
+
     @staticmethod
     def _from_row(row: sqlite3.Row) -> DoseAssignment:
         return DoseAssignment(

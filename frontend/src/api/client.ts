@@ -3,6 +3,8 @@ import type {
   CarouselResponse,
   CompartmentResponse,
   DeviceResponse,
+  DoseTickResponse,
+  DoseWorkflowOverviewResponse,
   NextDoseResponse,
   LoadWorkflowResponse,
   MedicationResponse,
@@ -41,6 +43,15 @@ export const api = {
     request<CompartmentResponse>(`/api/compartments/${encodeURIComponent(id)}`),
   nextDose: () => request<NextDoseResponse | null>("/api/next-dose"),
   alerts: () => request<AlertResponse[]>("/api/alerts"),
+
+  doseWorkflow: () => request<DoseWorkflowOverviewResponse>("/api/dose-workflow"),
+  doseTick: () =>
+    request<DoseTickResponse>("/api/dose-workflow/tick", { method: "POST" }),
+  advanceClock: (minutes: number) =>
+    request<DoseTickResponse>("/api/development/clock/advance", {
+      method: "POST",
+      body: JSON.stringify({ minutes }),
+    }),
 
   medications: () => request<MedicationResponse[]>("/api/medications"),
   createMedication: (payload: {

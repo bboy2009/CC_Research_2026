@@ -34,6 +34,24 @@ class EventRepository:
         ).fetchone()
         return int(row["next_id"])
 
+    def next_presentation_event_id(self) -> int:
+        row = self._connection.execute(
+            "SELECT COALESCE(MAX(presentation_event_id), 0) + 1 AS next_id FROM presentation_event"
+        ).fetchone()
+        return int(row["next_id"])
+
+    def next_pickup_event_id(self) -> int:
+        row = self._connection.execute(
+            "SELECT COALESCE(MAX(pickup_event_id), 0) + 1 AS next_id FROM pickup_event"
+        ).fetchone()
+        return int(row["next_id"])
+
+    def next_alert_id(self) -> int:
+        row = self._connection.execute(
+            "SELECT COALESCE(MAX(alert_id), 0) + 1 AS next_id FROM alert"
+        ).fetchone()
+        return int(row["next_id"])
+
     def next_system_event_id(self) -> int:
         row = self._connection.execute(
             "SELECT COALESCE(MAX(system_event_id), 0) + 1 AS next_id FROM system_event"

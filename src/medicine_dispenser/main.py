@@ -8,13 +8,19 @@ from contextlib import asynccontextmanager
 import uvicorn
 from fastapi import FastAPI
 
+from medicine_dispenser.adapters.clock import SimulatedClock
 from medicine_dispenser.adapters.device import SimulatedDeviceAdapter
 from medicine_dispenser.adapters.vision import SimulatedVisionAdapter
 from medicine_dispenser.api import create_app
 from medicine_dispenser.application import (
+    DoseOrchestrator,
     LoadCompartmentWorkflow,
     MedicineDispenserService,
+    PickupWorkflow,
     RefillWorkflow,
+    ScheduledDoseWorkflow,
+    SchedulingService,
+    SimulatedDoseClockService,
     SimulatorDevelopmentService,
 )
 from medicine_dispenser.config.logging_config import configure_logging
@@ -43,6 +49,8 @@ def create_application(settings: Settings | None = None) -> FastAPI:
 
     development_service: SimulatorDevelopmentService | None = None
     refill_workflow: RefillWorkflow | None = None
+    dose_orchestrator: DoseOrchestrator | None = None
+    simulated_clock_service: SimulatedDoseClockService | None = None
     if runtime_settings.simulation_mode:
         simulated_device = SimulatedDeviceAdapter()
         simulated_vision = SimulatedVisionAdapter()
@@ -69,6 +77,33 @@ def create_application(settings: Settings | None = None) -> FastAPI:
             loader=loader,
         )
 
+        simulated_clock = SimulatedClock()
+        scheduling = SchedulingService(unit_of_work_factory, simulated_clock)
+        scheduled_dose_workflow = ScheduledDoseWorkflow(
+            unit_of_work_factory=unit_of_work_factory,
+            device=simulated_device,
+            vision=simulated_vision,
+            clock=simulated_clock,
+            on_persistence_changed=synchronize_simulator_after_persistence,
+        )
+        pickup_workflow = PickupWorkflow(
+            unit_of_work_factory=unit_of_work_factory,
+            device=simulated_device,
+            clock=simulated_clock,
+            on_persistence_changed=synchronize_simulator_after_persistence,
+        )
+        dose_orchestrator = DoseOrchestrator(
+            unit_of_work_factory=unit_of_work_factory,
+            clock=simulated_clock,
+            scheduling=scheduling,
+            scheduled_dose_workflow=scheduled_dose_workflow,
+            pickup_workflow=pickup_workflow,
+        )
+        simulated_clock_service = SimulatedDoseClockService(
+            simulated_clock,
+            dose_orchestrator,
+        )
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         database.initialize()
@@ -81,6 +116,8 @@ def create_application(settings: Settings | None = None) -> FastAPI:
         settings=runtime_settings,
         development_service=development_service,
         refill_workflow=refill_workflow,
+        dose_orchestrator=dose_orchestrator,
+        simulated_clock_service=simulated_clock_service,
         lifespan=lifespan,
     )
 

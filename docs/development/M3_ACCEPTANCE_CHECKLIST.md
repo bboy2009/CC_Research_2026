@@ -31,11 +31,11 @@
 
 - [x] `scripts/run_m3_checks.ps1` passes.
 - [x] API docs are accessible.
-- [ ] M3 guided refill completes through the browser against the real simulator.
-- [ ] Git status contains only intended source/configuration/documentation changes.
-- [ ] GitHub CI passes on the M3 PR.
-- [ ] M3 PR is merged into `main`.
-- [ ] `m3-complete` tag is created on the merged `main` commit.
+- [x] M3 guided refill completes through the browser against the real simulator.
+- [x] Git status contains only intended source/configuration/documentation changes.
+- [x] GitHub CI passes on the M3 PR.
+- [x] M3 PR is merged into `main`.
+- [x] `m3-complete` tag is created on the merged `main` commit.
 
 ## Deferred UX work
 
