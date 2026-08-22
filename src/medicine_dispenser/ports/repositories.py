@@ -1,6 +1,7 @@
 """Persistence-facing repository ports used by application workflows."""
 
 from collections.abc import Sequence
+from datetime import datetime
 from typing import Protocol
 
 from medicine_dispenser.domain.models import (
@@ -50,6 +51,12 @@ class ScheduledDoseRepositoryPort(Protocol):
 
     def get(self, scheduled_dose_id: int) -> ScheduledDose | None: ...
 
+    def get_for_schedule_due_at(
+        self, schedule_id: int, due_at: datetime
+    ) -> ScheduledDose | None: ...
+
+    def next_id(self) -> int: ...
+
     def list_all(self) -> Sequence[ScheduledDose]: ...
 
 
@@ -59,6 +66,10 @@ class DoseAssignmentRepositoryPort(Protocol):
     def get(self, assignment_id: int) -> DoseAssignment | None: ...
 
     def get_for_dose(self, scheduled_dose_id: int) -> DoseAssignment | None: ...
+
+    def next_id(self) -> int: ...
+
+    def list_all(self) -> Sequence[DoseAssignment]: ...
 
 
 class CompartmentRepositoryPort(Protocol):
@@ -95,6 +106,12 @@ class CarouselRepositoryPort(Protocol):
 
 class EventRepositoryPort(Protocol):
     def next_inspection_event_id(self) -> int: ...
+
+    def next_presentation_event_id(self) -> int: ...
+
+    def next_pickup_event_id(self) -> int: ...
+
+    def next_alert_id(self) -> int: ...
 
     def next_system_event_id(self) -> int: ...
 

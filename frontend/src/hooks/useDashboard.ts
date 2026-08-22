@@ -6,7 +6,10 @@ import type {
   CarouselResponse,
   CompartmentResponse,
   DeviceResponse,
+  DoseWorkflowOverviewResponse,
+  MedicationResponse,
   NextDoseResponse,
+  ScheduleResponse,
 } from "../models/api";
 
 interface DashboardData {
@@ -15,6 +18,9 @@ interface DashboardData {
   compartments: CompartmentResponse[];
   nextDose: NextDoseResponse | null;
   alerts: AlertResponse[];
+  medications: MedicationResponse[];
+  schedules: ScheduleResponse[];
+  doseWorkflow: DoseWorkflowOverviewResponse | null;
   loading: boolean;
   error: string | null;
 }
@@ -26,18 +32,33 @@ export function useDashboard() {
     compartments: [],
     nextDose: null,
     alerts: [],
+    medications: [],
+    schedules: [],
+    doseWorkflow: null,
     loading: true,
     error: null,
   });
 
   const refresh = useCallback(async () => {
     try {
-      const [device, carousel, compartments, nextDose, alerts] = await Promise.all([
+      const [
+        device,
+        carousel,
+        compartments,
+        nextDose,
+        alerts,
+        medications,
+        schedules,
+        doseWorkflow,
+      ] = await Promise.all([
         api.device(),
         api.carousel(),
         api.compartments(),
         api.nextDose(),
         api.alerts(),
+        api.medications(),
+        api.schedules(),
+        api.doseWorkflow(),
       ]);
       setData({
         device,
@@ -45,6 +66,9 @@ export function useDashboard() {
         compartments,
         nextDose,
         alerts,
+        medications,
+        schedules,
+        doseWorkflow,
         loading: false,
         error: null,
       });

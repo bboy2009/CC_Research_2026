@@ -20,6 +20,7 @@ class DeviceResponse(ApiModel):
     installed_compartments: int
     carrier_positions: int
     maximum_operational_compartments: int
+    position_at_slot_l: int
     position_at_station_a: int
     state: str | None = None
     station_l_state: str | None = None
@@ -38,6 +39,7 @@ class CarouselPositionResponse(ApiModel):
 
 
 class CarouselResponse(ApiModel):
+    position_at_slot_l: int
     position_at_station_a: int
     installed_count: int
     maximum_operational_compartments: int
@@ -138,6 +140,7 @@ class AlertResponse(ApiModel):
 
 class SimulatorStatusResponse(ApiModel):
     state: str
+    position_at_slot_l: int
     position_at_station_a: int
     station_l_position: int
     station_l_state: str
@@ -207,3 +210,27 @@ class RefillCandidateResponse(BaseModel):
 class RefillOverviewResponse(BaseModel):
     needs_refill: list[RefillCandidateResponse]
     active: LoadWorkflowResponse | None
+
+
+class DoseStatusItemResponse(ApiModel):
+    scheduled_dose_id: int
+    schedule_id: int
+    due_at: datetime
+    state: str
+    compartment_id: str | None
+
+
+class DoseWorkflowOverviewResponse(ApiModel):
+    now: datetime
+    doses: list[DoseStatusItemResponse]
+
+
+class DoseTickResponse(ApiModel):
+    now: datetime
+    created_dose_ids: list[int]
+    resolved_pickup_ids: list[int]
+    processed_dose_ids: list[int]
+
+
+class ClockAdvanceRequest(ApiModel):
+    minutes: int = Field(gt=0, le=10080)

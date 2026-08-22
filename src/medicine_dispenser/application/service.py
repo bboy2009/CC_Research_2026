@@ -103,6 +103,7 @@ class MedicineDispenserService:
             installed_compartments=carousel.installed_count,
             carrier_positions=CARRIER_POSITION_COUNT,
             maximum_operational_compartments=MAX_OPERATIONAL_COMPARTMENTS,
+            position_at_slot_l=carousel.position_at_slot_l,
             position_at_station_a=carousel.position_at_station_a,
         )
 
@@ -126,6 +127,7 @@ class MedicineDispenserService:
             for position in ALL_CARRIER_POSITIONS
         )
         return CarouselView(
+            position_at_slot_l=pose.position_at_slot_l.index,
             position_at_station_a=pose.position_at_station_a.index,
             installed_count=len(placements),
             maximum_operational_compartments=MAX_OPERATIONAL_COMPARTMENTS,

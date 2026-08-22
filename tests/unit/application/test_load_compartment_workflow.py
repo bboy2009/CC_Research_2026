@@ -54,7 +54,7 @@ def test_successful_load_commits_verified_content_and_repositions(tmp_path: Path
     factory, device, _vision, workflow = _build(tmp_path)
 
     started = workflow.begin(compartment_id="C-1", contents=[(1, 2)])
-    assert started.target_position_code == "P12"
+    assert started.target_position_code == "P01"
 
     device.force_handoff_state(StationLHandoffState.FULLY_PRESENT)
     detected = workflow.observe_insertion()
@@ -62,8 +62,8 @@ def test_successful_load_commits_verified_content_and_repositions(tmp_path: Path
 
     completed = workflow.verify_and_complete()
     assert completed.phase.value == "COMPLETED"
-    assert completed.completed_position == 12
-    assert completed.next_access_position is not None
+    assert completed.completed_position == 1
+    assert completed.next_access_position == 2
 
     with factory() as uow:
         compartment = uow.compartments.get("C-1")
@@ -74,7 +74,7 @@ def test_successful_load_commits_verified_content_and_repositions(tmp_path: Path
 
     assert compartment is not None
     assert compartment.lifecycle is CompartmentLifecycle.VERIFIED
-    assert placement is not None and placement.carrier_position.index == 12
+    assert placement is not None and placement.carrier_position.index == 1
     assert [(item.medication_id, item.quantity) for item in contents] == [(1, 2)]
     assert inspections[-1].station is Station.L
     assert system_events[-1].event_type == "COMPARTMENT_LOAD_VERIFIED"

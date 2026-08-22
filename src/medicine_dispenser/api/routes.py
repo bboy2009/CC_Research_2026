@@ -1,4 +1,4 @@
-"""FastAPI routes for persisted product state and M2 simulation controls."""
+"""FastAPI routes for product state, M3 refill, and M4 dose simulation."""
 
 from fastapi import APIRouter, status
 
@@ -6,9 +6,13 @@ from medicine_dispenser.api.schemas import (
     AlertResponse,
     CarouselPositionResponse,
     CarouselResponse,
+    ClockAdvanceRequest,
     CompartmentMedicationResponse,
     CompartmentResponse,
     DeviceResponse,
+    DoseStatusItemResponse,
+    DoseTickResponse,
+    DoseWorkflowOverviewResponse,
     HealthResponse,
     LoadWorkflowResponse,
     MedicationCreateRequest,
@@ -29,6 +33,12 @@ from medicine_dispenser.api.schemas import (
     SimulatorLightRequest,
     SimulatorMoveRequest,
     SimulatorStatusResponse,
+)
+from medicine_dispenser.application.dose_orchestrator import (
+    DoseOrchestrator,
+    DoseOrchestratorResult,
+    DoseWorkflowOverview,
+    SimulatedDoseClockService,
 )
 from medicine_dispenser.application.load_compartment_workflow import LoadWorkflowView
 from medicine_dispenser.application.read_models import (
@@ -114,6 +124,7 @@ def _next_dose_response(view: NextDoseView) -> NextDoseResponse:
 def _simulator_response(view: SimulatorStatusView) -> SimulatorStatusResponse:
     return SimulatorStatusResponse(
         state=view.state,
+        position_at_slot_l=view.position_at_slot_l,
         position_at_station_a=view.position_at_station_a,
         station_l_position=view.station_l_position,
         station_l_state=view.station_l_state,
@@ -161,11 +172,38 @@ def _refill_overview_response(view: RefillOverviewView) -> RefillOverviewRespons
     )
 
 
+def _dose_overview_response(view: DoseWorkflowOverview) -> DoseWorkflowOverviewResponse:
+    return DoseWorkflowOverviewResponse(
+        now=view.now,
+        doses=[
+            DoseStatusItemResponse(
+                scheduled_dose_id=item.scheduled_dose_id,
+                schedule_id=item.schedule_id,
+                due_at=item.due_at,
+                state=item.state,
+                compartment_id=item.compartment_id,
+            )
+            for item in view.doses
+        ],
+    )
+
+
+def _dose_tick_response(result: DoseOrchestratorResult) -> DoseTickResponse:
+    return DoseTickResponse(
+        now=result.now,
+        created_dose_ids=list(result.created_dose_ids),
+        resolved_pickup_ids=list(result.resolved_pickup_ids),
+        processed_dose_ids=list(result.processed_dose_ids),
+    )
+
+
 def create_router(
     service: MedicineDispenserService,
     settings: Settings,
     development_service: SimulatorDevelopmentService | None = None,
     refill_workflow: RefillWorkflow | None = None,
+    dose_orchestrator: DoseOrchestrator | None = None,
+    simulated_clock_service: SimulatedDoseClockService | None = None,
 ) -> APIRouter:
     """Create API routes around production services and optional simulator controls."""
 
@@ -185,6 +223,7 @@ def create_router(
             installed_compartments=device.installed_compartments,
             carrier_positions=device.carrier_positions,
             maximum_operational_compartments=device.maximum_operational_compartments,
+            position_at_slot_l=device.position_at_slot_l,
             position_at_station_a=device.position_at_station_a,
             state=None if simulator is None else simulator.state,
             station_l_state=None if simulator is None else simulator.station_l_state,
@@ -201,6 +240,7 @@ def create_router(
     def get_carousel() -> CarouselResponse:
         carousel = service.carousel()
         return CarouselResponse(
+            position_at_slot_l=carousel.position_at_slot_l,
             position_at_station_a=carousel.position_at_station_a,
             installed_count=carousel.installed_count,
             maximum_operational_compartments=carousel.maximum_operational_compartments,
@@ -329,6 +369,22 @@ def create_router(
         def refill_clear() -> RefillOverviewResponse:
             return _refill_overview_response(refill_workflow.clear())
 
+    if dose_orchestrator is not None:
+
+        @router.get("/dose-workflow", response_model=DoseWorkflowOverviewResponse)
+        def dose_workflow_overview() -> DoseWorkflowOverviewResponse:
+            return _dose_overview_response(dose_orchestrator.overview())
+
+        @router.post("/dose-workflow/tick", response_model=DoseTickResponse)
+        def dose_workflow_tick() -> DoseTickResponse:
+            return _dose_tick_response(dose_orchestrator.tick())
+
+    if simulated_clock_service is not None:
+
+        @router.post("/development/clock/advance", response_model=DoseTickResponse)
+        def development_clock_advance(request: ClockAdvanceRequest) -> DoseTickResponse:
+            return _dose_tick_response(simulated_clock_service.advance_minutes(request.minutes))
+
     if settings.simulation_mode and development_service is not None:
 
         @router.get("/development/status", response_model=SimulatorStatusResponse)
@@ -338,6 +394,14 @@ def create_router(
         @router.post("/development/home", response_model=SimulatorStatusResponse)
         def development_home() -> SimulatorStatusResponse:
             return _simulator_response(development_service.home())
+
+        @router.post("/development/rotate/cw", response_model=SimulatorStatusResponse)
+        def development_rotate_clockwise() -> SimulatorStatusResponse:
+            return _simulator_response(development_service.rotate_clockwise())
+
+        @router.post("/development/rotate/ccw", response_model=SimulatorStatusResponse)
+        def development_rotate_counter_clockwise() -> SimulatorStatusResponse:
+            return _simulator_response(development_service.rotate_counter_clockwise())
 
         @router.post("/development/move", response_model=SimulatorStatusResponse)
         def development_move(request: SimulatorMoveRequest) -> SimulatorStatusResponse:
@@ -358,6 +422,10 @@ def create_router(
                 development_service.insert_compartment(request.compartment_id)
             )
 
+        @router.post("/development/eject", response_model=SimulatorStatusResponse)
+        def development_eject() -> SimulatorStatusResponse:
+            return _simulator_response(development_service.eject_compartment())
+
         @router.post("/development/remove", response_model=SimulatorStatusResponse)
         def development_remove() -> SimulatorStatusResponse:
             return _simulator_response(development_service.remove_compartment())
@@ -375,5 +443,54 @@ def create_router(
         @router.post("/development/recover", response_model=SimulatorStatusResponse)
         def development_recover() -> SimulatorStatusResponse:
             return _simulator_response(development_service.recover())
+
+        @router.post("/development/reset", response_model=SimulatorStatusResponse)
+        def development_reset() -> SimulatorStatusResponse:
+            return _simulator_response(development_service.reset_all())
+
+        # Simulation-only V4 golden-scenario harness. These endpoints deliberately
+        # expose transient Insert/Store/Check/Dispense states so automated UI QA can
+        # reproduce the source-design scenario tables step by step.
+        @router.post("/development/qa/insert", response_model=SimulatorStatusResponse)
+        def development_qa_insert(
+            request: SimulatorInsertRequest,
+        ) -> SimulatorStatusResponse:
+            return _simulator_response(development_service.qa_insert_only(request.compartment_id))
+
+        @router.post("/development/qa/store", response_model=SimulatorStatusResponse)
+        def development_qa_store() -> SimulatorStatusResponse:
+            return _simulator_response(development_service.qa_store())
+
+        @router.post("/development/qa/check", response_model=SimulatorStatusResponse)
+        def development_qa_check(
+            request: SimulatorInsertRequest,
+        ) -> SimulatorStatusResponse:
+            return _simulator_response(development_service.qa_check_at_a(request.compartment_id))
+
+        @router.post("/development/qa/dispense", response_model=SimulatorStatusResponse)
+        def development_qa_dispense(
+            request: SimulatorInsertRequest,
+        ) -> SimulatorStatusResponse:
+            return _simulator_response(development_service.qa_dispense_at_l(request.compartment_id))
+
+        @router.post("/development/qa/fail", response_model=SimulatorStatusResponse)
+        def development_qa_fail(
+            request: SimulatorInsertRequest,
+        ) -> SimulatorStatusResponse:
+            return _simulator_response(development_service.qa_fail_check(request.compartment_id))
+
+        @router.post("/development/qa/consume", response_model=SimulatorStatusResponse)
+        def development_qa_consume(
+            request: SimulatorInsertRequest,
+        ) -> SimulatorStatusResponse:
+            return _simulator_response(
+                development_service.qa_consume_or_timeout(request.compartment_id)
+            )
+
+        @router.post("/development/qa/remove", response_model=SimulatorStatusResponse)
+        def development_qa_remove(
+            request: SimulatorInsertRequest,
+        ) -> SimulatorStatusResponse:
+            return _simulator_response(development_service.qa_remove(request.compartment_id))
 
     return router

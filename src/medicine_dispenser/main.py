@@ -4,17 +4,24 @@ import argparse
 import logging
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 
 import uvicorn
 from fastapi import FastAPI
 
+from medicine_dispenser.adapters.clock import SimulatedClock
 from medicine_dispenser.adapters.device import SimulatedDeviceAdapter
 from medicine_dispenser.adapters.vision import SimulatedVisionAdapter
 from medicine_dispenser.api import create_app
 from medicine_dispenser.application import (
+    DoseOrchestrator,
     LoadCompartmentWorkflow,
     MedicineDispenserService,
+    PickupWorkflow,
     RefillWorkflow,
+    ScheduledDoseWorkflow,
+    SchedulingService,
+    SimulatedDoseClockService,
     SimulatorDevelopmentService,
 )
 from medicine_dispenser.config.logging_config import configure_logging
@@ -43,16 +50,32 @@ def create_application(settings: Settings | None = None) -> FastAPI:
 
     development_service: SimulatorDevelopmentService | None = None
     refill_workflow: RefillWorkflow | None = None
+    dose_orchestrator: DoseOrchestrator | None = None
+    simulated_clock_service: SimulatedDoseClockService | None = None
     if runtime_settings.simulation_mode:
         simulated_device = SimulatedDeviceAdapter()
         simulated_vision = SimulatedVisionAdapter()
+        simulated_clock = SimulatedClock()
+        loader: LoadCompartmentWorkflow | None = None
+
+        def reset_simulation_persistent_state() -> None:
+            database.reset_application_data()
+            if loader is not None:
+                loader.clear()
+            simulated_clock.set(datetime.now(UTC))
+
         development_service = SimulatorDevelopmentService(
             unit_of_work_factory=unit_of_work_factory,
             device=simulated_device,
             controls=simulated_device,
+            reset_persistent_state=reset_simulation_persistent_state,
         )
 
         def synchronize_simulator_after_persistence() -> None:
+            if development_service is not None:
+                development_service.initialize_from_persistence()
+
+        def synchronize_loader_after_persistence() -> None:
             if development_service is None:
                 return
             development_service.force_handoff_state("AUTO")
@@ -62,11 +85,37 @@ def create_application(settings: Settings | None = None) -> FastAPI:
             unit_of_work_factory=unit_of_work_factory,
             device=simulated_device,
             vision=simulated_vision,
-            on_persistence_changed=synchronize_simulator_after_persistence,
+            on_persistence_changed=synchronize_loader_after_persistence,
         )
         refill_workflow = RefillWorkflow(
             unit_of_work_factory=unit_of_work_factory,
             loader=loader,
+        )
+
+        scheduling = SchedulingService(unit_of_work_factory, simulated_clock)
+        scheduled_dose_workflow = ScheduledDoseWorkflow(
+            unit_of_work_factory=unit_of_work_factory,
+            device=simulated_device,
+            vision=simulated_vision,
+            clock=simulated_clock,
+            on_persistence_changed=synchronize_simulator_after_persistence,
+        )
+        pickup_workflow = PickupWorkflow(
+            unit_of_work_factory=unit_of_work_factory,
+            device=simulated_device,
+            clock=simulated_clock,
+            on_persistence_changed=synchronize_simulator_after_persistence,
+        )
+        dose_orchestrator = DoseOrchestrator(
+            unit_of_work_factory=unit_of_work_factory,
+            clock=simulated_clock,
+            scheduling=scheduling,
+            scheduled_dose_workflow=scheduled_dose_workflow,
+            pickup_workflow=pickup_workflow,
+        )
+        simulated_clock_service = SimulatedDoseClockService(
+            simulated_clock,
+            dose_orchestrator,
         )
 
     @asynccontextmanager
@@ -81,6 +130,8 @@ def create_application(settings: Settings | None = None) -> FastAPI:
         settings=runtime_settings,
         development_service=development_service,
         refill_workflow=refill_workflow,
+        dose_orchestrator=dose_orchestrator,
+        simulated_clock_service=simulated_clock_service,
         lifespan=lifespan,
     )
 

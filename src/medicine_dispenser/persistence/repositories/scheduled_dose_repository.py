@@ -1,6 +1,7 @@
 """SQLite ScheduledDose repository."""
 
 import sqlite3
+from datetime import datetime
 
 from medicine_dispenser.domain.enums import ScheduledDoseState
 from medicine_dispenser.domain.models import ScheduledDose
@@ -38,6 +39,19 @@ class ScheduledDoseRepository:
             (scheduled_dose_id,),
         ).fetchone()
         return None if row is None else self._from_row(row)
+
+    def get_for_schedule_due_at(self, schedule_id: int, due_at: datetime) -> ScheduledDose | None:
+        row = self._connection.execute(
+            "SELECT * FROM scheduled_dose WHERE schedule_id = ? AND due_at = ?",
+            (schedule_id, serialize_datetime(due_at)),
+        ).fetchone()
+        return None if row is None else self._from_row(row)
+
+    def next_id(self) -> int:
+        row = self._connection.execute(
+            "SELECT COALESCE(MAX(scheduled_dose_id), 0) + 1 AS next_id FROM scheduled_dose"
+        ).fetchone()
+        return int(row["next_id"])
 
     def list_all(self) -> tuple[ScheduledDose, ...]:
         rows = self._connection.execute(

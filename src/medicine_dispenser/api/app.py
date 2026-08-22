@@ -9,8 +9,10 @@ from medicine_dispenser.application import (
     ApplicationConflictError,
     ApplicationNotFoundError,
     ApplicationValidationError,
+    DoseOrchestrator,
     MedicineDispenserService,
     RefillWorkflow,
+    SimulatedDoseClockService,
     SimulatorDevelopmentService,
 )
 from medicine_dispenser.config.settings import Settings
@@ -22,6 +24,8 @@ def create_app(
     settings: Settings,
     development_service: SimulatorDevelopmentService | None = None,
     refill_workflow: RefillWorkflow | None = None,
+    dose_orchestrator: DoseOrchestrator | None = None,
+    simulated_clock_service: SimulatedDoseClockService | None = None,
     lifespan: Lifespan[FastAPI] | None = None,
 ) -> FastAPI:
     """Create a FastAPI instance around composed application services."""
@@ -72,6 +76,8 @@ def create_app(
             settings,
             development_service,
             refill_workflow,
+            dose_orchestrator,
+            simulated_clock_service,
         )
     )
     return app

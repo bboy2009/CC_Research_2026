@@ -1,4 +1,4 @@
-"""SQLite database connection and schema initialization."""
+"""SQLite database connection, initialization, and development reset support."""
 
 import sqlite3
 from dataclasses import dataclass
@@ -43,4 +43,39 @@ class Database:
         try:
             return current_schema_version(connection)
         finally:
+            connection.close()
+
+    def reset_application_data(self) -> None:
+        """Delete all runtime/product rows while preserving the migrated schema.
+
+        This method exists for local development and simulator qualification only. It
+        intentionally keeps ``schema_version`` so the database remains at the current
+        migration level while every product/runtime table returns to an empty state.
+        """
+
+        connection = self.connect()
+        try:
+            rows = connection.execute(
+                """
+                SELECT name
+                FROM sqlite_master
+                WHERE type = 'table'
+                  AND name NOT LIKE 'sqlite_%'
+                  AND name <> 'schema_version'
+                ORDER BY name
+                """
+            ).fetchall()
+            table_names = tuple(str(row["name"]) for row in rows)
+
+            connection.execute("PRAGMA foreign_keys = OFF")
+            connection.execute("BEGIN IMMEDIATE")
+            for table_name in table_names:
+                quoted_name = table_name.replace('"', '""')
+                connection.execute(f'DELETE FROM "{quoted_name}"')
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.execute("PRAGMA foreign_keys = ON")
             connection.close()
