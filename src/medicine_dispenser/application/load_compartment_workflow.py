@@ -12,6 +12,10 @@ from medicine_dispenser.application.errors import (
     ApplicationValidationError,
 )
 from medicine_dispenser.application.service import UnitOfWorkFactory
+from medicine_dispenser.application.storage_planner import (
+    execute_secure_storage,
+    require_secure_storage_plan,
+)
 from medicine_dispenser.domain.enums import (
     CompartmentLifecycle,
     InspectionOutcome,
@@ -20,7 +24,6 @@ from medicine_dispenser.domain.enums import (
 )
 from medicine_dispenser.domain.errors import DomainValidationError
 from medicine_dispenser.domain.models import (
-    ALL_CARRIER_POSITIONS,
     MAX_OPERATIONAL_COMPARTMENTS,
     CompartmentMedication,
     CompartmentPlacement,
@@ -142,7 +145,9 @@ class LoadCompartmentWorkflow:
                 placements = tuple(uow.placements.list_all())
                 if len(placements) >= MAX_OPERATIONAL_COMPARTMENTS:
                     raise ApplicationConflictError(
-                        "Maximum 11 operational compartments are already installed."
+                        "Carousel is operationally full for secure storage. "
+                        "Loading another compartment would consume the empty "
+                        "Slot-L storage reserve."
                     )
                 if uow.placements.get_for_compartment(normalized_id) is not None:
                     raise ApplicationConflictError(
@@ -152,6 +157,14 @@ class LoadCompartmentWorkflow:
                     raise ApplicationConflictError(
                         f"{target_position.code} at Station L is already occupied."
                     )
+
+                proposed_placements = placements + (
+                    CompartmentPlacement(
+                        compartment_id=normalized_id,
+                        carrier_position=target_position,
+                    ),
+                )
+                require_secure_storage_plan(status.pose, proposed_placements)
 
                 existing = uow.compartments.get(normalized_id)
                 if existing is not None and existing.lifecycle not in {
@@ -321,7 +334,7 @@ class LoadCompartmentWorkflow:
                 self._on_persistence_changed()
 
             try:
-                active.next_access_position = self._reposition_for_next_insertion()
+                active.next_access_position = self._store_after_loading()
                 active.phase = LoadWorkflowPhase.COMPLETED
                 active.message = (
                     f"{active.compartment_id} loaded and verified. Station L is ready "
@@ -339,24 +352,13 @@ class LoadCompartmentWorkflow:
         with self._lock:
             self._active = None
 
-    def _reposition_for_next_insertion(self) -> int:
-        with self._unit_of_work_factory() as uow:
-            placements = tuple(uow.placements.list_all())
-        occupied = {item.carrier_position.index for item in placements}
-        next_empty = next(
-            (position for position in ALL_CARRIER_POSITIONS if position.index not in occupied),
-            None,
+    def _store_after_loading(self) -> int:
+        stored = execute_secure_storage(
+            unit_of_work_factory=self._unit_of_work_factory,
+            device=self._device,
+            on_persistence_changed=self._on_persistence_changed,
         )
-        if next_empty is None:
-            raise ApplicationConflictError("No empty carrier position is available for Station L.")
-
-        moved = self._device.move_position_to_station(next_empty, Station.L)
-        with self._unit_of_work_factory() as uow:
-            uow.carousel.save(moved.pose)
-            uow.commit()
-        if self._on_persistence_changed is not None:
-            self._on_persistence_changed()
-        return next_empty.index
+        return stored.status.pose.position_at_slot_l.index
 
     def _require_active(self) -> _ActiveLoad:
         if self._active is None:

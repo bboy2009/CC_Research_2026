@@ -21,11 +21,12 @@ class DeviceState(StrEnum):
     READY = "READY"
     MOVING = "MOVING"
     ACCESS_WAIT = "ACCESS_WAIT"
+    EJECTING = "EJECTING"
     FAULT = "FAULT"
 
 
 class DeviceFault(StrEnum):
-    """Faults supported by the M2 stateful simulator."""
+    """Faults supported by the stateful simulator."""
 
     HOMING_FAILURE = "HOMING_FAILURE"
     MOTION_TIMEOUT = "MOTION_TIMEOUT"
@@ -33,6 +34,7 @@ class DeviceFault(StrEnum):
     UNKNOWN_HANDOFF = "UNKNOWN_HANDOFF"
     MISSING_COMPARTMENT = "MISSING_COMPARTMENT"
     MOTOR_FAILURE = "MOTOR_FAILURE"
+    EJECT_FAILURE = "EJECT_FAILURE"
 
 
 class DeviceOperationError(RuntimeError):
@@ -65,6 +67,12 @@ class DevicePort(Protocol):
         station: Station,
     ) -> DeviceStatus: ...
 
+    def rotate_clockwise(self) -> DeviceStatus: ...
+
+    def rotate_counter_clockwise(self) -> DeviceStatus: ...
+
+    def eject_position_at_l(self, position: CarrierPosition) -> DeviceStatus: ...
+
     def light_on(self) -> DeviceStatus: ...
 
     def light_off(self) -> DeviceStatus: ...
@@ -75,7 +83,7 @@ class DevicePort(Protocol):
 
 
 class SimulationControlPort(Protocol):
-    """Development-only controls intentionally excluded from DevicePort."""
+    """Development-only controls intentionally excluded from normal product UI."""
 
     def synchronize(
         self,

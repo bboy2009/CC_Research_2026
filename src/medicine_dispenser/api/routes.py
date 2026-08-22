@@ -124,6 +124,7 @@ def _next_dose_response(view: NextDoseView) -> NextDoseResponse:
 def _simulator_response(view: SimulatorStatusView) -> SimulatorStatusResponse:
     return SimulatorStatusResponse(
         state=view.state,
+        position_at_slot_l=view.position_at_slot_l,
         position_at_station_a=view.position_at_station_a,
         station_l_position=view.station_l_position,
         station_l_state=view.station_l_state,
@@ -222,6 +223,7 @@ def create_router(
             installed_compartments=device.installed_compartments,
             carrier_positions=device.carrier_positions,
             maximum_operational_compartments=device.maximum_operational_compartments,
+            position_at_slot_l=device.position_at_slot_l,
             position_at_station_a=device.position_at_station_a,
             state=None if simulator is None else simulator.state,
             station_l_state=None if simulator is None else simulator.station_l_state,
@@ -238,6 +240,7 @@ def create_router(
     def get_carousel() -> CarouselResponse:
         carousel = service.carousel()
         return CarouselResponse(
+            position_at_slot_l=carousel.position_at_slot_l,
             position_at_station_a=carousel.position_at_station_a,
             installed_count=carousel.installed_count,
             maximum_operational_compartments=carousel.maximum_operational_compartments,
@@ -392,6 +395,14 @@ def create_router(
         def development_home() -> SimulatorStatusResponse:
             return _simulator_response(development_service.home())
 
+        @router.post("/development/rotate/cw", response_model=SimulatorStatusResponse)
+        def development_rotate_clockwise() -> SimulatorStatusResponse:
+            return _simulator_response(development_service.rotate_clockwise())
+
+        @router.post("/development/rotate/ccw", response_model=SimulatorStatusResponse)
+        def development_rotate_counter_clockwise() -> SimulatorStatusResponse:
+            return _simulator_response(development_service.rotate_counter_clockwise())
+
         @router.post("/development/move", response_model=SimulatorStatusResponse)
         def development_move(request: SimulatorMoveRequest) -> SimulatorStatusResponse:
             return _simulator_response(
@@ -411,6 +422,10 @@ def create_router(
                 development_service.insert_compartment(request.compartment_id)
             )
 
+        @router.post("/development/eject", response_model=SimulatorStatusResponse)
+        def development_eject() -> SimulatorStatusResponse:
+            return _simulator_response(development_service.eject_compartment())
+
         @router.post("/development/remove", response_model=SimulatorStatusResponse)
         def development_remove() -> SimulatorStatusResponse:
             return _simulator_response(development_service.remove_compartment())
@@ -428,5 +443,54 @@ def create_router(
         @router.post("/development/recover", response_model=SimulatorStatusResponse)
         def development_recover() -> SimulatorStatusResponse:
             return _simulator_response(development_service.recover())
+
+        @router.post("/development/reset", response_model=SimulatorStatusResponse)
+        def development_reset() -> SimulatorStatusResponse:
+            return _simulator_response(development_service.reset_all())
+
+        # Simulation-only V4 golden-scenario harness. These endpoints deliberately
+        # expose transient Insert/Store/Check/Dispense states so automated UI QA can
+        # reproduce the source-design scenario tables step by step.
+        @router.post("/development/qa/insert", response_model=SimulatorStatusResponse)
+        def development_qa_insert(
+            request: SimulatorInsertRequest,
+        ) -> SimulatorStatusResponse:
+            return _simulator_response(development_service.qa_insert_only(request.compartment_id))
+
+        @router.post("/development/qa/store", response_model=SimulatorStatusResponse)
+        def development_qa_store() -> SimulatorStatusResponse:
+            return _simulator_response(development_service.qa_store())
+
+        @router.post("/development/qa/check", response_model=SimulatorStatusResponse)
+        def development_qa_check(
+            request: SimulatorInsertRequest,
+        ) -> SimulatorStatusResponse:
+            return _simulator_response(development_service.qa_check_at_a(request.compartment_id))
+
+        @router.post("/development/qa/dispense", response_model=SimulatorStatusResponse)
+        def development_qa_dispense(
+            request: SimulatorInsertRequest,
+        ) -> SimulatorStatusResponse:
+            return _simulator_response(development_service.qa_dispense_at_l(request.compartment_id))
+
+        @router.post("/development/qa/fail", response_model=SimulatorStatusResponse)
+        def development_qa_fail(
+            request: SimulatorInsertRequest,
+        ) -> SimulatorStatusResponse:
+            return _simulator_response(development_service.qa_fail_check(request.compartment_id))
+
+        @router.post("/development/qa/consume", response_model=SimulatorStatusResponse)
+        def development_qa_consume(
+            request: SimulatorInsertRequest,
+        ) -> SimulatorStatusResponse:
+            return _simulator_response(
+                development_service.qa_consume_or_timeout(request.compartment_id)
+            )
+
+        @router.post("/development/qa/remove", response_model=SimulatorStatusResponse)
+        def development_qa_remove(
+            request: SimulatorInsertRequest,
+        ) -> SimulatorStatusResponse:
+            return _simulator_response(development_service.qa_remove(request.compartment_id))
 
     return router

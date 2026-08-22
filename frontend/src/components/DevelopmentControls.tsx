@@ -2,13 +2,13 @@ import { useState } from "react";
 
 import { api } from "../api/client";
 import type { DeviceResponse } from "../models/api";
+import { V4QaRunner } from "./V4QaRunner";
 
 interface Props {
   device: DeviceResponse | null;
   onChanged: () => Promise<void>;
 }
 
-const stations = "ABCDEFGHIJKL".split("");
 const faults = [
   "HOMING_FAILURE",
   "MOTION_TIMEOUT",
@@ -16,147 +16,217 @@ const faults = [
   "UNKNOWN_HANDOFF",
   "MISSING_COMPARTMENT",
   "MOTOR_FAILURE",
+  "EJECT_FAILURE",
 ];
 
 export function DevelopmentControls({ device, onChanged }: Props) {
-  const [expanded, setExpanded] = useState(false);
-  const [position, setPosition] = useState(1);
-  const [station, setStation] = useState("A");
   const [compartmentId, setCompartmentId] = useState("C-1");
+  const [showLoadDialog, setShowLoadDialog] = useState(false);
+  const [showResetDialog, setShowResetDialog] = useState(false);
   const [fault, setFault] = useState("MOTOR_FAILURE");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  async function run(action: () => Promise<unknown>) {
+  async function run(action: () => Promise<unknown>): Promise<boolean> {
     setBusy(true);
     setMessage(null);
     try {
       await action();
       await onChanged();
+      return true;
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Action failed");
+      return false;
     } finally {
       setBusy(false);
     }
   }
 
+  async function loadCompartment() {
+    const succeeded = await run(() => api.insert(compartmentId.trim()));
+    if (succeeded) {
+      setShowLoadDialog(false);
+    }
+  }
+
+  async function resetSimulation() {
+    const succeeded = await run(api.resetSimulation);
+    if (succeeded) {
+      setShowResetDialog(false);
+      window.location.reload();
+    }
+  }
+
+  const atHome = device?.position_at_slot_l === 1 && device?.homed;
+
   return (
-    <section className={`panel controls-panel ${expanded ? "is-expanded" : "is-collapsed"}`}>
-      <div className="panel__heading controls-panel__heading">
-        <div>
-          <span className="eyebrow">Development mode</span>
-          <h2>Simulator controls</h2>
-        </div>
-        <div className="controls-panel__actions">
-          <span className="simulation-chip">SIMULATED</span>
-          <button
-            type="button"
-            className="secondary compact"
-            aria-expanded={expanded}
-            onClick={() => setExpanded((value) => !value)}
-          >
-            {expanded ? "Hide controls" : "Show controls"}
-          </button>
-        </div>
+    <section className="landing-card mechanical-controls-card">
+      <div className="mechanical-pad" aria-label="Carousel controls">
+        <button
+          data-testid="control-eject"
+          className="mechanical-action mechanical-action--eject"
+          disabled={busy}
+          onClick={() => void run(api.eject)}
+          title="Eject the compartment currently aligned with Slot L"
+        >
+          <span className="mechanical-action__icon">▼</span>
+          <span>EJECT</span>
+        </button>
+
+        <button
+          data-testid="control-load"
+          className="mechanical-action mechanical-action--load"
+          disabled={busy}
+          onClick={() => setShowLoadDialog(true)}
+          title="Load a labeled compartment at Slot L"
+        >
+          <span className="mechanical-action__icon">▲</span>
+          <span>LOAD</span>
+        </button>
+
+        <button
+          data-testid="control-rotate-cw"
+          className="mechanical-action mechanical-action--cw"
+          disabled={busy}
+          onClick={() => void run(api.rotateClockwise)}
+          title="Rotate clockwise by 30 degrees"
+        >
+          <span className="mechanical-action__icon">↻</span>
+          <span>ROTATE CW</span>
+        </button>
+
+        <button
+          data-testid="control-home"
+          className={`mechanical-action mechanical-action--home ${atHome ? "is-home" : ""}`}
+          disabled={busy}
+          onClick={() => void run(api.home)}
+          title="Home the carrier so Position P1 is aligned with Slot L"
+        >
+          <span className="mechanical-action__icon">⌂</span>
+          <span>HOME</span>
+        </button>
+
+        <button
+          data-testid="control-rotate-ccw"
+          className="mechanical-action mechanical-action--ccw"
+          disabled={busy}
+          onClick={() => void run(api.rotateCounterClockwise)}
+          title="Rotate counter-clockwise by 30 degrees"
+        >
+          <span className="mechanical-action__icon">↺</span>
+          <span>ROTATE CCW</span>
+        </button>
       </div>
 
-      {!expanded ? (
-        <div className="controls-summary">
-          <span className="controls-summary__label">Last simulator action</span>
-          <strong>{device?.last_action ?? "Waiting for simulator status"}</strong>
-        </div>
-      ) : (
-        <div className="control-groups-grid">
-          <div className="control-group">
-            <h3>Reference & motion</h3>
-            <button disabled={busy} onClick={() => void run(api.home)}>Home device</button>
-            <div className="control-row">
-              <label>
-                Position
-                <select value={position} onChange={(e) => setPosition(Number(e.target.value))}>
-                  {Array.from({ length: 12 }, (_, index) => (
-                    <option key={index + 1} value={index + 1}>
-                      P{String(index + 1).padStart(2, "0")}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Station
-                <select value={station} onChange={(e) => setStation(e.target.value)}>
-                  {stations.map((value) => <option key={value}>{value}</option>)}
-                </select>
-              </label>
-              <button disabled={busy} onClick={() => void run(() => api.move(position, station))}>
-                Move
-              </button>
-            </div>
-          </div>
+      <div className="mechanical-status">
+        <span>{device?.last_action ?? "Waiting for device status"}</span>
+        {device?.active_fault ? <strong>{device.active_fault}</strong> : null}
+      </div>
 
-          <div className="control-group">
-            <h3>Station L</h3>
-            <div className="control-row">
+      {showLoadDialog ? (
+        <div className="inline-dialog" role="dialog" aria-modal="true" aria-label="Load compartment">
+          <div className="inline-dialog__card">
+            <h3>Load compartment</h3>
+            <p>
+              Enter the C-ID being inserted at Slot L. After loading, the carrier
+              automatically rotates the compartment away from the access opening and
+              presents the nearest empty rotating position at Slot L.
+            </p>
+            <label>
+              Compartment C-ID
               <input
+                autoFocus
                 value={compartmentId}
-                onChange={(e) => setCompartmentId(e.target.value)}
-                aria-label="Compartment ID"
+                onChange={(event) => setCompartmentId(event.target.value)}
+                placeholder="C-1"
               />
-              <button disabled={busy} onClick={() => void run(() => api.insert(compartmentId))}>
-                Insert at L
-              </button>
-              <button className="secondary" disabled={busy} onClick={() => void run(api.remove)}>
-                Remove at L
-              </button>
-            </div>
-            <div className="control-row">
-              <button
-                className="secondary"
-                disabled={busy}
-                onClick={() => void run(() => api.handoff("UNSAFE_PARTIAL"))}
-              >
-                Partial removal
+            </label>
+            <div className="inline-dialog__actions">
+              <button className="secondary" onClick={() => setShowLoadDialog(false)}>
+                Cancel
               </button>
               <button
-                className="secondary"
-                disabled={busy}
-                onClick={() => void run(() => api.handoff("UNKNOWN"))}
+                disabled={busy || compartmentId.trim().length < 2}
+                onClick={() => void loadCompartment()}
               >
-                Unknown L state
+                Load at Slot L
               </button>
-              <button
-                className="secondary"
-                disabled={busy}
-                onClick={() => void run(() => api.handoff("AUTO"))}
-              >
-                Auto L state
-              </button>
-            </div>
-          </div>
-
-          <div className="control-group">
-            <h3>Lighting & faults</h3>
-            <div className="control-row">
-              <button
-                className="secondary"
-                disabled={busy}
-                onClick={() => void run(() => api.light(!(device?.lights_on ?? false)))}
-              >
-                {device?.lights_on ? "Lights off" : "Lights on"}
-              </button>
-              <select value={fault} onChange={(e) => setFault(e.target.value)} aria-label="Fault type">
-                {faults.map((value) => <option key={value}>{value}</option>)}
-              </select>
-              <button className="danger" disabled={busy} onClick={() => void run(() => api.fault(fault))}>
-                Inject fault
-              </button>
-              <button disabled={busy} onClick={() => void run(api.recover)}>Recover</button>
             </div>
           </div>
         </div>
-      )}
+      ) : null}
+
+      {showResetDialog ? (
+        <div
+          className="inline-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Reset simulation"
+        >
+          <div className="inline-dialog__card">
+            <h3>Reset simulation?</h3>
+            <p>
+              This permanently deletes all local development product data, including
+              patients, medications, schedules, doses, compartments, placements,
+              alerts, and event history. The schema is kept intact. The simulator is
+              returned to an empty HOME state with P1 at Slot L and the simulated
+              clock is reset to the current time.
+            </p>
+            <div className="inline-dialog__actions">
+              <button className="secondary" onClick={() => setShowResetDialog(false)}>
+                Cancel
+              </button>
+              <button
+                className="danger"
+                disabled={busy}
+                onClick={() => void resetSimulation()}
+              >
+                Reset all data
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      <details className="simulation-tools" data-testid="simulation-tools">
+        <summary>Simulation tools</summary>
+        <div className="simulation-tools__body">
+          <button
+            className="secondary"
+            disabled={busy}
+            onClick={() => void run(() => api.light(!(device?.lights_on ?? false)))}
+          >
+            {device?.lights_on ? "Lights off" : "Lights on"}
+          </button>
+          <select value={fault} onChange={(event) => setFault(event.target.value)}>
+            {faults.map((value) => (
+              <option key={value}>{value}</option>
+            ))}
+          </select>
+          <button
+            className="danger"
+            disabled={busy}
+            onClick={() => void run(() => api.fault(fault))}
+          >
+            Inject fault
+          </button>
+          <button disabled={busy} onClick={() => void run(api.recover)}>
+            Recover
+          </button>
+          <button
+            data-testid="control-reset"
+            className="danger"
+            disabled={busy}
+            onClick={() => setShowResetDialog(true)}
+          >
+            RESET
+          </button>
+        </div>
+      </details>
+
+      <V4QaRunner onChanged={onChanged} />
 
       {message ? <p className="control-error">{message}</p> : null}
-      {expanded ? <p className="last-action">{device?.last_action ?? "Waiting for simulator status"}</p> : null}
     </section>
   );
 }

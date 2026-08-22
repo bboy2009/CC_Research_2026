@@ -5,10 +5,11 @@ import type {
   DeviceResponse,
   DoseTickResponse,
   DoseWorkflowOverviewResponse,
-  NextDoseResponse,
   LoadWorkflowResponse,
   MedicationResponse,
+  NextDoseResponse,
   RefillOverviewResponse,
+  ScheduleResponse,
   SimulatorStatus,
 } from "../models/api";
 
@@ -54,6 +55,7 @@ export const api = {
     }),
 
   medications: () => request<MedicationResponse[]>("/api/medications"),
+  schedules: () => request<ScheduleResponse[]>("/api/schedules"),
   createMedication: (payload: {
     medication_id: number;
     name: string;
@@ -82,6 +84,10 @@ export const api = {
     request<RefillOverviewResponse>("/api/refill/clear", { method: "POST" }),
   simulatorStatus: () => request<SimulatorStatus>("/api/development/status"),
   home: () => request<SimulatorStatus>("/api/development/home", { method: "POST" }),
+  rotateClockwise: () =>
+    request<SimulatorStatus>("/api/development/rotate/cw", { method: "POST" }),
+  rotateCounterClockwise: () =>
+    request<SimulatorStatus>("/api/development/rotate/ccw", { method: "POST" }),
   move: (position: number, station: string) =>
     request<SimulatorStatus>("/api/development/move", {
       method: "POST",
@@ -97,8 +103,8 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ compartment_id: compartmentId }),
     }),
-  remove: () =>
-    request<SimulatorStatus>("/api/development/remove", { method: "POST" }),
+  eject: () => request<SimulatorStatus>("/api/development/eject", { method: "POST" }),
+  remove: () => request<SimulatorStatus>("/api/development/remove", { method: "POST" }),
   fault: (fault: string) =>
     request<SimulatorStatus>("/api/development/fault", {
       method: "POST",
@@ -109,6 +115,38 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ state }),
     }),
-  recover: () =>
-    request<SimulatorStatus>("/api/development/recover", { method: "POST" }),
+  recover: () => request<SimulatorStatus>("/api/development/recover", { method: "POST" }),
+  resetSimulation: () =>
+    request<SimulatorStatus>("/api/development/reset", { method: "POST" }),
+  qaInsertOnly: (compartmentId: string) =>
+    request<SimulatorStatus>("/api/development/qa/insert", {
+      method: "POST",
+      body: JSON.stringify({ compartment_id: compartmentId }),
+    }),
+  qaStore: () => request<SimulatorStatus>("/api/development/qa/store", { method: "POST" }),
+  qaCheck: (compartmentId: string) =>
+    request<SimulatorStatus>("/api/development/qa/check", {
+      method: "POST",
+      body: JSON.stringify({ compartment_id: compartmentId }),
+    }),
+  qaDispense: (compartmentId: string) =>
+    request<SimulatorStatus>("/api/development/qa/dispense", {
+      method: "POST",
+      body: JSON.stringify({ compartment_id: compartmentId }),
+    }),
+  qaFail: (compartmentId: string) =>
+    request<SimulatorStatus>("/api/development/qa/fail", {
+      method: "POST",
+      body: JSON.stringify({ compartment_id: compartmentId }),
+    }),
+  qaConsume: (compartmentId: string) =>
+    request<SimulatorStatus>("/api/development/qa/consume", {
+      method: "POST",
+      body: JSON.stringify({ compartment_id: compartmentId }),
+    }),
+  qaRemove: (compartmentId: string) =>
+    request<SimulatorStatus>("/api/development/qa/remove", {
+      method: "POST",
+      body: JSON.stringify({ compartment_id: compartmentId }),
+    }),
 };

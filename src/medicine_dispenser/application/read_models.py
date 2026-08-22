@@ -13,11 +13,12 @@ class HealthView:
 
 @dataclass(frozen=True, slots=True)
 class DeviceView:
-    """Current persisted device/application state available during M1."""
+    """Current persisted device/application state."""
 
     installed_compartments: int
     carrier_positions: int
     maximum_operational_compartments: int
+    position_at_slot_l: int
     position_at_station_a: int
 
 
@@ -35,6 +36,7 @@ class CarouselPositionView:
 class CarouselView:
     """Complete 12-position view of the current carousel state."""
 
+    position_at_slot_l: int
     position_at_station_a: int
     installed_count: int
     maximum_operational_compartments: int

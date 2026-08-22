@@ -25,7 +25,8 @@ def test_carousel_query_always_returns_twelve_positions(tmp_path: Path) -> None:
 
     assert len(carousel.positions) == 12
     assert carousel.installed_count == 0
-    assert carousel.position_at_station_a == 1
+    assert carousel.position_at_slot_l == 1
+    assert carousel.position_at_station_a == 2
 
 
 def test_carousel_query_combines_pose_and_placements(tmp_path: Path) -> None:
@@ -41,6 +42,7 @@ def test_carousel_query_combines_pose_and_placements(tmp_path: Path) -> None:
     carousel = service.carousel()
 
     position_seven = next(item for item in carousel.positions if item.position == 7)
-    assert carousel.position_at_station_a == 7
+    assert carousel.position_at_slot_l == 7
+    assert carousel.position_at_station_a == 8
     assert position_seven.compartment_id == "C-17"
-    assert position_seven.station == "A"
+    assert position_seven.station == "L"

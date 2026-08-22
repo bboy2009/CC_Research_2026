@@ -5,13 +5,13 @@ from dataclasses import replace
 from datetime import timedelta
 
 from medicine_dispenser.application.service import UnitOfWorkFactory
+from medicine_dispenser.application.storage_planner import execute_secure_storage
 from medicine_dispenser.domain.enums import (
-    CompartmentLifecycle,
     PickupOutcome,
     ScheduledDoseState,
     StationLHandoffState,
 )
-from medicine_dispenser.domain.models import PickupEvent, RemovableCompartment, SystemEvent
+from medicine_dispenser.domain.models import PickupEvent, SystemEvent
 from medicine_dispenser.ports.clock_port import ClockPort
 from medicine_dispenser.ports.device_port import DevicePort
 
@@ -35,16 +35,18 @@ class PickupWorkflow:
         self._on_persistence_changed = on_persistence_changed
 
     def evaluate(self) -> tuple[int, ...]:
-        """Resolve READY_FOR_PICKUP doses when evidence or timeout permits."""
+        """Resolve V4 ejected/dispensed doses from pickup evidence or timeout."""
 
         now = self._clock.now()
         resolved: list[int] = []
-        changed_physical_state = False
 
         with self._unit_of_work_factory() as uow:
             presentations = tuple(uow.events.list_presentations())
             for dose in uow.scheduled_doses.list_all():
-                if dose.state is not ScheduledDoseState.READY_FOR_PICKUP:
+                if dose.state not in {
+                    ScheduledDoseState.DISPENSED,
+                    ScheduledDoseState.READY_FOR_PICKUP,
+                }:
                     continue
                 assignment = uow.dose_assignments.get_for_dose(dose.scheduled_dose_id)
                 if assignment is None:
@@ -101,22 +103,15 @@ class PickupWorkflow:
                     )
                 )
 
-                if outcome is PickupOutcome.COLLECTED:
-                    compartment = uow.compartments.get(assignment.compartment_id)
-                    if compartment is not None:
-                        uow.compartments.save(
-                            RemovableCompartment(
-                                compartment.c_id,
-                                lifecycle=CompartmentLifecycle.REMOVED,
-                                active=compartment.active,
-                            )
-                        )
-                    uow.placements.delete_for_compartment(assignment.compartment_id)
-                    changed_physical_state = True
-
                 resolved.append(dose.scheduled_dose_id)
             uow.commit()
 
-        if changed_physical_state and self._on_persistence_changed is not None:
-            self._on_persistence_changed()
+        if resolved:
+            if self._on_persistence_changed is not None:
+                self._on_persistence_changed()
+            execute_secure_storage(
+                unit_of_work_factory=self._unit_of_work_factory,
+                device=self._device,
+                on_persistence_changed=self._on_persistence_changed,
+            )
         return tuple(resolved)

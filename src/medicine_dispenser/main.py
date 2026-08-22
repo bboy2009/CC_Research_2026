@@ -4,6 +4,7 @@ import argparse
 import logging
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 
 import uvicorn
 from fastapi import FastAPI
@@ -54,13 +55,27 @@ def create_application(settings: Settings | None = None) -> FastAPI:
     if runtime_settings.simulation_mode:
         simulated_device = SimulatedDeviceAdapter()
         simulated_vision = SimulatedVisionAdapter()
+        simulated_clock = SimulatedClock()
+        loader: LoadCompartmentWorkflow | None = None
+
+        def reset_simulation_persistent_state() -> None:
+            database.reset_application_data()
+            if loader is not None:
+                loader.clear()
+            simulated_clock.set(datetime.now(UTC))
+
         development_service = SimulatorDevelopmentService(
             unit_of_work_factory=unit_of_work_factory,
             device=simulated_device,
             controls=simulated_device,
+            reset_persistent_state=reset_simulation_persistent_state,
         )
 
         def synchronize_simulator_after_persistence() -> None:
+            if development_service is not None:
+                development_service.initialize_from_persistence()
+
+        def synchronize_loader_after_persistence() -> None:
             if development_service is None:
                 return
             development_service.force_handoff_state("AUTO")
@@ -70,14 +85,13 @@ def create_application(settings: Settings | None = None) -> FastAPI:
             unit_of_work_factory=unit_of_work_factory,
             device=simulated_device,
             vision=simulated_vision,
-            on_persistence_changed=synchronize_simulator_after_persistence,
+            on_persistence_changed=synchronize_loader_after_persistence,
         )
         refill_workflow = RefillWorkflow(
             unit_of_work_factory=unit_of_work_factory,
             loader=loader,
         )
 
-        simulated_clock = SimulatedClock()
         scheduling = SchedulingService(unit_of_work_factory, simulated_clock)
         scheduled_dose_workflow = ScheduledDoseWorkflow(
             unit_of_work_factory=unit_of_work_factory,

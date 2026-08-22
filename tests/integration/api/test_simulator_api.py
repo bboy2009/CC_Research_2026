@@ -1,4 +1,4 @@
-"""API tests for M2 development-mode simulator controls."""
+"""API tests for development-mode simulator controls."""
 
 from pathlib import Path
 
@@ -27,6 +27,7 @@ def _client(tmp_path: Path) -> TestClient:
         unit_of_work_factory=unit_of_work_factory,
         device=device,
         controls=device,
+        reset_persistent_state=database.reset_application_data,
     )
     development_service.initialize_from_persistence()
     service = MedicineDispenserService(unit_of_work_factory)
@@ -58,12 +59,14 @@ def test_development_controls_update_device_and_carousel_api(tmp_path: Path) -> 
         json={"compartment_id": "C-8"},
     )
     assert inserted.status_code == 200
-    assert inserted.json()["station_l_compartment_id"] == "C-8"
+    assert inserted.json()["station_l_compartment_id"] is None
+    assert inserted.json()["station_l_state"] == "EMPTY"
+    assert inserted.json()["position_at_slot_l"] == 2
 
     carousel = client.get("/api/carousel").json()
-    position_twelve = next(item for item in carousel["positions"] if item["position"] == 12)
-    assert position_twelve["compartment_id"] == "C-8"
-    assert position_twelve["station"] == "L"
+    position_one = next(item for item in carousel["positions"] if item["position"] == 1)
+    assert position_one["compartment_id"] == "C-8"
+    assert position_one["station"] == "K"
 
     fault = client.post(
         "/api/development/fault",
@@ -85,3 +88,27 @@ def test_development_controls_update_device_and_carousel_api(tmp_path: Path) -> 
     device = client.get("/api/device").json()
     assert device["state"] == "READY"
     assert device["installed_compartments"] == 1
+
+
+def test_development_reset_clears_database_and_returns_home(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    client.post("/api/development/home")
+    client.post("/api/development/insert", json={"compartment_id": "C-1"})
+
+    reset = client.post("/api/development/reset")
+
+    assert reset.status_code == 200
+    payload = reset.json()
+    assert payload["state"] == "READY"
+    assert payload["homed"] is True
+    assert payload["position_at_slot_l"] == 1
+    assert payload["station_l_state"] == "EMPTY"
+
+    carousel = client.get("/api/carousel").json()
+    assert carousel["installed_count"] == 0
+    assert carousel["position_at_slot_l"] == 1
+    assert all(item["compartment_id"] is None for item in carousel["positions"])
+
+    assert client.get("/api/medications").json() == []
+    assert client.get("/api/schedules").json() == []
+    assert client.get("/api/alerts").json() == []

@@ -1,4 +1,4 @@
-"""DevicePort adapter backed by the in-process V3 carousel simulator."""
+"""DevicePort adapter backed by the in-process V4 carousel simulator."""
 
 from collections.abc import Sequence
 
@@ -37,6 +37,15 @@ class SimulatedDeviceAdapter:
         station: Station,
     ) -> DeviceStatus:
         return self._simulator.move_position_to_station(position, station)
+
+    def rotate_clockwise(self) -> DeviceStatus:
+        return self._simulator.rotate_clockwise()
+
+    def rotate_counter_clockwise(self) -> DeviceStatus:
+        return self._simulator.rotate_counter_clockwise()
+
+    def eject_position_at_l(self, position: CarrierPosition) -> DeviceStatus:
+        return self._simulator.eject_position_at_l(position)
 
     def light_on(self) -> DeviceStatus:
         return self._simulator.light_on()

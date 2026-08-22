@@ -28,6 +28,5 @@ class CarouselRepository:
         ).fetchone()
         if row is None:
             return None
-        return CarouselPose(
-            position_at_station_a=CarrierPosition(int(row["position_at_station_a"]))
-        )
+        position_at_a = CarrierPosition(int(row["position_at_station_a"]))
+        return CarouselPose(position_at_a.shifted(-1))

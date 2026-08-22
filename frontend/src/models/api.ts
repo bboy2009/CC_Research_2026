@@ -3,6 +3,7 @@ export interface DeviceResponse {
   installed_compartments: number;
   carrier_positions: number;
   maximum_operational_compartments: number;
+  position_at_slot_l: number;
   position_at_station_a: number;
   state: string | null;
   station_l_state: string | null;
@@ -21,6 +22,7 @@ export interface CarouselPosition {
 }
 
 export interface CarouselResponse {
+  position_at_slot_l: number;
   position_at_station_a: number;
   installed_count: number;
   maximum_operational_compartments: number;
@@ -49,6 +51,27 @@ export interface AlertResponse {
   state: string;
 }
 
+export interface MedicationResponse {
+  medication_id: number;
+  name: string;
+  strength: string | null;
+  description: string | null;
+  active: boolean;
+}
+
+export interface ScheduleResponse {
+  schedule_id: number;
+  patient_id: number;
+  medication_id: number;
+  quantity: number;
+  time_of_day: string;
+  recurrence_rule: string;
+  start_date: string;
+  timezone: string;
+  end_date: string | null;
+  active: boolean;
+}
+
 export interface NextDoseResponse {
   dose: {
     scheduled_dose_id: number;
@@ -56,30 +79,14 @@ export interface NextDoseResponse {
     due_at: string;
     state: string;
   };
-  schedule: {
-    schedule_id: number;
-    patient_id: number;
-    medication_id: number;
-    quantity: number;
-    time_of_day: string;
-    recurrence_rule: string;
-    start_date: string;
-    timezone: string;
-    end_date: string | null;
-    active: boolean;
-  };
-  medication: {
-    medication_id: number;
-    name: string;
-    strength: string | null;
-    description: string | null;
-    active: boolean;
-  };
+  schedule: ScheduleResponse;
+  medication: MedicationResponse;
   compartment_id: string | null;
 }
 
 export interface SimulatorStatus {
   state: string;
+  position_at_slot_l: number;
   position_at_station_a: number;
   station_l_position: number;
   station_l_state: string;
@@ -88,15 +95,6 @@ export interface SimulatorStatus {
   active_fault: string | null;
   homed: boolean;
   last_action: string;
-}
-
-
-export interface MedicationResponse {
-  medication_id: number;
-  name: string;
-  strength: string | null;
-  description: string | null;
-  active: boolean;
 }
 
 export interface RequestedContentResponse {
@@ -128,7 +126,6 @@ export interface RefillOverviewResponse {
   needs_refill: RefillCandidateResponse[];
   active: LoadWorkflowResponse | null;
 }
-
 
 export interface DoseStatusItemResponse {
   scheduled_dose_id: number;

@@ -42,10 +42,11 @@ def test_health_and_empty_carousel(tmp_path: Path) -> None:
     carousel = client.get("/api/carousel")
     assert carousel.status_code == 200
     payload = carousel.json()
-    assert payload["position_at_station_a"] == 1
+    assert payload["position_at_slot_l"] == 1
+    assert payload["position_at_station_a"] == 2
     assert payload["installed_count"] == 0
     assert len(payload["positions"]) == 12
-    assert payload["positions"][0]["station"] == "A"
+    assert payload["positions"][0]["station"] == "L"
 
 
 def test_patient_medication_and_schedule_api(tmp_path: Path) -> None:
@@ -142,10 +143,11 @@ def test_carousel_and_next_dose_are_backed_by_sqlite(tmp_path: Path) -> None:
         uow.commit()
 
     carousel = client.get("/api/carousel").json()
-    assert carousel["position_at_station_a"] == 7
+    assert carousel["position_at_slot_l"] == 7
+    assert carousel["position_at_station_a"] == 8
     assert carousel["installed_count"] == 1
     position_seven = next(item for item in carousel["positions"] if item["position"] == 7)
-    assert position_seven["station"] == "A"
+    assert position_seven["station"] == "L"
     assert position_seven["compartment_id"] == "C-42"
 
     next_dose = client.get("/api/next-dose")

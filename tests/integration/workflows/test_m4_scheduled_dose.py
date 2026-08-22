@@ -85,7 +85,6 @@ def _build_scenario(
     development.home()
 
     def sync() -> None:
-        development.force_handoff_state("AUTO")
         development.initialize_from_persistence()
 
     clock = SimulatedClock(datetime(2026, 8, 18, 0, 59, tzinfo=UTC))
@@ -127,7 +126,7 @@ def test_due_to_station_a_to_l_to_collected(tmp_path: Path) -> None:
         inspections = tuple(uow.events.list_inspections())
         presentations = tuple(uow.events.list_presentations())
 
-    assert dose is not None and dose.state is ScheduledDoseState.READY_FOR_PICKUP
+    assert dose is not None and dose.state is ScheduledDoseState.DISPENSED
     assert assignment is not None and assignment.compartment_id == "C-1"
     assert inspections[-1].station.value == "A"
     assert presentations[-1].compartment_id == "C-1"
@@ -164,7 +163,7 @@ def test_occupied_station_l_preserves_later_due_dose(tmp_path: Path) -> None:
     with SqliteUnitOfWork(database) as uow:
         doses = tuple(uow.scheduled_doses.list_all())
 
-    assert doses[0].state is ScheduledDoseState.READY_FOR_PICKUP
+    assert doses[0].state is ScheduledDoseState.DISPENSED
     assert doses[1].state is ScheduledDoseState.WAITING_FOR_ACCESS
 
     device.force_handoff_state(StationLHandoffState.EMPTY)
@@ -175,7 +174,7 @@ def test_occupied_station_l_preserves_later_due_dose(tmp_path: Path) -> None:
         second = uow.scheduled_doses.get(doses[1].scheduled_dose_id)
 
     assert first is not None and first.state is ScheduledDoseState.COLLECTED
-    assert second is not None and second.state is ScheduledDoseState.READY_FOR_PICKUP
+    assert second is not None and second.state is ScheduledDoseState.DISPENSED
 
 
 def test_failed_inspection_blocks_only_affected_dose(tmp_path: Path) -> None:
@@ -203,7 +202,7 @@ def test_failed_inspection_blocks_only_affected_dose(tmp_path: Path) -> None:
     with SqliteUnitOfWork(database) as uow:
         doses = tuple(uow.scheduled_doses.list_all())
 
-    assert doses[1].state is ScheduledDoseState.READY_FOR_PICKUP
+    assert doses[1].state is ScheduledDoseState.DISPENSED
 
 
 def test_not_collected_keeps_later_due_waiting(tmp_path: Path) -> None:
@@ -222,4 +221,4 @@ def test_not_collected_keeps_later_due_waiting(tmp_path: Path) -> None:
         doses = tuple(uow.scheduled_doses.list_all())
 
     assert doses[0].state is ScheduledDoseState.NOT_COLLECTED
-    assert doses[1].state is ScheduledDoseState.WAITING_FOR_ACCESS
+    assert doses[1].state is ScheduledDoseState.DISPENSED
