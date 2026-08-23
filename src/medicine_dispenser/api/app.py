@@ -14,6 +14,7 @@ from medicine_dispenser.application import (
     RefillWorkflow,
     SimulatedDoseClockService,
     SimulatorDevelopmentService,
+    VisionStatusService,
 )
 from medicine_dispenser.config.settings import Settings
 
@@ -26,6 +27,7 @@ def create_app(
     refill_workflow: RefillWorkflow | None = None,
     dose_orchestrator: DoseOrchestrator | None = None,
     simulated_clock_service: SimulatedDoseClockService | None = None,
+    vision_status_service: VisionStatusService | None = None,
     lifespan: Lifespan[FastAPI] | None = None,
 ) -> FastAPI:
     """Create a FastAPI instance around composed application services."""
@@ -78,6 +80,7 @@ def create_app(
             refill_workflow,
             dose_orchestrator,
             simulated_clock_service,
+            vision_status_service,
         )
     )
     return app

@@ -191,16 +191,14 @@ class ScheduledDoseWorkflow:
         )
 
         self._device.light_on()
-        verification = self._vision.verify_medication(
-            expected_contents=expected,
-            station=Station.A,
-        )
-        self._device.light_off()
-        outcome = (
-            InspectionOutcome.MATCH
-            if verification.decision is VerificationDecision.MATCH
-            else InspectionOutcome.MISMATCH
-        )
+        try:
+            verification = self._vision.verify_medication(
+                expected_contents=expected,
+                station=Station.A,
+            )
+        finally:
+            self._device.light_off()
+        outcome = _inspection_outcome(verification.decision)
 
         with self._unit_of_work_factory() as uow:
             current_doses = self._existing_doses(uow, scheduled_dose_ids)
@@ -232,7 +230,11 @@ class ScheduledDoseWorkflow:
                         alert_id=uow.events.next_alert_id(),
                         alert_type="DISPENSE_INSPECTION_FAILED",
                         severity=AlertSeverity.ERROR,
-                        message=f"Compartment {compartment_id} failed V4 Slot-A verification.",
+                        message=(
+                            f"Compartment {compartment_id} failed V4 Slot-A verification: "
+                            f"{verification.decision.value}. "
+                            f"{verification.message or ''}"
+                        ).strip(),
                         created_at=now,
                     )
                 )
@@ -402,3 +404,13 @@ class ScheduledDoseWorkflow:
             doses = self._existing_doses(uow, dose_ids)
             self._set_group_state(uow, doses, state)
             uow.commit()
+
+
+def _inspection_outcome(decision: VerificationDecision) -> InspectionOutcome:
+    if decision is VerificationDecision.MATCH:
+        return InspectionOutcome.MATCH
+    if decision is VerificationDecision.MISMATCH:
+        return InspectionOutcome.MISMATCH
+    if decision is VerificationDecision.AMBIGUOUS:
+        return InspectionOutcome.AMBIGUOUS
+    return InspectionOutcome.UNKNOWN

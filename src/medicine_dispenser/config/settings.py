@@ -3,6 +3,7 @@
 from pathlib import Path
 from typing import Literal
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 type EnvironmentName = Literal[
@@ -18,6 +19,11 @@ type LogLevel = Literal[
     "ERROR",
     "CRITICAL",
 ]
+
+type VisionMode = Literal["simulated", "production"]
+type VisionProviderName = Literal["openai"]
+type VisionCameraMode = Literal["file", "opencv"]
+type VisionImageDetail = Literal["low", "auto", "high"]
 
 
 class Settings(BaseSettings):
@@ -38,6 +44,25 @@ class Settings(BaseSettings):
     api_port: int = 8000
 
     log_level: LogLevel = "INFO"
+
+    # M5 production medication-vision configuration. Mechanical simulation and
+    # medication vision are intentionally independent so real vision can be qualified
+    # against the V4b simulator before M6/M7 hardware integration.
+    vision_mode: VisionMode = "simulated"
+    vision_provider: VisionProviderName = "openai"
+    vision_model: str = "gpt-5.6"
+    vision_image_detail: VisionImageDetail = "high"
+    vision_minimum_confidence: float = Field(default=0.80, ge=0.0, le=1.0)
+    vision_gating_enabled: bool = False
+    vision_calibration_directory: Path = Path("data/medicine_dispenser/vision/calibration")
+    vision_evidence_directory: Path = Path("data/medicine_dispenser/vision/evidence")
+    vision_generate_annotations: bool = True
+
+    vision_camera_mode: VisionCameraMode = "file"
+    vision_slot_a_image: Path | None = None
+    vision_slot_l_image: Path | None = None
+    vision_slot_a_camera_index: int = Field(default=0, ge=0)
+    vision_slot_l_camera_index: int = Field(default=1, ge=0)
 
     model_config = SettingsConfigDict(
         env_file=".env",

@@ -16,6 +16,18 @@ class VerificationDecision(StrEnum):
     MISMATCH = "MISMATCH"
     UNKNOWN = "UNKNOWN"
     AMBIGUOUS = "AMBIGUOUS"
+    UNAVAILABLE = "UNAVAILABLE"
+
+
+@dataclass(frozen=True, slots=True)
+class DetectedMedication:
+    """One provider detection mapped to a registered medication."""
+
+    object_number: int
+    medication_id: int
+    pill_type: str
+    confidence: float
+    bounding_polygon: tuple[tuple[float, float], ...] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,13 +37,18 @@ class VerificationResult:
     decision: VerificationDecision
     evidence_reference: str | None = None
     message: str | None = None
+    provider: str | None = None
+    model: str | None = None
+    processing_time_ms: int | None = None
+    detected_medications: tuple[DetectedMedication, ...] = ()
 
 
 class VisionPort(Protocol):
     """Stable application-facing verification interface.
 
-    M3 uses a simulated implementation. M5 can replace that implementation with
-    a camera/provider-backed adapter without changing loading/refill workflows.
+    M3/M4 use a deterministic simulated implementation. M5 provides a
+    camera/provider-backed production medication adapter without changing
+    loading or scheduled-dispense workflows.
     """
 
     def verify_compartment_identity(

@@ -6,11 +6,13 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "medicine-dispenser"
 version = "0.1.0"
-description = "Production software for the Medicine Dispensing Device."
-readme = "README.md"
+description = "Production software foundation for the Medicine Dispensing Device."
+readme = "docs/development/M0_PRODUCTION_FOUNDATION.md"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.140,<1",
+    "openai>=2.53,<3",
+    "opencv-python>=4.10,<5",
     "pydantic>=2.10,<3",
     "pydantic-settings>=2.7,<3",
     "python-dotenv>=1.0,<2",

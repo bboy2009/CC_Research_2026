@@ -5,13 +5,22 @@ import logging
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from pathlib import Path
 
 import uvicorn
 from fastapi import FastAPI
 
+from medicine_dispenser.adapters.camera import FileCameraAdapter, OpenCVCameraAdapter
 from medicine_dispenser.adapters.clock import SimulatedClock
 from medicine_dispenser.adapters.device import SimulatedDeviceAdapter
-from medicine_dispenser.adapters.vision import SimulatedVisionAdapter
+from medicine_dispenser.adapters.vision import (
+    CalibrationCatalog,
+    HybridVisionAdapter,
+    OpenAIResponsesVisionProvider,
+    ProductionVisionAdapter,
+    SimulatedVisionAdapter,
+    VisionEvidenceStore,
+)
 from medicine_dispenser.api import create_app
 from medicine_dispenser.application import (
     DoseOrchestrator,
@@ -23,10 +32,14 @@ from medicine_dispenser.application import (
     SchedulingService,
     SimulatedDoseClockService,
     SimulatorDevelopmentService,
+    VisionStatusService,
+    VisionStatusView,
 )
 from medicine_dispenser.config.logging_config import configure_logging
 from medicine_dispenser.config.settings import Settings
+from medicine_dispenser.domain.enums import Station
 from medicine_dispenser.persistence import Database, SqliteUnitOfWork
+from medicine_dispenser.ports import CameraPort, VisionPort
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +48,76 @@ def create_settings() -> Settings:
     """Create validated runtime settings."""
 
     return Settings()
+
+
+def _compose_vision(runtime_settings: Settings) -> tuple[VisionPort, VisionStatusService]:
+    """Compose simulated or M5 production medication vision."""
+
+    simulated = SimulatedVisionAdapter()
+    if runtime_settings.vision_mode == "simulated":
+        return simulated, VisionStatusService(
+            VisionStatusView(
+                mode="simulated",
+                provider="simulated",
+                model=None,
+                calibrated_medications=0,
+                minimum_confidence=None,
+                gating_enabled=False,
+                identity_mode="simulated",
+                note="Deterministic M3/M4 vision adapter.",
+            )
+        )
+
+    calibration = CalibrationCatalog.load(runtime_settings.vision_calibration_directory)
+    evidence_store = VisionEvidenceStore(
+        runtime_settings.vision_evidence_directory,
+        generate_annotation=runtime_settings.vision_generate_annotations,
+    )
+    camera: CameraPort
+    if runtime_settings.vision_camera_mode == "opencv":
+        camera = OpenCVCameraAdapter(
+            {
+                Station.A: runtime_settings.vision_slot_a_camera_index,
+                Station.L: runtime_settings.vision_slot_l_camera_index,
+            }
+        )
+    else:
+        station_images: dict[Station, Path] = {}
+        if runtime_settings.vision_slot_a_image is not None:
+            station_images[Station.A] = runtime_settings.vision_slot_a_image
+        if runtime_settings.vision_slot_l_image is not None:
+            station_images[Station.L] = runtime_settings.vision_slot_l_image
+        camera = FileCameraAdapter(station_images)
+
+    provider = OpenAIResponsesVisionProvider(
+        model=runtime_settings.vision_model,
+        image_detail=runtime_settings.vision_image_detail,
+    )
+    production_medication = ProductionVisionAdapter(
+        camera=camera,
+        calibration=calibration,
+        provider=provider,
+        evidence_store=evidence_store,
+        minimum_confidence=runtime_settings.vision_minimum_confidence,
+    )
+    # C-ID technology remains a separate open hardware decision. During M5, retain
+    # deterministic identity verification while qualifying medication vision.
+    hybrid = HybridVisionAdapter(identity=simulated, medication=production_medication)
+    return hybrid, VisionStatusService(
+        VisionStatusView(
+            mode="production",
+            provider=runtime_settings.vision_provider,
+            model=runtime_settings.vision_model,
+            calibrated_medications=len(calibration.entries),
+            minimum_confidence=runtime_settings.vision_minimum_confidence,
+            gating_enabled=runtime_settings.vision_gating_enabled,
+            identity_mode="simulated-until-cid-technology-selected",
+            note=(
+                "Production medication vision is composed. Do not enable gating on physical "
+                "dispensing until the empirical M5 validation report meets approved thresholds."
+            ),
+        )
+    )
 
 
 def create_application(settings: Settings | None = None) -> FastAPI:
@@ -47,6 +130,7 @@ def create_application(settings: Settings | None = None) -> FastAPI:
         return SqliteUnitOfWork(database)
 
     service = MedicineDispenserService(unit_of_work_factory)
+    vision, vision_status_service = _compose_vision(runtime_settings)
 
     development_service: SimulatorDevelopmentService | None = None
     refill_workflow: RefillWorkflow | None = None
@@ -54,7 +138,6 @@ def create_application(settings: Settings | None = None) -> FastAPI:
     simulated_clock_service: SimulatedDoseClockService | None = None
     if runtime_settings.simulation_mode:
         simulated_device = SimulatedDeviceAdapter()
-        simulated_vision = SimulatedVisionAdapter()
         simulated_clock = SimulatedClock()
         loader: LoadCompartmentWorkflow | None = None
 
@@ -84,7 +167,7 @@ def create_application(settings: Settings | None = None) -> FastAPI:
         loader = LoadCompartmentWorkflow(
             unit_of_work_factory=unit_of_work_factory,
             device=simulated_device,
-            vision=simulated_vision,
+            vision=vision,
             on_persistence_changed=synchronize_loader_after_persistence,
         )
         refill_workflow = RefillWorkflow(
@@ -96,7 +179,7 @@ def create_application(settings: Settings | None = None) -> FastAPI:
         scheduled_dose_workflow = ScheduledDoseWorkflow(
             unit_of_work_factory=unit_of_work_factory,
             device=simulated_device,
-            vision=simulated_vision,
+            vision=vision,
             clock=simulated_clock,
             on_persistence_changed=synchronize_simulator_after_persistence,
         )
@@ -132,6 +215,7 @@ def create_application(settings: Settings | None = None) -> FastAPI:
         refill_workflow=refill_workflow,
         dose_orchestrator=dose_orchestrator,
         simulated_clock_service=simulated_clock_service,
+        vision_status_service=vision_status_service,
         lifespan=lifespan,
     )
 
@@ -158,6 +242,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     logger.info("%s starting", settings.app_name)
     logger.info("Environment: %s", settings.environment)
     logger.info("Simulation mode: %s", settings.simulation_mode)
+    logger.info("Vision mode: %s", settings.vision_mode)
 
     if args.check:
         schema_version = Database(settings.database_path).initialize()

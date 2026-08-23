@@ -31,6 +31,17 @@ class DeviceResponse(ApiModel):
     last_action: str | None = None
 
 
+class VisionStatusResponse(ApiModel):
+    mode: str
+    provider: str | None
+    model: str | None
+    calibrated_medications: int
+    minimum_confidence: float | None
+    gating_enabled: bool
+    identity_mode: str
+    note: str
+
+
 class CarouselPositionResponse(ApiModel):
     position: int
     position_code: str
