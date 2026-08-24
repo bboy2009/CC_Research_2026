@@ -20,6 +20,7 @@ type LogLevel = Literal[
     "CRITICAL",
 ]
 
+type DeviceMode = Literal["simulated", "firmware-simulator", "serial"]
 type VisionMode = Literal["simulated", "production"]
 type VisionProviderName = Literal["openai"]
 type VisionCameraMode = Literal["file", "opencv"]
@@ -40,6 +41,13 @@ class Settings(BaseSettings):
 
     simulation_mode: bool = True
 
+    # M6 mechanical-device selection is independent from clock/UI simulation. During
+    # M6, use firmware-simulator to exercise SerialDeviceAdapter without hardware.
+    device_mode: DeviceMode = "simulated"
+    serial_port: str | None = None
+    serial_baud_rate: int = Field(default=115200, ge=1200)
+    serial_response_timeout_seconds: float = Field(default=2.0, gt=0.0, le=60.0)
+
     api_host: str = "127.0.0.1"
     api_port: int = 8000
 
@@ -47,7 +55,7 @@ class Settings(BaseSettings):
 
     # M5 production medication-vision configuration. Mechanical simulation and
     # medication vision are intentionally independent so real vision can be qualified
-    # against the V4b simulator before M6/M7 hardware integration.
+    # before physical embedded hardware integration.
     vision_mode: VisionMode = "simulated"
     vision_provider: VisionProviderName = "openai"
     vision_primary_model: str = "gpt-5.6-luna"

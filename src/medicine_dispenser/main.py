@@ -12,7 +12,14 @@ from fastapi import FastAPI
 
 from medicine_dispenser.adapters.camera import FileCameraAdapter, OpenCVCameraAdapter
 from medicine_dispenser.adapters.clock import SimulatedClock
-from medicine_dispenser.adapters.device import SimulatedDeviceAdapter
+from medicine_dispenser.adapters.device import (
+    FirmwareProtocolSimulator,
+    FirmwareSimulatorControls,
+    FirmwareSimulatorTransport,
+    PySerialTransport,
+    SerialDeviceAdapter,
+    SimulatedDeviceAdapter,
+)
 from medicine_dispenser.adapters.vision import (
     CalibrationCatalog,
     CascadingVisionProvider,
@@ -40,7 +47,7 @@ from medicine_dispenser.config.logging_config import configure_logging
 from medicine_dispenser.config.settings import Settings
 from medicine_dispenser.domain.enums import Station
 from medicine_dispenser.persistence import Database, SqliteUnitOfWork
-from medicine_dispenser.ports import CameraPort, VisionPort
+from medicine_dispenser.ports import CameraPort, DevicePort, SimulationControlPort, VisionPort
 
 logger = logging.getLogger(__name__)
 
@@ -136,6 +143,40 @@ def _compose_vision(runtime_settings: Settings) -> tuple[VisionPort, VisionStatu
     )
 
 
+def _compose_device(
+    runtime_settings: Settings,
+) -> tuple[DevicePort, SimulationControlPort | None]:
+    """Compose the M2 direct simulator, M6 firmware simulator, or real serial adapter."""
+
+    if runtime_settings.device_mode == "simulated":
+        simulated = SimulatedDeviceAdapter()
+        return simulated, simulated
+
+    if runtime_settings.device_mode == "firmware-simulator":
+        firmware = FirmwareProtocolSimulator()
+        firmware_transport = FirmwareSimulatorTransport(firmware)
+        serial_device = SerialDeviceAdapter(
+            transport=firmware_transport,
+            response_timeout_seconds=runtime_settings.serial_response_timeout_seconds,
+        )
+        return serial_device, FirmwareSimulatorControls(firmware)
+
+    if runtime_settings.serial_port is None:
+        raise RuntimeError("SERIAL_PORT must be configured when DEVICE_MODE=serial.")
+    physical_transport = PySerialTransport(
+        port=runtime_settings.serial_port,
+        baud_rate=runtime_settings.serial_baud_rate,
+        read_timeout_seconds=runtime_settings.serial_response_timeout_seconds,
+    )
+    return (
+        SerialDeviceAdapter(
+            transport=physical_transport,
+            response_timeout_seconds=runtime_settings.serial_response_timeout_seconds,
+        ),
+        None,
+    )
+
+
 def create_application(settings: Settings | None = None) -> FastAPI:
     """Compose persistence, optional simulator, application services, and API."""
 
@@ -153,7 +194,7 @@ def create_application(settings: Settings | None = None) -> FastAPI:
     dose_orchestrator: DoseOrchestrator | None = None
     simulated_clock_service: SimulatedDoseClockService | None = None
     if runtime_settings.simulation_mode:
-        simulated_device = SimulatedDeviceAdapter()
+        device, simulation_controls = _compose_device(runtime_settings)
         simulated_clock = SimulatedClock()
         loader: LoadCompartmentWorkflow | None = None
 
@@ -163,12 +204,13 @@ def create_application(settings: Settings | None = None) -> FastAPI:
                 loader.clear()
             simulated_clock.set(datetime.now(UTC))
 
-        development_service = SimulatorDevelopmentService(
-            unit_of_work_factory=unit_of_work_factory,
-            device=simulated_device,
-            controls=simulated_device,
-            reset_persistent_state=reset_simulation_persistent_state,
-        )
+        if simulation_controls is not None:
+            development_service = SimulatorDevelopmentService(
+                unit_of_work_factory=unit_of_work_factory,
+                device=device,
+                controls=simulation_controls,
+                reset_persistent_state=reset_simulation_persistent_state,
+            )
 
         def synchronize_simulator_after_persistence() -> None:
             if development_service is not None:
@@ -182,7 +224,7 @@ def create_application(settings: Settings | None = None) -> FastAPI:
 
         loader = LoadCompartmentWorkflow(
             unit_of_work_factory=unit_of_work_factory,
-            device=simulated_device,
+            device=device,
             vision=vision,
             on_persistence_changed=synchronize_loader_after_persistence,
         )
@@ -194,14 +236,14 @@ def create_application(settings: Settings | None = None) -> FastAPI:
         scheduling = SchedulingService(unit_of_work_factory, simulated_clock)
         scheduled_dose_workflow = ScheduledDoseWorkflow(
             unit_of_work_factory=unit_of_work_factory,
-            device=simulated_device,
+            device=device,
             vision=vision,
             clock=simulated_clock,
             on_persistence_changed=synchronize_simulator_after_persistence,
         )
         pickup_workflow = PickupWorkflow(
             unit_of_work_factory=unit_of_work_factory,
-            device=simulated_device,
+            device=device,
             clock=simulated_clock,
             on_persistence_changed=synchronize_simulator_after_persistence,
         )
@@ -258,6 +300,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     logger.info("%s starting", settings.app_name)
     logger.info("Environment: %s", settings.environment)
     logger.info("Simulation mode: %s", settings.simulation_mode)
+    logger.info("Device mode: %s", settings.device_mode)
     logger.info("Vision mode: %s", settings.vision_mode)
 
     if args.check:
