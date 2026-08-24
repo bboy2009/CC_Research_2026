@@ -26,6 +26,7 @@ from medicine_dispenser.application.simulator_service import (
     SimulatorDevelopmentService,
     SimulatorStatusView,
 )
+from medicine_dispenser.application.vision_status import VisionStatusService, VisionStatusView
 
 __all__ = [
     "DoseOrchestrator",
@@ -49,4 +50,6 @@ __all__ = [
     "SimulatorDevelopmentService",
     "SimulatorStatusView",
     "UnitOfWorkFactory",
+    "VisionStatusService",
+    "VisionStatusView",
 ]

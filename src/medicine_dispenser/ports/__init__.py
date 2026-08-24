@@ -1,5 +1,6 @@
 """Technology-independent ports used by the application layer."""
 
+from medicine_dispenser.ports.camera_port import CameraCaptureError, CameraPort, CapturedImage
 from medicine_dispenser.ports.clock_port import ClockPort, SimulatedClockControlPort
 from medicine_dispenser.ports.device_port import (
     DeviceFault,
@@ -23,17 +24,22 @@ from medicine_dispenser.ports.repositories import (
 )
 from medicine_dispenser.ports.unit_of_work import UnitOfWork
 from medicine_dispenser.ports.vision_port import (
+    DetectedMedication,
     VerificationDecision,
     VerificationResult,
     VisionPort,
 )
 
 __all__ = [
+    "CameraCaptureError",
+    "CameraPort",
+    "CapturedImage",
     "ClockPort",
     "SimulatedClockControlPort",
     "CarouselRepositoryPort",
     "CompartmentMedicationRepositoryPort",
     "CompartmentRepositoryPort",
+    "DetectedMedication",
     "DeviceFault",
     "DeviceOperationError",
     "DevicePort",

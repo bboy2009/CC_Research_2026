@@ -33,6 +33,7 @@ from medicine_dispenser.api.schemas import (
     SimulatorLightRequest,
     SimulatorMoveRequest,
     SimulatorStatusResponse,
+    VisionStatusResponse,
 )
 from medicine_dispenser.application.dose_orchestrator import (
     DoseOrchestrator,
@@ -54,6 +55,7 @@ from medicine_dispenser.application.simulator_service import (
     SimulatorDevelopmentService,
     SimulatorStatusView,
 )
+from medicine_dispenser.application.vision_status import VisionStatusService
 from medicine_dispenser.config.settings import Settings
 
 
@@ -204,6 +206,7 @@ def create_router(
     refill_workflow: RefillWorkflow | None = None,
     dose_orchestrator: DoseOrchestrator | None = None,
     simulated_clock_service: SimulatedDoseClockService | None = None,
+    vision_status_service: VisionStatusService | None = None,
 ) -> APIRouter:
     """Create API routes around production services and optional simulator controls."""
 
@@ -213,6 +216,24 @@ def create_router(
     def get_health() -> HealthResponse:
         health = service.health()
         return HealthResponse(status=health.status)
+
+    if vision_status_service is not None:
+
+        @router.get("/vision/status", response_model=VisionStatusResponse)
+        def get_vision_status() -> VisionStatusResponse:
+            view = vision_status_service.status()
+            return VisionStatusResponse(
+                mode=view.mode,
+                provider=view.provider,
+                primary_model=view.primary_model,
+                fallback_model=view.fallback_model,
+                fallback_confidence_threshold=view.fallback_confidence_threshold,
+                calibrated_medications=view.calibrated_medications,
+                minimum_confidence=view.minimum_confidence,
+                gating_enabled=view.gating_enabled,
+                identity_mode=view.identity_mode,
+                note=view.note,
+            )
 
     @router.get("/device", response_model=DeviceResponse)
     def get_device() -> DeviceResponse:

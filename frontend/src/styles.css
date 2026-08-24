@@ -1153,23 +1153,23 @@ body {
   transition: fill 120ms ease, stroke 120ms ease, opacity 120ms ease;
 }
 
-.landing-segment.is-occupied .landing-segment__wedge {
+.landing-segment__wedge.is-occupied {
   fill: #07b65b;
   stroke: #ffffff;
 }
 
-.landing-segment.is-active .landing-segment__wedge {
+.landing-segment__wedge.is-active {
   fill: #f5b400;
   stroke: #ffffff;
 }
 
-.landing-segment.is-faulted .landing-segment__wedge {
+.landing-segment__wedge.is-faulted {
   fill: #ef1717;
   stroke: #ffffff;
 }
 
-.landing-segment.is-empty .landing-segment__wedge {
-  fill: #ffffff;
+.landing-segment__wedge.is-empty {
+  fill: #d6d9dd;
 }
 
 .landing-segment__compartment-badge {
@@ -1185,28 +1185,27 @@ body {
   pointer-events: none;
 }
 
+/*
+ * V4b visual-state contract:
+ * - Compartment/wedge: normal=green, active=yellow, faulted=red, empty=grey.
+ * - Position P1-P12: occupied=green, empty=grey only.
+ * - Slot A-L: occupied=green, empty=grey only.
+ */
 .landing-segment__slot-indicator,
 .landing-segment__position-indicator {
-  fill: #bfc1c3;
+  fill: #8a9299;
   stroke: #ffffff;
   stroke-width: 1.5;
 }
 
-.landing-segment.is-occupied .landing-segment__slot-indicator,
-.landing-segment.is-occupied .landing-segment__position-indicator,
-.landing-segment.is-active .landing-segment__slot-indicator,
-.landing-segment.is-active .landing-segment__position-indicator {
+.landing-segment__slot-indicator.is-occupied,
+.landing-segment__position-indicator.is-occupied {
   fill: #08b65b;
 }
 
-.landing-segment.is-active .landing-segment__slot-indicator,
-.landing-segment.is-active .landing-segment__position-indicator {
-  fill: #f5b400;
-}
-
-.landing-segment.is-faulted .landing-segment__slot-indicator,
-.landing-segment.is-faulted .landing-segment__position-indicator {
-  fill: #ef1717;
+.landing-segment__slot-indicator.is-empty,
+.landing-segment__position-indicator.is-empty {
+  fill: #8a9299;
 }
 
 .landing-segment__slot-label,
@@ -1217,8 +1216,8 @@ body {
   pointer-events: none;
 }
 
-.landing-segment.is-empty .landing-segment__slot-label,
-.landing-segment.is-empty .landing-segment__position-label {
+.landing-segment__slot-indicator.is-empty + .landing-segment__slot-label,
+.landing-segment__position-indicator.is-empty + .landing-segment__position-label {
   fill: #ffffff;
 }
 
@@ -1734,8 +1733,9 @@ body {
   --theme-alert-problem: #4a2a20;
   --theme-alert-problem-border: #8d5643;
   --theme-carousel-ring: #697888;
-  --theme-carousel-empty: #101923;
-  --theme-carousel-empty-indicator: #687684;
+  --theme-carousel-empty-compartment: #3d4650;
+  --theme-carousel-empty-slot: #737d86;
+  --theme-carousel-empty-position: #737d86;
   --theme-mechanical-bg: #101923;
   --theme-overlay: rgba(0, 0, 0, 0.7);
   --theme-control-label: #edf4fb;
@@ -1766,8 +1766,9 @@ body {
   --theme-alert-problem: #f7c9a9;
   --theme-alert-problem-border: #e0a982;
   --theme-carousel-ring: #c4c6c8;
-  --theme-carousel-empty: #ffffff;
-  --theme-carousel-empty-indicator: #bfc1c3;
+  --theme-carousel-empty-compartment: #d6d9dd;
+  --theme-carousel-empty-slot: #8a9299;
+  --theme-carousel-empty-position: #8a9299;
   --theme-mechanical-bg: #ffffff;
   --theme-overlay: rgba(0, 0, 0, 0.56);
   --theme-control-label: #151719;
@@ -1879,22 +1880,22 @@ html[data-theme] .landing-segment__wedge {
   stroke: var(--theme-carousel-ring);
 }
 
-html[data-theme] .landing-segment.is-empty .landing-segment__wedge {
-  fill: var(--theme-carousel-empty);
+html[data-theme] .landing-segment__wedge.is-empty {
+  fill: var(--theme-carousel-empty-compartment);
 }
 
-html[data-theme] .landing-segment.is-empty .landing-segment__slot-indicator,
-html[data-theme] .landing-segment.is-empty .landing-segment__position-indicator {
-  fill: var(--theme-carousel-empty-indicator);
+html[data-theme] .landing-segment__slot-indicator.is-empty {
+  fill: var(--theme-carousel-empty-slot);
 }
 
-html[data-theme] .landing-segment.is-empty .landing-segment__slot-label,
-html[data-theme] .landing-segment.is-empty .landing-segment__position-label {
-  fill: #ffffff;
+html[data-theme] .landing-segment__position-indicator.is-empty {
+  fill: var(--theme-carousel-empty-position);
 }
 
-html[data-theme="light"] .landing-segment.is-empty .landing-segment__slot-label,
-html[data-theme="light"] .landing-segment.is-empty .landing-segment__position-label {
+html[data-theme] .landing-segment__slot-indicator.is-empty + .landing-segment__slot-label,
+html[data-theme]
+  .landing-segment__position-indicator.is-empty
+  + .landing-segment__position-label {
   fill: #ffffff;
 }
 

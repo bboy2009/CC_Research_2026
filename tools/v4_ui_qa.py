@@ -8,8 +8,8 @@ storage capacity guard, captures a screenshot, and exits non-zero on failure.
 from __future__ import annotations
 
 import argparse
-from pathlib import Path
 import sys
+from pathlib import Path
 
 
 def _parse_args() -> argparse.Namespace:
