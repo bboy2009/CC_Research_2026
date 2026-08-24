@@ -1,0 +1,24 @@
+# M6 Acceptance Checklist
+
+- [ ] M5 regression gate passes with `DEVICE_MODE=simulated`, `VISION_MODE=simulated`.
+- [ ] `pyserial` dependency is installed and `pip check` passes.
+- [ ] Protocol v1 request encode/decode tests pass.
+- [ ] Firmware returns deterministic ACK/DONE/ERROR with correlated request IDs.
+- [ ] HOME establishes P1 at Slot L.
+- [ ] CW and CCW each move exactly one index.
+- [ ] MOVE_POSITION_TO_SLOT maps P-position/Slot correctly.
+- [ ] LIGHT on/off status is reflected.
+- [ ] EJECT_AT_L rejects wrong/empty position deterministically.
+- [ ] UNSAFE_PARTIAL and UNKNOWN Slot-L states prevent movement.
+- [ ] Dropped completion response produces deterministic host timeout.
+- [ ] Wrong response ID invalidates host trusted status.
+- [ ] Disconnect invalidates host trusted status.
+- [ ] Reconnect requires status re-establishment before new movement.
+- [ ] M4 V4b scheduled-dose workflow passes through SerialDeviceAdapter + firmware simulator.
+- [ ] `DEVICE_MODE=firmware-simulator` startup smoke test passes.
+- [ ] Existing browser/UI behavior is unchanged when firmware-simulator mode is selected.
+- [ ] Ruff lint/format pass.
+- [ ] mypy passes.
+- [ ] pytest passes.
+- [ ] frontend typecheck/build pass.
+- [ ] GitHub CI is green before merge.

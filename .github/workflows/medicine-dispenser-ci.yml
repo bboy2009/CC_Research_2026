@@ -68,6 +68,9 @@ jobs:
       - name: Check dependency consistency
         run: python -m pip check
 
+      - name: M6 serial dependency smoke test
+        run: python -c "import serial; print('pyserial', serial.VERSION)"
+
       - name: Medicine Dispenser import smoke test
         run: python -c "import medicine_dispenser; print('medicine_dispenser version:', medicine_dispenser.__version__)"
 
@@ -112,4 +115,4 @@ jobs:
         run: npm run build
 
       - name: Production validation complete
-        run: echo "Medicine Dispenser M5 backend, vision, and frontend validation passed."
+        run: echo "Medicine Dispenser M6 backend, vision, serial protocol, firmware simulator, and frontend validation passed."
