@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from medicine_dispenser.adapters.vision.calibration import CalibrationCatalog
@@ -39,8 +39,9 @@ class _Provider:
         *,
         target_image: CapturedImage,
         references: Sequence[CalibrationReference],
+        expected_pill_counts: Mapping[str, int],
     ) -> ProviderInference:
-        del target_image, references
+        del target_image, references, expected_pill_counts
         return ProviderInference(
             provider="fixture",
             model="fixture-model",
@@ -56,8 +57,9 @@ class _UnavailableProvider:
         *,
         target_image: CapturedImage,
         references: Sequence[CalibrationReference],
+        expected_pill_counts: Mapping[str, int],
     ) -> ProviderInference:
-        del target_image, references
+        del target_image, references, expected_pill_counts
         raise VisionProviderUnavailable("provider offline")
 
 

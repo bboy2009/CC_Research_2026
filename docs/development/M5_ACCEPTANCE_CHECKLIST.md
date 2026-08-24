@@ -54,4 +54,4 @@
 - [ ] A low-cost candidate and at least one stronger quality candidate were compared.
 - [ ] Selected production model meets all approved empirical thresholds.
 - [ ] Model choice is based on measured exact-match/precision/recall/count accuracy and not price alone.
-- [ ] Selected `VISION_MODEL` is recorded with the archived M5 validation report.
+- [ ] Selected primary/fallback models and confidence thresholds are recorded with the archived M5 validation report.

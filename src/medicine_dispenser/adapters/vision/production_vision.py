@@ -91,6 +91,12 @@ class ProductionVisionAdapter:
         # Send the full calibrated catalog, not only the expected types. Otherwise an
         # unexpected-but-known pill could be forced into one of the expected labels.
         references = self._calibration.references
+        expected_pill_counts: dict[str, int] = {}
+        for medication_id, quantity in sorted(expected_counts.items()):
+            pill_type = self._calibration.pill_type_for_medication(medication_id)
+            if pill_type is None:
+                raise RuntimeError(f"Calibration disappeared for medication ID {medication_id}.")
+            expected_pill_counts[pill_type] = quantity
 
         try:
             image = (
@@ -109,6 +115,7 @@ class ProductionVisionAdapter:
             inference = self._provider.identify(
                 target_image=image,
                 references=references,
+                expected_pill_counts=expected_pill_counts,
             )
         except VisionProviderUnavailable as error:
             evidence_reference = self._evidence_store.save(
@@ -129,14 +136,14 @@ class ProductionVisionAdapter:
         detected: list[DetectedMedication] = []
         unknown_types: set[str] = set()
         for item in inference.detections:
-            medication_id = self._calibration.medication_id_for_pill_type(item.pill_type)
-            if medication_id is None:
+            detected_medication_id = self._calibration.medication_id_for_pill_type(item.pill_type)
+            if detected_medication_id is None:
                 unknown_types.add(item.pill_type)
                 continue
             detected.append(
                 DetectedMedication(
                     object_number=item.object_number,
-                    medication_id=medication_id,
+                    medication_id=detected_medication_id,
                     pill_type=item.pill_type,
                     confidence=item.confidence,
                     bounding_polygon=item.bounding_polygon,

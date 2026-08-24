@@ -97,13 +97,14 @@ export function CarouselView({
             const compartmentPoint = polar(260, 260, 155, angle);
             const slotPoint = polar(260, 260, 238, angle);
             const positionPoint = polar(260, 260, 74, angle);
-            const stateClass = faulted
+            const compartmentStateClass = faulted
               ? "is-faulted"
               : active
                 ? "is-active"
                 : occupied
                   ? "is-occupied"
                   : "is-empty";
+            const occupancyStateClass = occupied ? "is-occupied" : "is-empty";
 
             return (
               <g
@@ -113,8 +114,9 @@ export function CarouselView({
                 data-position={item.position_code.replace("P0", "P")}
                 data-compartment={item.compartment_id ?? ""}
                 data-lifecycle={lifecycle ?? "EMPTY"}
-                data-visual-state={stateClass.replace("is-", "")}
-                className={`landing-segment ${stateClass}`}
+                data-visual-state={compartmentStateClass.replace("is-", "")}
+                data-occupancy={occupied ? "occupied" : "empty"}
+                className={`landing-segment ${compartmentStateClass}`}
                 role={occupied ? "button" : undefined}
                 tabIndex={occupied ? 0 : undefined}
                 onClick={() => item.compartment_id && onSelectCompartment(item.compartment_id)}
@@ -127,7 +129,7 @@ export function CarouselView({
               >
                 <path
                   d={wedgePath(260, 260, 102, 210, angle)}
-                  className="landing-segment__wedge"
+                  className={`landing-segment__wedge ${compartmentStateClass}`}
                 />
                 {occupied ? (
                   <>
@@ -153,7 +155,7 @@ export function CarouselView({
                   cx={slotPoint.x}
                   cy={slotPoint.y}
                   r="15"
-                  className="landing-segment__slot-indicator"
+                  className={`landing-segment__slot-indicator ${occupancyStateClass}`}
                 />
                 <text
                   x={slotPoint.x}
@@ -169,7 +171,7 @@ export function CarouselView({
                   cx={positionPoint.x}
                   cy={positionPoint.y}
                   r="18"
-                  className="landing-segment__position-indicator"
+                  className={`landing-segment__position-indicator ${occupancyStateClass}`}
                 />
                 <text
                   x={positionPoint.x}

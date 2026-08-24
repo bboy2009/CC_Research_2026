@@ -225,7 +225,9 @@ def create_router(
             return VisionStatusResponse(
                 mode=view.mode,
                 provider=view.provider,
-                model=view.model,
+                primary_model=view.primary_model,
+                fallback_model=view.fallback_model,
+                fallback_confidence_threshold=view.fallback_confidence_threshold,
                 calibrated_medications=view.calibrated_medications,
                 minimum_confidence=view.minimum_confidence,
                 gating_enabled=view.gating_enabled,

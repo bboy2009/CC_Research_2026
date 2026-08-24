@@ -1,6 +1,6 @@
 """Provider contract for medication-image inference."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Protocol
 
 from medicine_dispenser.adapters.vision.models import (
@@ -24,4 +24,5 @@ class MedicationVisionProvider(Protocol):
         *,
         target_image: CapturedImage,
         references: Sequence[CalibrationReference],
+        expected_pill_counts: Mapping[str, int],
     ) -> ProviderInference: ...

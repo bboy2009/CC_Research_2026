@@ -34,7 +34,9 @@ class DeviceResponse(ApiModel):
 class VisionStatusResponse(ApiModel):
     mode: str
     provider: str | None
-    model: str | None
+    primary_model: str | None
+    fallback_model: str | None
+    fallback_confidence_threshold: float | None
     calibrated_medications: int
     minimum_confidence: float | None
     gating_enabled: bool

@@ -23,7 +23,9 @@ def test_simulated_vision_status_is_visible_without_provider_configuration(tmp_p
     assert response.json() == {
         "mode": "simulated",
         "provider": "simulated",
-        "model": None,
+        "primary_model": None,
+        "fallback_model": None,
+        "fallback_confidence_threshold": None,
         "calibrated_medications": 0,
         "minimum_confidence": None,
         "gating_enabled": False,

@@ -15,6 +15,7 @@ from medicine_dispenser.adapters.clock import SimulatedClock
 from medicine_dispenser.adapters.device import SimulatedDeviceAdapter
 from medicine_dispenser.adapters.vision import (
     CalibrationCatalog,
+    CascadingVisionProvider,
     HybridVisionAdapter,
     OpenAIResponsesVisionProvider,
     ProductionVisionAdapter,
@@ -59,7 +60,9 @@ def _compose_vision(runtime_settings: Settings) -> tuple[VisionPort, VisionStatu
             VisionStatusView(
                 mode="simulated",
                 provider="simulated",
-                model=None,
+                primary_model=None,
+                fallback_model=None,
+                fallback_confidence_threshold=None,
                 calibrated_medications=0,
                 minimum_confidence=None,
                 gating_enabled=False,
@@ -89,9 +92,18 @@ def _compose_vision(runtime_settings: Settings) -> tuple[VisionPort, VisionStatu
             station_images[Station.L] = runtime_settings.vision_slot_l_image
         camera = FileCameraAdapter(station_images)
 
-    provider = OpenAIResponsesVisionProvider(
-        model=runtime_settings.vision_model,
+    primary_provider = OpenAIResponsesVisionProvider(
+        model=runtime_settings.vision_primary_model,
         image_detail=runtime_settings.vision_image_detail,
+    )
+    fallback_provider = OpenAIResponsesVisionProvider(
+        model=runtime_settings.vision_fallback_model,
+        image_detail=runtime_settings.vision_image_detail,
+    )
+    provider = CascadingVisionProvider(
+        primary=primary_provider,
+        fallback=fallback_provider,
+        fallback_confidence_threshold=(runtime_settings.vision_fallback_confidence_threshold),
     )
     production_medication = ProductionVisionAdapter(
         camera=camera,
@@ -107,13 +119,17 @@ def _compose_vision(runtime_settings: Settings) -> tuple[VisionPort, VisionStatu
         VisionStatusView(
             mode="production",
             provider=runtime_settings.vision_provider,
-            model=runtime_settings.vision_model,
+            primary_model=runtime_settings.vision_primary_model,
+            fallback_model=runtime_settings.vision_fallback_model,
+            fallback_confidence_threshold=(runtime_settings.vision_fallback_confidence_threshold),
             calibrated_medications=len(calibration.entries),
             minimum_confidence=runtime_settings.vision_minimum_confidence,
             gating_enabled=runtime_settings.vision_gating_enabled,
             identity_mode="simulated-until-cid-technology-selected",
             note=(
-                "Production medication vision is composed. Do not enable gating on physical "
+                "Production medication vision uses a Luna-to-GPT-5.6 cascade "
+                "on low confidence or expected-content mismatch. "
+                "Do not enable gating on physical "
                 "dispensing until the empirical M5 validation report meets approved thresholds."
             ),
         )

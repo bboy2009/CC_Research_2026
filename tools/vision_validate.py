@@ -10,6 +10,7 @@ from pathlib import Path
 from medicine_dispenser.adapters.camera import FileCameraAdapter
 from medicine_dispenser.adapters.vision import (
     CalibrationCatalog,
+    CascadingVisionProvider,
     OpenAIResponsesVisionProvider,
     ProductionVisionAdapter,
     VisionEvidenceStore,
@@ -33,7 +34,13 @@ def _parser() -> argparse.ArgumentParser:
         default=Path("data/medicine_dispenser/vision/evidence/validation"),
     )
     parser.add_argument("--output", type=Path, default=Path("vision_validation_report.json"))
-    parser.add_argument("--model", default="gpt-5.6")
+    parser.add_argument("--primary-model", default="gpt-5.6-luna")
+    parser.add_argument("--fallback-model", default="gpt-5.6")
+    parser.add_argument(
+        "--fallback-confidence-threshold",
+        type=float,
+        default=0.85,
+    )
     parser.add_argument("--image-detail", choices=("low", "auto", "high"), default="high")
     parser.add_argument("--minimum-confidence", type=float, default=0.80)
     parser.add_argument("--min-exact-match", type=float)
@@ -73,9 +80,18 @@ def main() -> int:
     args = _parser().parse_args()
     thresholds = _thresholds(args)
     catalog = CalibrationCatalog.load(args.calibration_dir)
-    provider = OpenAIResponsesVisionProvider(
-        model=args.model,
+    primary_provider = OpenAIResponsesVisionProvider(
+        model=args.primary_model,
         image_detail=args.image_detail,
+    )
+    fallback_provider = OpenAIResponsesVisionProvider(
+        model=args.fallback_model,
+        image_detail=args.image_detail,
+    )
+    provider = CascadingVisionProvider(
+        primary=primary_provider,
+        fallback=fallback_provider,
+        fallback_confidence_threshold=args.fallback_confidence_threshold,
     )
     adapter = ProductionVisionAdapter(
         camera=FileCameraAdapter({}),
@@ -95,6 +111,11 @@ def main() -> int:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(asdict(report), indent=2), encoding="utf-8")
 
+    print(
+        "Vision cascade: "
+        f"{args.primary_model} -> {args.fallback_model} "
+        f"on mismatch or below confidence {args.fallback_confidence_threshold:.2f}"
+    )
     print(f"Cases: {report.total_cases}")
     print(f"Whole-compartment exact match: {report.whole_compartment_exact_match_rate:.3f}")
     for metric in report.medication_metrics:

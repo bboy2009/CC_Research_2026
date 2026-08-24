@@ -6,9 +6,24 @@ Set-Location $RepoRoot
 Write-Host "Medicine Dispenser - Milestone 5 Production Vision Validation"
 Write-Host ""
 
-powershell -ExecutionPolicy Bypass -File .\scripts\run_m4_v4_checks.ps1
-if ($LASTEXITCODE -ne 0) {
-    throw "Milestone 4 regression gate failed."
+$PreviousVisionMode = $env:VISION_MODE
+
+try {
+    Write-Host "Running Milestone 4 regression with VISION_MODE=simulated..."
+    $env:VISION_MODE = "simulated"
+
+    powershell -ExecutionPolicy Bypass -File .\scripts\run_m4_v4_checks.ps1
+    if ($LASTEXITCODE -ne 0) {
+        throw "Milestone 4 regression gate failed."
+    }
+}
+finally {
+    if ($null -eq $PreviousVisionMode) {
+        Remove-Item Env:VISION_MODE -ErrorAction SilentlyContinue
+    }
+    else {
+        $env:VISION_MODE = $PreviousVisionMode
+    }
 }
 
 $PythonPath = Join-Path $RepoRoot ".venv\Scripts\python.exe"

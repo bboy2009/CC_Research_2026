@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import base64
 import time
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any, Literal, cast
 
 from openai.types.responses import (
@@ -70,7 +70,13 @@ class OpenAIResponsesVisionProvider:
         *,
         target_image: CapturedImage,
         references: Sequence[CalibrationReference],
+        expected_pill_counts: Mapping[str, int],
     ) -> ProviderInference:
+        # The recognition model is intentionally not told the expected counts.
+        # Expected contents are used only by the cascade to decide whether the
+        # inexpensive primary inference should be escalated.
+        del expected_pill_counts
+
         if not references:
             raise VisionProviderUnavailable("No calibration references were supplied.")
 

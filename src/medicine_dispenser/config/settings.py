@@ -50,7 +50,9 @@ class Settings(BaseSettings):
     # against the V4b simulator before M6/M7 hardware integration.
     vision_mode: VisionMode = "simulated"
     vision_provider: VisionProviderName = "openai"
-    vision_model: str = "gpt-5.6"
+    vision_primary_model: str = "gpt-5.6-luna"
+    vision_fallback_model: str = "gpt-5.6"
+    vision_fallback_confidence_threshold: float = Field(default=0.85, ge=0.0, le=1.0)
     vision_image_detail: VisionImageDetail = "high"
     vision_minimum_confidence: float = Field(default=0.80, ge=0.0, le=1.0)
     vision_gating_enabled: bool = False
