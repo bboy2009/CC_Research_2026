@@ -1,11 +1,18 @@
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
+from typing import TypedDict
 
 import pytest
 
 from medicine_dispenser.application.errors import ApplicationValidationError
-from medicine_dispenser.application.medication_plan_workflow import MedicationPlanWorkflow
-from medicine_dispenser.application.service import MedicineDispenserService
+from medicine_dispenser.application.medication_plan_workflow import (
+    GroupingSelection,
+    MedicationPlanWorkflow,
+)
+from medicine_dispenser.application.service import (
+    MedicineDispenserService,
+    UnitOfWorkFactory,
+)
 from medicine_dispenser.domain.enums import (
     ContainerContentValidity,
     ContainerLifecycle,
@@ -17,7 +24,31 @@ from medicine_dispenser.persistence.database import Database
 from medicine_dispenser.persistence.unit_of_work import SqliteUnitOfWork
 
 
-def _factory(tmp_path: Path):
+class MedicationPlanCreatePayload(TypedDict):
+    patient_id: int
+    name: str
+    strength: str | None
+    form: str | None
+    description: str | None
+    dose_quantity: int
+    frequency: str
+    instructions: str | None
+    recurrence_rule: str
+    strength_value: int | None
+    strength_unit: str | None
+    manufacturer: str | None
+    meal_relationship: str
+    duration_type: str
+    course_quantity: int | None
+    times_of_day: tuple[time, ...]
+    start_date: date
+    timezone: str
+    end_date: date | None
+    safety_policy: str | None
+    grouping: tuple[GroupingSelection, ...]
+
+
+def _factory(tmp_path: Path) -> UnitOfWorkFactory:
     database = Database(tmp_path / "medication-plan.db")
     assert database.initialize() == 9
 
@@ -33,7 +64,7 @@ def _factory(tmp_path: Path):
     return factory
 
 
-def _base_payload() -> dict:
+def _base_payload() -> MedicationPlanCreatePayload:
     return {
         "patient_id": 1,
         "name": "Ultimate Omega-3",
@@ -62,11 +93,10 @@ def _base_payload() -> dict:
 def test_prn_plan_persists_manufacturer_without_schedules(tmp_path: Path) -> None:
     factory = _factory(tmp_path)
     workflow = MedicationPlanWorkflow(factory)
-    payload = _base_payload() | {
-        "frequency": "AS_NEEDED",
-        "recurrence_rule": "PRN",
-        "times_of_day": (),
-    }
+    payload = _base_payload()
+    payload["frequency"] = "AS_NEEDED"
+    payload["recurrence_rule"] = "PRN"
+    payload["times_of_day"] = ()
 
     result = workflow.create(**payload)
 
@@ -83,7 +113,8 @@ def test_prn_plan_persists_manufacturer_without_schedules(tmp_path: Path) -> Non
 
 def test_frequency_requires_exact_number_of_times(tmp_path: Path) -> None:
     workflow = MedicationPlanWorkflow(_factory(tmp_path))
-    payload = _base_payload() | {"times_of_day": (time(8),)}
+    payload = _base_payload()
+    payload["times_of_day"] = (time(8),)
 
     with pytest.raises(ApplicationValidationError, match="exactly 3"):
         workflow.create(**payload)
@@ -118,10 +149,9 @@ def test_edit_releases_assignment_and_marks_container_for_reprepare(tmp_path: Pa
         )
         uow.commit()
 
-    updated_payload = _base_payload() | {
-        "frequency": "TWICE_DAILY",
-        "times_of_day": (time(6), time(18)),
-    }
+    updated_payload = _base_payload()
+    updated_payload["frequency"] = "TWICE_DAILY"
+    updated_payload["times_of_day"] = (time(6), time(18))
     impact = workflow.preview_update(original.prescription_id, **updated_payload)
     assert impact.affected_future_dose_count == 1
     assert impact.affected_container_ids == ("C-1",)
@@ -132,11 +162,12 @@ def test_edit_releases_assignment_and_marks_container_for_reprepare(tmp_path: Pa
     assert result.impact is not None and result.impact.requires_repreparation
 
     with factory() as uow:
-        dose = uow.scheduled_doses.get(1)
-        container = uow.containers.get("C-1")
-        assert dose is not None and dose.state is ScheduledDoseState.CANCELLED
+        stored_dose = uow.scheduled_doses.get(1)
+        stored_container = uow.containers.get("C-1")
+        assert stored_dose is not None
+        assert stored_dose.state is ScheduledDoseState.CANCELLED
         assert uow.dose_assignments.get_for_dose(1) is None
-        assert container is not None
-        assert container.content_validity is ContainerContentValidity.MISMATCHED
-        assert container.storage_outcome is StorageAcceptanceOutcome.ACCEPTED_UNASSIGNED
-        assert container.storage_reason == "PRESCRIPTION_CHANGED_REPREPARE_REQUIRED"
+        assert stored_container is not None
+        assert stored_container.content_validity is ContainerContentValidity.MISMATCHED
+        assert stored_container.storage_outcome is StorageAcceptanceOutcome.ACCEPTED_UNASSIGNED
+        assert stored_container.storage_reason == "PRESCRIPTION_CHANGED_REPREPARE_REQUIRED"
