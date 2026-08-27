@@ -7,13 +7,16 @@ from typing import Self
 from medicine_dispenser.persistence.database import Database
 from medicine_dispenser.persistence.repositories import (
     CarouselRepository,
-    CompartmentMedicationRepository,
-    CompartmentRepository,
+    ContainerMedicationRepository,
+    ContainerRepository,
+    DispenseGroupingDecisionRepository,
     DoseAssignmentRepository,
     EventRepository,
     MedicationRepository,
     PatientRepository,
     PlacementRepository,
+    PreGateConfirmationRepository,
+    PrescriptionRepository,
     ScheduledDoseRepository,
     ScheduleRepository,
 )
@@ -69,8 +72,20 @@ class SqliteUnitOfWork:
         return MedicationRepository(self._active_connection)
 
     @property
+    def prescriptions(self) -> PrescriptionRepository:
+        return PrescriptionRepository(self._active_connection)
+
+    @property
     def schedules(self) -> ScheduleRepository:
         return ScheduleRepository(self._active_connection)
+
+    @property
+    def grouping_decisions(self) -> DispenseGroupingDecisionRepository:
+        return DispenseGroupingDecisionRepository(self._active_connection)
+
+    @property
+    def pre_gate_confirmations(self) -> PreGateConfirmationRepository:
+        return PreGateConfirmationRepository(self._active_connection)
 
     @property
     def scheduled_doses(self) -> ScheduledDoseRepository:
@@ -81,12 +96,21 @@ class SqliteUnitOfWork:
         return DoseAssignmentRepository(self._active_connection)
 
     @property
-    def compartments(self) -> CompartmentRepository:
-        return CompartmentRepository(self._active_connection)
+    def containers(self) -> ContainerRepository:
+        return ContainerRepository(self._active_connection)
 
     @property
-    def compartment_medications(self) -> CompartmentMedicationRepository:
-        return CompartmentMedicationRepository(self._active_connection)
+    def container_medications(self) -> ContainerMedicationRepository:
+        return ContainerMedicationRepository(self._active_connection)
+
+    # Historical M0-M6 compatibility properties. New code uses containers/container_medications.
+    @property
+    def compartments(self) -> ContainerRepository:
+        return self.containers
+
+    @property
+    def compartment_medications(self) -> ContainerMedicationRepository:
+        return self.container_medications
 
     @property
     def placements(self) -> PlacementRepository:

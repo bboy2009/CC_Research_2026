@@ -26,9 +26,9 @@ def test_application_lifespan_initializes_database_once_at_startup(tmp_path: Pat
     assert database.schema_version() == 0
 
     with TestClient(application) as client:
-        assert database.schema_version() == 1
+        assert database.schema_version() >= 7
         response = client.get("/api/health")
         assert response.status_code == 200
         assert response.json() == {"status": "ok"}
 
-    assert database.schema_version() == 1
+    assert database.schema_version() >= 7

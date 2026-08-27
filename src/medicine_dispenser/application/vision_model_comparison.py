@@ -54,7 +54,7 @@ def build_model_comparison_row(
     return ModelComparisonRow(
         model=model,
         total_cases=report.total_cases,
-        exact_match_rate=report.whole_compartment_exact_match_rate,
+        exact_match_rate=report.whole_container_exact_match_rate,
         macro_precision=_mean(precision),
         macro_recall=_mean(recall),
         macro_count_exact_rate=_mean(count_exact),

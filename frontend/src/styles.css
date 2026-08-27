@@ -313,13 +313,13 @@ h3 {
   line-height: 1;
 }
 
-.carousel__compartment {
+.carousel__container {
   font-size: 0.82rem;
   color: #f3f8ff;
   line-height: 1.15;
 }
 
-.carousel__compartment--empty {
+.carousel__container--empty {
   color: #7189a3;
   font-size: 0.68rem;
   font-weight: 750;
@@ -657,11 +657,11 @@ input {
     font-size: 0.86rem;
   }
 
-  .carousel__compartment {
+  .carousel__container {
     font-size: 0.68rem;
   }
 
-  .carousel__compartment--empty {
+  .carousel__container--empty {
     font-size: 0.58rem;
   }
 
@@ -1158,9 +1158,13 @@ body {
   stroke: #ffffff;
 }
 
-.landing-segment__wedge.is-active {
+.landing-segment__wedge.is-evaluating {
   fill: #f5b400;
   stroke: #ffffff;
+}
+
+.landing-segment.is-selected .landing-segment__wedge {
+  stroke-width: 6;
 }
 
 .landing-segment__wedge.is-faulted {
@@ -1172,13 +1176,13 @@ body {
   fill: #d6d9dd;
 }
 
-.landing-segment__compartment-badge {
+.landing-segment__container-badge {
   fill: rgba(0, 0, 0, 0.08);
   stroke: rgba(255, 255, 255, 0.92);
   stroke-width: 1.5;
 }
 
-.landing-segment__compartment {
+.landing-segment__container {
   fill: #ffffff;
   font-size: 16px;
   font-weight: 800;
@@ -1186,44 +1190,101 @@ body {
 }
 
 /*
- * V4b visual-state contract:
- * - Compartment/wedge: normal=green, active=yellow, faulted=red, empty=grey.
- * - Position P1-P12: occupied=green, empty=grey only.
- * - Slot A-L: occupied=green, empty=grey only.
+ * Carousel visual-state contract:
+ * - GREY: empty Carrier Slot / empty Base Position.
+ * - GREEN: occupied Carrier Slot / occupied Base Position and an installed Container in normal state.
+ * - YELLOW: Container actively undergoing visual evaluation at Base Position A or L.
+ * - RED: installed Container needing attention (mismatch, accepted-unassigned, recovery/error).
+ * - Carrier Slot and Base Position indicators use GREEN for occupied and GREY for empty.
  */
-.landing-segment__slot-indicator,
-.landing-segment__position-indicator {
+.landing-segment__base-position-indicator,
+.landing-segment__carrier-slot-indicator {
   fill: #8a9299;
   stroke: #ffffff;
   stroke-width: 1.5;
 }
 
-.landing-segment__slot-indicator.is-occupied,
-.landing-segment__position-indicator.is-occupied {
-  fill: #08b65b;
+.landing-segment__base-position-indicator.is-occupied,
+.landing-segment__carrier-slot-indicator.is-occupied {
+  fill: #07b65b;
+  stroke-width: 2.5;
 }
 
-.landing-segment__slot-indicator.is-empty,
-.landing-segment__position-indicator.is-empty {
-  fill: #8a9299;
+.landing-segment__base-position-indicator.is-empty,
+.landing-segment__carrier-slot-indicator.is-empty {
+  fill: #9ba2a8;
 }
 
-.landing-segment__slot-label,
-.landing-segment__position-label {
+.landing-position-l-marker {
+  pointer-events: none;
+}
+
+.landing-position-l-marker__bar {
+  fill: #c4c6c8;
+  stroke: #c4c6c8;
+  stroke-width: 2.5;
+}
+
+.landing-segment__base-position-label,
+.landing-segment__carrier-slot-label {
   fill: #ffffff;
   font-size: 12px;
   font-weight: 800;
   pointer-events: none;
 }
 
-.landing-segment__slot-indicator.is-empty + .landing-segment__slot-label,
-.landing-segment__position-indicator.is-empty + .landing-segment__position-label {
+.landing-segment__base-position-label {
+  font-size: 13.5px;
+}
+
+.landing-segment__base-position-indicator.is-empty + .landing-segment__base-position-label,
+.landing-segment__carrier-slot-indicator.is-empty + .landing-segment__carrier-slot-label {
   fill: #ffffff;
 }
 
 .mechanical-controls-card {
-  padding: 12px 14px 10px;
   min-height: 230px;
+  background: #edf1f4;
+  border-left: 8px solid #d7dde2;
+  padding: 4px 8px 10px 0;
+}
+
+.device-controls {
+  width: 100%;
+}
+
+.device-controls__summary {
+  list-style: none;
+  cursor: pointer;
+  color: #1d2a33;
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 0 0 4px 6px;
+}
+
+.device-controls__summary::-webkit-details-marker {
+  display: none;
+}
+
+.device-controls__summary::before {
+  content: "▶";
+  display: inline-block;
+  margin-right: 5px;
+  font-size: 0.78rem;
+  transform-origin: 50% 50%;
+  transition: transform 120ms ease;
+}
+
+.device-controls[open] > .device-controls__summary::before {
+  transform: rotate(90deg);
+}
+
+.device-controls__panel {
+  background: #ffffff;
+  border: 1px solid #d1d6da;
+  border-radius: 16px;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.13);
+  padding: 7px 14px 10px;
 }
 
 .mechanical-pad {
@@ -1245,9 +1306,10 @@ body {
   min-height: auto;
   padding: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 5px;
   font-weight: 500;
   white-space: nowrap;
 }
@@ -1259,7 +1321,7 @@ body {
 .mechanical-action--eject { grid-area: eject; }
 .mechanical-action--load { grid-area: load; }
 .mechanical-action--cw { grid-area: cw; }
-.mechanical-action--home { grid-area: home; flex-direction: column; gap: 3px; }
+.mechanical-action--home { grid-area: home; gap: 5px; }
 .mechanical-action--ccw { grid-area: ccw; }
 
 .mechanical-action__icon {
@@ -1293,7 +1355,7 @@ body {
   justify-content: space-between;
   gap: 12px;
   border-top: 1px solid #e0e3e6;
-  padding-top: 8px;
+  padding-top: 6px;
   color: #69717a;
   font-size: 0.72rem;
 }
@@ -1310,6 +1372,7 @@ body {
 
 .simulation-tools summary {
   cursor: pointer;
+  font-size: 1rem;
   font-weight: 700;
 }
 
@@ -1733,7 +1796,7 @@ body {
   --theme-alert-problem: #4a2a20;
   --theme-alert-problem-border: #8d5643;
   --theme-carousel-ring: #697888;
-  --theme-carousel-empty-compartment: #3d4650;
+  --theme-carousel-empty-container: #3d4650;
   --theme-carousel-empty-slot: #737d86;
   --theme-carousel-empty-position: #737d86;
   --theme-mechanical-bg: #101923;
@@ -1766,7 +1829,7 @@ body {
   --theme-alert-problem: #f7c9a9;
   --theme-alert-problem-border: #e0a982;
   --theme-carousel-ring: #c4c6c8;
-  --theme-carousel-empty-compartment: #d6d9dd;
+  --theme-carousel-empty-container: #d6d9dd;
   --theme-carousel-empty-slot: #8a9299;
   --theme-carousel-empty-position: #8a9299;
   --theme-mechanical-bg: #ffffff;
@@ -1881,21 +1944,21 @@ html[data-theme] .landing-segment__wedge {
 }
 
 html[data-theme] .landing-segment__wedge.is-empty {
-  fill: var(--theme-carousel-empty-compartment);
+  fill: var(--theme-carousel-empty-container);
 }
 
-html[data-theme] .landing-segment__slot-indicator.is-empty {
+html[data-theme] .landing-segment__base-position-indicator.is-empty {
   fill: var(--theme-carousel-empty-slot);
 }
 
-html[data-theme] .landing-segment__position-indicator.is-empty {
+html[data-theme] .landing-segment__carrier-slot-indicator.is-empty {
   fill: var(--theme-carousel-empty-position);
 }
 
-html[data-theme] .landing-segment__slot-indicator.is-empty + .landing-segment__slot-label,
+html[data-theme] .landing-segment__base-position-indicator.is-empty + .landing-segment__base-position-label,
 html[data-theme]
-  .landing-segment__position-indicator.is-empty
-  + .landing-segment__position-label {
+  .landing-segment__carrier-slot-indicator.is-empty
+  + .landing-segment__carrier-slot-label {
   fill: #ffffff;
 }
 
@@ -2373,4 +2436,1046 @@ html[data-theme] .dose-summary-row strong {
   .v4-qa-runner__controls button {
     width: 100%;
   }
+}
+
+.compact-nav{display:flex;gap:.35rem;flex-wrap:wrap}.compact-nav button,.secondary-button,.primary-button{min-height:40px;border-radius:10px;border:1px solid var(--line, #d7dde3);padding:.55rem .85rem;background:var(--surface,#fff);color:inherit;cursor:pointer}.primary-button{background:#315d75;color:#fff;border-color:#315d75}.flow-page{max-width:820px;margin:0 auto}.flow-page__header{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem}.step-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;margin:1.25rem 0}.step-pill{display:flex;align-items:center;gap:.5rem;padding:.7rem;border:1px solid var(--line,#d7dde3);border-radius:12px;font-size:.9rem}.step-pill span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#e7ecef}.step-pill.is-current{border-color:#315d75}.step-pill.is-current span,.step-pill.is-done span{background:#315d75;color:white}.flow-card{background:var(--surface,#fff);border:1px solid var(--line,#d7dde3);border-radius:18px;padding:1.25rem;display:grid;gap:1rem}.flow-card label{display:grid;gap:.4rem;font-weight:600}.flow-card input{min-height:44px;border:1px solid var(--line,#d7dde3);border-radius:10px;padding:.65rem;font:inherit;background:transparent;color:inherit}.form-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.grouping-choice{border:1px solid var(--line,#d7dde3);border-radius:12px;padding:1rem}.grouping-choice label{display:flex;grid-template-columns:none;align-items:center;gap:.5rem;font-weight:500;margin-top:.5rem}.grouping-choice input{min-height:auto}.review-list{display:grid;gap:.75rem}.review-list div{display:flex;justify-content:space-between;gap:1rem;border-bottom:1px solid var(--line,#d7dde3);padding-bottom:.65rem}.flow-actions{display:flex;justify-content:space-between;gap:.75rem;margin-top:.5rem}.muted-copy{opacity:.7}.preparation-list{display:grid;gap:1rem;margin-top:1.25rem}.developer-disclosure{margin-top:.75rem}.device-detail-page{display:grid;gap:1rem}@media(max-width:640px){.form-row,.step-strip{grid-template-columns:1fr}.compact-nav{width:100%}.landing-header-actions{flex-wrap:wrap}.review-list div{flex-direction:column}}
+
+/* --------------------------------------------------------------------------
+   M6.5 theme consistency pass
+   Keeps all landing, workflow, navigation, QA, and device-control surfaces
+   synchronized with the Light / Dark appearance toggle.
+   -------------------------------------------------------------------------- */
+
+:root,
+:root[data-theme="dark"] {
+  --surface: var(--theme-card-bg);
+  --line: var(--theme-card-border);
+  --step-marker-bg: #273442;
+}
+
+:root[data-theme="light"] {
+  --surface: var(--theme-card-bg);
+  --line: var(--theme-card-border);
+  --step-marker-bg: #e7ecef;
+}
+
+/* Device controls introduced after the original appearance-theme block. */
+html[data-theme] .mechanical-controls-card {
+  background: var(--theme-card-bg-soft);
+  border-left-color: var(--theme-card-border);
+  color: var(--theme-text);
+}
+
+html[data-theme] .device-controls__summary {
+  color: var(--theme-text-strong);
+}
+
+html[data-theme] .device-controls__panel {
+  background: var(--theme-card-bg);
+  border-color: var(--theme-card-border);
+  box-shadow: 0 1px 5px var(--theme-card-shadow);
+}
+
+html[data-theme] .mechanical-action {
+  color: var(--theme-control-label);
+}
+
+html[data-theme] .mechanical-status {
+  color: var(--theme-text-muted);
+  border-top-color: var(--theme-divider);
+}
+
+html[data-theme] .simulation-tools,
+html[data-theme] .simulation-tools summary {
+  color: var(--theme-text-muted);
+}
+
+/* Position-L guide bars follow the same ring colour in both appearances. */
+html[data-theme] .landing-position-l-marker__bar {
+  fill: var(--theme-carousel-ring);
+  stroke: var(--theme-carousel-ring);
+}
+
+/* Compact navigation and secondary buttons must not fall back to white. */
+html[data-theme] .compact-nav button,
+html[data-theme] .secondary-button {
+  background: var(--theme-card-bg);
+  color: var(--theme-text);
+  border-color: var(--theme-card-border);
+}
+
+html[data-theme] .compact-nav button:hover,
+html[data-theme] .secondary-button:hover {
+  background: var(--theme-card-bg-soft);
+}
+
+html[data-theme] .primary-button {
+  color: #ffffff;
+}
+
+/* Medication setup / workflow pages. */
+html[data-theme] .flow-page {
+  color: var(--theme-text);
+}
+
+html[data-theme] .flow-card {
+  background: var(--theme-card-bg);
+  color: var(--theme-text);
+  border-color: var(--theme-card-border);
+  box-shadow: 0 5px 16px var(--theme-card-shadow);
+}
+
+html[data-theme] .step-pill {
+  color: var(--theme-text);
+  border-color: var(--theme-card-border);
+  background: var(--theme-card-bg-soft);
+}
+
+html[data-theme] .step-pill span {
+  background: var(--step-marker-bg);
+  color: var(--theme-text-strong);
+}
+
+html[data-theme] .step-pill.is-current {
+  border-color: var(--theme-link);
+}
+
+html[data-theme] .step-pill.is-current span,
+html[data-theme] .step-pill.is-done span {
+  background: #315d75;
+  color: #ffffff;
+}
+
+html[data-theme] .grouping-choice {
+  border-color: var(--theme-card-border);
+  background: var(--theme-card-bg-soft);
+}
+
+html[data-theme] .review-list div {
+  border-color: var(--theme-divider);
+}
+
+html[data-theme] .flow-card input,
+html[data-theme] .flow-card select,
+html[data-theme] .grouping-choice input,
+html[data-theme] .grouping-choice select {
+  background: var(--theme-input-bg);
+  color: var(--theme-text);
+  border-color: var(--theme-input-border);
+}
+
+html[data-theme] .muted-copy {
+  color: var(--theme-text-muted);
+}
+
+/* QA and developer disclosures use themed surfaces as well. */
+html[data-theme] .developer-disclosure,
+html[data-theme] .v4-qa-runner {
+  color: var(--theme-text);
+  border-color: var(--theme-divider);
+}
+
+html[data-theme] .v4-qa-result {
+  background: var(--theme-card-bg-soft);
+  color: var(--theme-text);
+  border-color: var(--theme-card-border);
+}
+
+html[data-theme] .v4-qa-runner__delay select {
+  background: var(--theme-input-bg);
+  color: var(--theme-text);
+  border-color: var(--theme-input-border);
+}
+
+/* M6.5 medication information architecture and wireframe alignment. */
+.medications-page,
+.medication-wizard {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.medications-page__header,
+.medication-wizard__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.medications-page__header {
+  margin-bottom: 18px;
+}
+
+.medications-page__header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.medication-empty-state {
+  min-height: 330px;
+  padding: 48px 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.medication-empty-state__icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #eef2f3;
+  color: #35525f;
+  font-size: 32px;
+  line-height: 1;
+}
+
+.medication-empty-state h2,
+.medication-empty-state p {
+  margin: 0;
+}
+
+.medication-empty-state p {
+  max-width: 430px;
+  color: #6d747b;
+}
+
+.medication-list-card {
+  overflow: hidden;
+}
+
+.medication-list-card__heading,
+.medication-list-card__footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 18px;
+}
+
+.medication-list-card__heading {
+  border-bottom: 1px solid #d7dde3;
+}
+
+.medication-list-card__heading span {
+  color: #6d747b;
+  font-size: 0.82rem;
+}
+
+.medication-page-list {
+  display: grid;
+}
+
+.medication-page-row {
+  min-height: 72px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  border-bottom: 1px solid #eceff1;
+}
+
+.medication-page-row > div {
+  display: grid;
+  gap: 4px;
+}
+
+.medication-page-row span {
+  color: #6d747b;
+  font-size: 0.84rem;
+}
+
+.medication-page-row__chevron {
+  font-size: 1.35rem !important;
+  color: #35525f !important;
+}
+
+.medication-list-card__footer {
+  justify-content: flex-end;
+}
+
+.medication-wizard__screen {
+  overflow: hidden;
+  border: 1px solid #d4d0ca;
+  border-radius: 18px;
+  background: #ffffff;
+  color: #22211f;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+}
+
+.medication-wizard__top {
+  min-height: 78px;
+  padding: 16px 20px;
+  border-bottom: 1px solid #d4d0ca;
+}
+
+.medication-wizard__top h1 {
+  margin: 2px 0 0;
+  font-size: 1.28rem;
+}
+
+.medication-wizard__step-label {
+  display: block;
+  color: #6d6a65;
+  font-size: 0.78rem;
+}
+
+.medication-wizard__pill {
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: #eef2f3;
+  color: #35525f;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.medication-wizard__content {
+  padding: 18px 20px 20px;
+}
+
+.medication-wizard__progress {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.medication-wizard__progress span {
+  height: 5px;
+  flex: 1;
+  border-radius: 5px;
+  background: #dddddd;
+}
+
+.medication-wizard__progress span.is-on {
+  background: #35525f;
+}
+
+.medication-wizard__fields {
+  display: grid;
+  gap: 12px;
+}
+
+.medication-wizard__fields label {
+  display: grid;
+  gap: 5px;
+  color: #6d6a65;
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.medication-wizard__fields input {
+  min-height: 46px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d4d0ca;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #22211f;
+  font: inherit;
+}
+
+.medication-wizard__course {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.medication-wizard__hint {
+  margin: -2px 0 0;
+  color: #6d6a65;
+  font-size: 0.78rem;
+}
+
+.medication-wizard__section-label {
+  color: #6d6a65;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.medication-time-card {
+  padding: 12px;
+  border: 1px solid #d4d0ca;
+  border-radius: 10px;
+  background: #faf9f7;
+}
+
+.medication-time-card__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.medication-time-card__row input {
+  flex: 1;
+}
+
+.medication-time-card__grouping {
+  margin-top: 12px;
+}
+
+.medication-add-time {
+  justify-self: start;
+}
+
+.medication-wizard__callout {
+  display: grid;
+  gap: 3px;
+  padding: 12px;
+  border-left: 4px solid #a16c00;
+  border-radius: 8px;
+  background: #fff8e8;
+  color: #22211f;
+}
+
+.medication-wizard__callout span {
+  color: #6d6a65;
+  font-size: 0.84rem;
+}
+
+.medication-review {
+  display: grid;
+  gap: 12px;
+}
+
+.medication-review__summary {
+  padding: 14px;
+  border: 1px solid #d4d0ca;
+  border-radius: 10px;
+  background: #faf9f7;
+}
+
+.medication-review__summary p {
+  margin: 6px 0;
+}
+
+.medication-review__summary span {
+  color: #6d6a65;
+  font-size: 0.82rem;
+}
+
+.medication-wizard__actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.medication-wizard__actions > button {
+  flex: 1;
+  min-height: 46px;
+}
+
+html[data-theme="dark"] .medication-empty-state__icon,
+html[data-theme="dark"] .medication-wizard__pill {
+  background: #182636;
+  color: #b9d8ea;
+}
+
+html[data-theme="dark"] .medication-empty-state p,
+html[data-theme="dark"] .medication-list-card__heading span,
+html[data-theme="dark"] .medication-page-row span,
+html[data-theme="dark"] .medication-wizard__step-label,
+html[data-theme="dark"] .medication-wizard__fields label,
+html[data-theme="dark"] .medication-wizard__hint,
+html[data-theme="dark"] .medication-wizard__section-label,
+html[data-theme="dark"] .medication-review__summary span {
+  color: #a9bbcf;
+}
+
+html[data-theme="dark"] .medication-list-card__heading,
+html[data-theme="dark"] .medication-page-row {
+  border-color: #2c3d50;
+}
+
+html[data-theme="dark"] .medication-wizard__screen {
+  border-color: #2c3d50;
+  background: #0f1b29;
+  color: #e5eefb;
+}
+
+html[data-theme="dark"] .medication-wizard__top {
+  border-color: #2c3d50;
+}
+
+html[data-theme="dark"] .medication-wizard__progress span {
+  background: #334356;
+}
+
+html[data-theme="dark"] .medication-wizard__progress span.is-on {
+  background: #6fa8c7;
+}
+
+html[data-theme="dark"] .medication-wizard__fields input,
+html[data-theme="dark"] .medication-time-card,
+html[data-theme="dark"] .medication-review__summary {
+  border-color: #33485e;
+  background: #122131;
+  color: #e5eefb;
+}
+
+html[data-theme="dark"] .medication-wizard__callout {
+  border-left-color: #d09a30;
+  background: #332711;
+  color: #f5e3b8;
+}
+
+html[data-theme="dark"] .medication-wizard__callout span {
+  color: #dfc98f;
+}
+
+@media (max-width: 640px) {
+  .medications-page__header,
+  .medication-wizard__top {
+    align-items: stretch;
+  }
+
+  .medications-page__header {
+    flex-direction: column;
+  }
+
+  .medications-page__header-actions {
+    justify-content: space-between;
+  }
+
+  .medication-wizard__course {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* M6.5 information architecture: persistent desktop navigation + linked detail flows. */
+.app-frame {
+  display: grid;
+  grid-template-columns: 206px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.app-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  padding: 24px 16px;
+  border-right: 1px solid var(--border, #d7dde3);
+  background: var(--surface, #ffffff);
+  color: inherit;
+  z-index: 20;
+}
+
+.app-sidebar__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px 22px;
+  border-bottom: 1px solid var(--border, #d7dde3);
+}
+
+.app-sidebar__brand-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #315d75;
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.app-sidebar__brand strong,
+.app-sidebar__brand span {
+  display: block;
+}
+
+.app-sidebar__brand strong {
+  font-size: 0.86rem;
+}
+
+.app-sidebar__brand div > span {
+  margin-top: 2px;
+  color: var(--text-muted, #6f7984);
+  font-size: 0.68rem;
+}
+
+.app-sidebar__nav {
+  display: grid;
+  gap: 5px;
+  margin-top: 18px;
+}
+
+.app-sidebar__nav button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font-weight: 650;
+}
+
+.app-sidebar__nav button:hover {
+  background: color-mix(in srgb, #315d75 8%, transparent);
+}
+
+.app-sidebar__nav button.is-current {
+  background: color-mix(in srgb, #315d75 14%, transparent);
+  color: #315d75;
+}
+
+.app-sidebar__nav-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.55;
+}
+
+.app-sidebar__nav button.is-current .app-sidebar__nav-dot {
+  opacity: 1;
+}
+
+.app-frame__main {
+  min-width: 0;
+}
+
+.app-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  min-height: 84px;
+  padding: 18px clamp(20px, 3vw, 42px);
+  border-bottom: 1px solid var(--border, #d7dde3);
+  background: var(--surface, #ffffff);
+}
+
+.app-page-header h1 {
+  margin: 2px 0 0;
+}
+
+.app-frame__workspace {
+  max-width: 1540px;
+  margin: 0 auto;
+}
+
+.detail-page,
+.medications-page,
+.medication-wizard,
+.device-detail-page {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.detail-page__heading,
+.medications-page__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.medications-page__header h1 {
+  margin: 2px 0 6px;
+}
+
+.medications-page__header p {
+  margin: 0;
+  color: var(--text-muted, #6f7984);
+}
+
+.medication-empty-state {
+  display: grid;
+  justify-items: center;
+  max-width: 680px;
+  margin: 42px auto 0;
+  padding: 54px 28px;
+  text-align: center;
+}
+
+.medication-empty-state__icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  background: color-mix(in srgb, #315d75 12%, transparent);
+  color: #315d75;
+  font-size: 1.7rem;
+  font-weight: 500;
+}
+
+.medication-empty-state p {
+  max-width: 500px;
+  color: var(--text-muted, #6f7984);
+}
+
+.medication-list-card {
+  overflow: hidden;
+}
+
+.medication-list-card__heading,
+.medication-list-card__footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 18px;
+}
+
+.medication-list-card__heading {
+  border-bottom: 1px solid var(--border, #d7dde3);
+}
+
+.medication-list-card__heading span {
+  color: var(--text-muted, #6f7984);
+}
+
+.medication-list-card__footer {
+  justify-content: flex-end;
+  border-top: 1px solid var(--border, #d7dde3);
+}
+
+
+.medication-wizard__screen {
+  max-width: 680px;
+  margin: 0;
+}
+
+.medication-wizard__top {
+  padding: 18px 20px;
+}
+
+.medication-wizard__content {
+  padding: 18px 20px 20px;
+}
+
+.medication-wizard__fields {
+  gap: 14px;
+}
+
+.medication-wizard__fields label {
+  font-size: 0.78rem;
+}
+
+.medication-wizard__fields input {
+  min-height: 46px;
+}
+
+.medication-wizard__actions {
+  margin-top: 22px;
+}
+
+.settings-card,
+.detail-card {
+  padding: 20px;
+}
+
+html[data-theme="dark"] .app-sidebar,
+html[data-theme="dark"] .app-page-header {
+  background: #0f1b29;
+  border-color: #314356;
+}
+
+html[data-theme="dark"] .app-sidebar__nav button.is-current {
+  background: rgba(91, 169, 218, 0.15);
+  color: #7bc7f7;
+}
+
+html[data-theme="dark"] .app-sidebar__nav button:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+html[data-theme="dark"] .app-sidebar__brand div > span,
+html[data-theme="dark"] .medications-page__header p,
+html[data-theme="dark"] .medication-empty-state p {
+  color: #9fb0c3;
+}
+
+@media (max-width: 900px) {
+  .app-frame {
+    grid-template-columns: 1fr;
+  }
+
+  .app-sidebar {
+    position: sticky;
+    height: auto;
+    padding: 8px 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border, #d7dde3);
+  }
+
+  .app-sidebar__brand {
+    display: none;
+  }
+
+  .app-sidebar__nav {
+    display: flex;
+    gap: 4px;
+    margin: 0;
+    overflow-x: auto;
+  }
+
+  .app-sidebar__nav button {
+    width: auto;
+    flex: 0 0 auto;
+    min-height: 42px;
+  }
+
+  .app-page-header {
+    min-height: 72px;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-page-header,
+  .detail-page__heading,
+  .medications-page__header {
+    align-items: stretch;
+  }
+
+  .app-page-header,
+  .medications-page__header {
+    flex-direction: column;
+  }
+
+  .landing-header-actions {
+    justify-content: space-between;
+  }
+}
+
+/* Medication/prescription workflow revision — 2026-08-27. */
+.medication-wizard__fields select,
+.medication-wizard__fields input {
+  min-height: 46px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--theme-input-border, #d4d0ca);
+  border-radius: 10px;
+  background: var(--theme-input-bg, #ffffff);
+  color: inherit;
+  font: inherit;
+}
+
+.medication-wizard__split {
+  display: grid;
+  gap: 12px;
+  align-items: end;
+}
+
+.medication-wizard__split--strength {
+  grid-template-columns: minmax(0, 1fr) minmax(180px, .8fr);
+}
+
+.medication-wizard__split--dose {
+  grid-template-columns: minmax(0, 180px) 1fr;
+}
+
+.medication-wizard__derived-unit {
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--theme-input-border, #d4d0ca);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface, #fff) 94%, #315d75 6%);
+  font-weight: 650;
+}
+
+.field-optional {
+  font-weight: 400;
+  opacity: .68;
+}
+
+.medication-time-card__row {
+  flex-wrap: wrap;
+}
+
+.medication-time-card__context {
+  min-width: 120px;
+  color: var(--text-muted, #6f7984);
+  font-size: .82rem;
+  font-weight: 650;
+}
+
+.medication-wizard__callout--neutral {
+  border-left-color: #315d75;
+  background: color-mix(in srgb, #315d75 8%, var(--surface, #fff));
+}
+
+.medication-review__times {
+  display: grid;
+  gap: 5px;
+  margin: 8px 0 10px;
+}
+
+.medication-review__times span {
+  display: block;
+}
+
+.medication-page-row {
+  width: 100%;
+  border-top: 0;
+  border-right: 0;
+  border-left: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.medication-page-row:hover,
+.medication-page-row:focus-visible {
+  background: color-mix(in srgb, #315d75 7%, transparent);
+  outline: none;
+}
+
+.medication-page-row > div {
+  flex: 1;
+}
+
+.medication-page-row__chevron {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border-radius: 50%;
+  font-size: 2rem !important;
+  font-weight: 700;
+  line-height: 1;
+  background: color-mix(in srgb, #315d75 12%, transparent);
+}
+
+.medication-detail-page {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.medication-detail__actions {
+  display: flex;
+  gap: 10px;
+}
+
+.medication-detail__grid,
+.device-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.medication-detail__card h2 {
+  margin-top: 0;
+}
+
+.medication-detail__card--wide {
+  grid-column: 1 / -1;
+}
+
+.medication-detail__list {
+  margin: 0;
+}
+
+.medication-detail__list > div {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border, #d7dde3);
+}
+
+.medication-detail__list > div:last-child {
+  border-bottom: 0;
+}
+
+.medication-detail__list dt {
+  color: var(--text-muted, #6f7984);
+}
+
+.medication-detail__list dd {
+  margin: 0;
+  font-weight: 650;
+}
+
+.medication-detail__times {
+  display: grid;
+  gap: 8px;
+}
+
+.medication-detail__times > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 10px 12px;
+  border: 1px solid var(--border, #d7dde3);
+  border-radius: 10px;
+}
+
+.medication-detail__times span {
+  color: var(--text-muted, #6f7984);
+}
+
+html[data-theme="dark"] .medication-wizard__fields select,
+html[data-theme="dark"] .medication-wizard__derived-unit {
+  border-color: #33485e;
+  background: #122131;
+  color: #e5eefb;
+}
+
+html[data-theme="dark"] .medication-page-row:hover,
+html[data-theme="dark"] .medication-page-row:focus-visible {
+  background: rgba(91, 169, 218, .08);
+}
+
+@media (max-width: 640px) {
+  .medication-wizard__split--strength,
+  .medication-wizard__split--dose,
+  .medication-detail__grid,
+  .device-settings-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .medication-detail__card--wide {
+    grid-column: auto;
+  }
+
+  .medication-detail__actions {
+    width: 100%;
+  }
+
+  .medication-detail__actions > button {
+    flex: 1;
+  }
+}
+
+
+/* MediCare-taker brand assets */
+.app-sidebar__brand {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+}
+.app-sidebar__brand-logo {
+  display: block;
+  width: 100%;
+  max-width: 164px;
+  height: auto;
+  object-fit: contain;
+}
+.app-sidebar__brand-logo--light { display: none; }
+:root[data-theme="light"] .app-sidebar__brand-logo--dark { display: none; }
+:root[data-theme="light"] .app-sidebar__brand-logo--light { display: block; }
+:root[data-theme="dark"] .app-sidebar__brand-logo--dark { display: block; }
+:root[data-theme="dark"] .app-sidebar__brand-logo--light { display: none; }
+.app-sidebar__brand-subtitle {
+  font-size: 0.72rem;
+  color: var(--theme-text-muted, #9fb0c2);
+  padding-inline: 0.2rem;
 }

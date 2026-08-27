@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from medicine_dispenser.adapters.vision.models import CalibrationReference
-from medicine_dispenser.domain.enums import Station
+from medicine_dispenser.domain.enums import BasePosition
 from medicine_dispenser.ports.camera_port import CapturedImage
 
 _MIME_BY_EXTENSION = {
@@ -103,7 +103,7 @@ class CalibrationCatalog:
                             extension=extension,
                             mime_type=mime_type,
                             image_bytes=image_bytes,
-                            station=Station.A,
+                            base_position=BasePosition.A,
                         ),
                     )
                 )

@@ -9,8 +9,13 @@ from medicine_dispenser.application import (
     ApplicationConflictError,
     ApplicationNotFoundError,
     ApplicationValidationError,
+    ContainerRecoveryWorkflow,
+    ContainerStorageAcceptanceWorkflow,
     DoseOrchestrator,
+    MedicationPlanWorkflow,
     MedicineDispenserService,
+    PreGateConfirmationService,
+    PreparationProjectionService,
     RefillWorkflow,
     SimulatedDoseClockService,
     SimulatorDevelopmentService,
@@ -28,6 +33,11 @@ def create_app(
     dose_orchestrator: DoseOrchestrator | None = None,
     simulated_clock_service: SimulatedDoseClockService | None = None,
     vision_status_service: VisionStatusService | None = None,
+    medication_plan_workflow: MedicationPlanWorkflow | None = None,
+    preparation_projection: PreparationProjectionService | None = None,
+    storage_acceptance: ContainerStorageAcceptanceWorkflow | None = None,
+    pre_gate_confirmation: PreGateConfirmationService | None = None,
+    container_recovery: ContainerRecoveryWorkflow | None = None,
     lifespan: Lifespan[FastAPI] | None = None,
 ) -> FastAPI:
     """Create a FastAPI instance around composed application services."""
@@ -81,6 +91,11 @@ def create_app(
             dose_orchestrator,
             simulated_clock_service,
             vision_status_service,
+            medication_plan_workflow,
+            preparation_projection,
+            storage_acceptance,
+            pre_gate_confirmation,
+            container_recovery,
         )
     )
     return app

@@ -5,11 +5,11 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Protocol
 
-from medicine_dispenser.domain.enums import Station, StationLHandoffState
+from medicine_dispenser.domain.enums import BasePosition, PositionLHandoffState
 from medicine_dispenser.domain.models import (
     CarouselPose,
-    CarrierPosition,
-    CompartmentPlacement,
+    CarrierSlot,
+    ContainerPlacement,
 )
 
 
@@ -23,6 +23,11 @@ class DeviceState(StrEnum):
     ACCESS_WAIT = "ACCESS_WAIT"
     EJECTING = "EJECTING"
     FAULT = "FAULT"
+
+
+class PhysicalTrustState(StrEnum):
+    TRUSTED = "TRUSTED"
+    UNTRUSTED = "UNTRUSTED"
 
 
 class DeviceFault(StrEnum):
@@ -47,11 +52,12 @@ class DeviceStatus:
 
     state: DeviceState
     pose: CarouselPose
-    handoff_state: StationLHandoffState
+    handoff_state: PositionLHandoffState
     lights_on: bool
     active_fault: DeviceFault | None
     homed: bool
     last_action: str
+    physical_trust: PhysicalTrustState = PhysicalTrustState.TRUSTED
 
 
 class DevicePort(Protocol):
@@ -61,23 +67,23 @@ class DevicePort(Protocol):
 
     def get_status(self) -> DeviceStatus: ...
 
-    def move_position_to_station(
+    def move_carrier_slot_to_base_position(
         self,
-        position: CarrierPosition,
-        station: Station,
+        carrier_slot: CarrierSlot,
+        base_position: BasePosition,
     ) -> DeviceStatus: ...
 
     def rotate_clockwise(self) -> DeviceStatus: ...
 
     def rotate_counter_clockwise(self) -> DeviceStatus: ...
 
-    def eject_position_at_l(self, position: CarrierPosition) -> DeviceStatus: ...
+    def eject_carrier_slot_at_position_l(self, carrier_slot: CarrierSlot) -> DeviceStatus: ...
 
     def light_on(self) -> DeviceStatus: ...
 
     def light_off(self) -> DeviceStatus: ...
 
-    def get_handoff_state(self) -> StationLHandoffState: ...
+    def get_position_l_handoff_state(self) -> PositionLHandoffState: ...
 
     def recover(self) -> DeviceStatus: ...
 
@@ -88,12 +94,12 @@ class SimulationControlPort(Protocol):
     def synchronize(
         self,
         pose: CarouselPose,
-        placements: Sequence[CompartmentPlacement],
+        placements: Sequence[ContainerPlacement],
     ) -> DeviceStatus: ...
 
     def inject_fault(self, fault: DeviceFault) -> DeviceStatus: ...
 
     def force_handoff_state(
         self,
-        state: StationLHandoffState | None,
+        state: PositionLHandoffState | None,
     ) -> DeviceStatus: ...

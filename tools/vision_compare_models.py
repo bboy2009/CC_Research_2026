@@ -11,10 +11,10 @@ from pathlib import Path
 from medicine_dispenser.adapters.camera import FileCameraAdapter
 from medicine_dispenser.adapters.vision import (
     CalibrationCatalog,
-    OpenAIResponsesVisionProvider,
     ProductionVisionAdapter,
     VisionEvidenceStore,
 )
+from medicine_dispenser.adapters.vision.openai_provider import OpenAIResponsesVisionProvider
 from medicine_dispenser.application.vision_model_comparison import (
     ModelComparisonReport,
     ModelComparisonRow,
@@ -99,7 +99,7 @@ def _thresholds(args: argparse.Namespace) -> VisionValidationThresholds | None:
             "Either omit all acceptance thresholds or provide all four threshold arguments."
         )
     return VisionValidationThresholds(
-        minimum_whole_compartment_exact_match=float(args.min_exact_match),
+        minimum_whole_container_exact_match=float(args.min_exact_match),
         minimum_per_medication_precision=float(args.min_precision),
         minimum_per_medication_recall=float(args.min_recall),
         minimum_per_medication_count_exact_rate=float(args.min_count_exact),

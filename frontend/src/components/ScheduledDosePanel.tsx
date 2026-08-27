@@ -112,7 +112,7 @@ export function ScheduledDosePanel({ onChanged }: ScheduledDosePanelProps) {
           <div>
             <span className="eyebrow">State</span>
             <strong>{currentDose.state.replaceAll("_", " ")}</strong>
-            <span>{currentDose.compartment_id ?? "Compartment not yet assigned"}</span>
+            <span>{currentDose.container_id ?? "Container not yet assigned"}</span>
           </div>
         </div>
       ) : (
@@ -140,7 +140,7 @@ export function ScheduledDosePanel({ onChanged }: ScheduledDosePanelProps) {
             <span>#{dose.scheduled_dose_id}</span>
             <span>{new Date(dose.due_at).toLocaleString()}</span>
             <strong>{dose.state.replaceAll("_", " ")}</strong>
-            <span>{dose.compartment_id ?? "—"}</span>
+            <span>{dose.container_id ?? "—"}</span>
           </div>
         ))}
       </div>

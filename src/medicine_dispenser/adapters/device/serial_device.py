@@ -18,13 +18,14 @@ from medicine_dispenser.adapters.device.serial_transport import (
     SerialLineTransport,
     SerialTransportError,
 )
-from medicine_dispenser.domain.enums import Station, StationLHandoffState
-from medicine_dispenser.domain.models import CarouselPose, CarrierPosition
+from medicine_dispenser.domain.enums import BasePosition, PositionLHandoffState
+from medicine_dispenser.domain.models import CarouselPose, CarrierSlot
 from medicine_dispenser.ports.device_port import (
     DeviceFault,
     DeviceOperationError,
     DeviceState,
     DeviceStatus,
+    PhysicalTrustState,
 )
 
 
@@ -71,18 +72,26 @@ class SerialDeviceAdapter:
         self._status_established = True
         return status
 
-    def move_position_to_station(
+    def move_carrier_slot_to_base_position(
         self,
-        position: CarrierPosition,
-        station: Station,
+        carrier_slot: CarrierSlot,
+        base_position: BasePosition,
     ) -> DeviceStatus:
         return self._execute(
-            ProtocolCommand.MOVE_POSITION_TO_SLOT,
+            ProtocolCommand.MOVE_CARRIER_SLOT_TO_BASE_POSITION,
             {
-                "position": position.index,
-                "slot": station.value,
+                "carrier_slot": carrier_slot.index,
+                "base_position": base_position.value,
             },
         )
+
+    # Historical M0-M6 method aliases.
+    def move_position_to_station(
+        self,
+        position: CarrierSlot,
+        station: BasePosition,
+    ) -> DeviceStatus:
+        return self.move_carrier_slot_to_base_position(position, station)
 
     def rotate_clockwise(self) -> DeviceStatus:
         return self._execute(ProtocolCommand.ROTATE_CW_ONE_INDEX)
@@ -90,11 +99,14 @@ class SerialDeviceAdapter:
     def rotate_counter_clockwise(self) -> DeviceStatus:
         return self._execute(ProtocolCommand.ROTATE_CCW_ONE_INDEX)
 
-    def eject_position_at_l(self, position: CarrierPosition) -> DeviceStatus:
+    def eject_carrier_slot_at_position_l(self, carrier_slot: CarrierSlot) -> DeviceStatus:
         return self._execute(
-            ProtocolCommand.EJECT_AT_L,
-            {"position": position.index},
+            ProtocolCommand.EJECT_AT_POSITION_L,
+            {"carrier_slot": carrier_slot.index},
         )
+
+    def eject_position_at_l(self, position: CarrierSlot) -> DeviceStatus:
+        return self.eject_carrier_slot_at_position_l(position)
 
     def light_on(self) -> DeviceStatus:
         return self._execute(ProtocolCommand.LIGHT, {"on": True})
@@ -102,7 +114,7 @@ class SerialDeviceAdapter:
     def light_off(self) -> DeviceStatus:
         return self._execute(ProtocolCommand.LIGHT, {"on": False})
 
-    def get_handoff_state(self) -> StationLHandoffState:
+    def get_position_l_handoff_state(self) -> PositionLHandoffState:
         return self.get_status().handoff_state
 
     def recover(self) -> DeviceStatus:
@@ -186,8 +198,12 @@ class SerialDeviceAdapter:
 def _decode_status(payload: dict[str, object]) -> DeviceStatus:
     try:
         state = DeviceState(_string(payload, "state"))
-        position_at_slot_l = CarrierPosition(_integer(payload, "position_at_slot_l"))
-        handoff_state = StationLHandoffState(_string(payload, "handoff_state"))
+        slot_at_position_l = CarrierSlot(
+            _integer(payload, "carrier_slot_at_position_l")
+            if "carrier_slot_at_position_l" in payload
+            else _integer(payload, "position_at_slot_l")
+        )
+        handoff_state = PositionLHandoffState(_string(payload, "handoff_state"))
         lights_on = _boolean(payload, "lights_on")
         homed = _boolean(payload, "homed")
         last_action = _string(payload, "last_action")
@@ -198,12 +214,13 @@ def _decode_status(payload: dict[str, object]) -> DeviceStatus:
 
     return DeviceStatus(
         state=state,
-        pose=CarouselPose(position_at_slot_l),
+        pose=CarouselPose(slot_at_position_l),
         handoff_state=handoff_state,
         lights_on=lights_on,
         active_fault=active_fault,
         homed=homed,
         last_action=last_action,
+        physical_trust=PhysicalTrustState.TRUSTED,
     )
 
 

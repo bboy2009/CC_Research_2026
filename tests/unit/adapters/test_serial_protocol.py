@@ -18,8 +18,8 @@ from medicine_dispenser.adapters.device.serial_protocol import (
 def test_protocol_request_round_trip() -> None:
     request = ProtocolRequest(
         request_id="host-000001",
-        command=ProtocolCommand.MOVE_POSITION_TO_SLOT,
-        arguments={"position": 4, "slot": "A"},
+        command=ProtocolCommand.MOVE_CARRIER_SLOT_TO_BASE_POSITION,
+        arguments={"carrier_slot": 4, "base_position": "A"},
     )
 
     decoded = decode_request(encode_request(request))
@@ -44,7 +44,7 @@ def test_firmware_returns_ack_then_done_with_status() -> None:
         ProtocolResponseType.DONE,
     ]
     assert responses[1].status is not None
-    assert responses[1].status["position_at_slot_l"] == 1
+    assert responses[1].status["carrier_slot_at_position_l"] == 1
     assert responses[1].status["homed"] is True
 
 

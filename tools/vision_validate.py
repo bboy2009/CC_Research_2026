@@ -11,10 +11,10 @@ from medicine_dispenser.adapters.camera import FileCameraAdapter
 from medicine_dispenser.adapters.vision import (
     CalibrationCatalog,
     CascadingVisionProvider,
-    OpenAIResponsesVisionProvider,
     ProductionVisionAdapter,
     VisionEvidenceStore,
 )
+from medicine_dispenser.adapters.vision.openai_provider import OpenAIResponsesVisionProvider
 from medicine_dispenser.application.vision_validation import (
     VisionValidationRunner,
     VisionValidationThresholds,
@@ -69,7 +69,7 @@ def _thresholds(args: argparse.Namespace) -> VisionValidationThresholds | None:
             "Either omit all acceptance thresholds or provide all four threshold arguments."
         )
     return VisionValidationThresholds(
-        minimum_whole_compartment_exact_match=float(args.min_exact_match),
+        minimum_whole_container_exact_match=float(args.min_exact_match),
         minimum_per_medication_precision=float(args.min_precision),
         minimum_per_medication_recall=float(args.min_recall),
         minimum_per_medication_count_exact_rate=float(args.min_count_exact),
@@ -117,7 +117,7 @@ def main() -> int:
         f"on mismatch or below confidence {args.fallback_confidence_threshold:.2f}"
     )
     print(f"Cases: {report.total_cases}")
-    print(f"Whole-compartment exact match: {report.whole_compartment_exact_match_rate:.3f}")
+    print(f"Whole-container exact match: {report.whole_container_exact_match_rate:.3f}")
     for metric in report.medication_metrics:
         print(
             f"Medication {metric.medication_id}: precision={metric.precision:.3f} "

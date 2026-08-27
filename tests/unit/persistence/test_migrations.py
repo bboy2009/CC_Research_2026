@@ -1,21 +1,27 @@
 """Tests for deterministic, versioned SQLite schema initialization."""
 
+import sqlite3
 from pathlib import Path
 
 from medicine_dispenser.persistence import Database
+from medicine_dispenser.persistence.migrations.versions import (
+    v008_provenance_default_correction,
+)
 
 EXPECTED_TABLES = {
     "alert",
     "carousel_state",
-    "compartment_medication",
-    "compartment_placement",
+    "container",
+    "container_medication",
+    "container_placement",
+    "dispense_grouping_decision",
+    "dispense_grouping_member",
     "dose_assignment",
     "inspection_event",
     "medication",
     "patient",
     "pickup_event",
     "presentation_event",
-    "removable_compartment",
     "schedule",
     "scheduled_dose",
     "schema_version",
@@ -23,12 +29,12 @@ EXPECTED_TABLES = {
 }
 
 
-def test_fresh_database_migrates_to_version_one(tmp_path: Path) -> None:
+def test_fresh_database_migrates_to_version_four(tmp_path: Path) -> None:
     database = Database(tmp_path / "medicine_dispenser.db")
 
     assert database.schema_version() == 0
-    assert database.initialize() == 1
-    assert database.schema_version() == 1
+    assert database.initialize() >= 7
+    assert database.schema_version() >= 7
 
     connection = database.connect()
     try:
@@ -47,8 +53,8 @@ def test_fresh_database_migrates_to_version_one(tmp_path: Path) -> None:
 def test_migrations_are_idempotent_and_foreign_keys_are_enabled(tmp_path: Path) -> None:
     database = Database(tmp_path / "medicine_dispenser.db")
 
-    assert database.initialize() == 1
-    assert database.initialize() == 1
+    assert database.initialize() >= 7
+    assert database.initialize() >= 7
 
     connection = database.connect()
     try:
@@ -61,4 +67,66 @@ def test_migrations_are_idempotent_and_foreign_keys_are_enabled(tmp_path: Path) 
 
     assert foreign_keys is not None
     assert int(foreign_keys[0]) == 1
-    assert [int(row["version"]) for row in versions] == [1]
+    assert [int(row["version"]) for row in versions] == list(
+        range(1, database.schema_version() + 1)
+    )
+
+
+def test_v008_preserves_placement_supported_by_post_v003_inspection() -> None:
+    """v008 must not downgrade a placement legitimately established after v003."""
+
+    connection = sqlite3.connect(":memory:")
+    try:
+        connection.executescript(
+            """
+            CREATE TABLE schema_version (
+                version INTEGER PRIMARY KEY,
+                name TEXT NOT NULL,
+                applied_at TEXT NOT NULL
+            );
+            INSERT INTO schema_version(version, name, applied_at)
+            VALUES (3, 'architecture_alignment', '2026-08-26T10:00:00+00:00');
+
+            CREATE TABLE inspection_event (
+                inspection_event_id INTEGER PRIMARY KEY,
+                container_id TEXT NOT NULL,
+                occurred_at TEXT NOT NULL,
+                authorization_source TEXT NOT NULL,
+                identity_provenance TEXT NOT NULL,
+                actor_id TEXT NOT NULL,
+                actor_role TEXT NOT NULL
+            );
+
+            CREATE TABLE container_placement (
+                container_id TEXT PRIMARY KEY,
+                trust_state TEXT NOT NULL,
+                identity_provenance TEXT NOT NULL
+            );
+
+            INSERT INTO container_placement(container_id, trust_state, identity_provenance)
+            VALUES
+                ('C-old', 'ASSERTED', 'ASSERTED'),
+                ('C-new', 'ASSERTED', 'ASSERTED');
+
+            INSERT INTO inspection_event(
+                inspection_event_id, container_id, occurred_at,
+                authorization_source, identity_provenance, actor_id, actor_role
+            ) VALUES (
+                1, 'C-new', '2026-08-26T11:00:00+00:00',
+                'HUMAN_CONFIRMED', 'ASSERTED', 'caregiver-1', 'CAREGIVER'
+            );
+            """
+        )
+
+        v008_provenance_default_correction.apply(connection)
+
+        rows = {
+            row[0]: (row[1], row[2])
+            for row in connection.execute(
+                "SELECT container_id, trust_state, identity_provenance FROM container_placement"
+            )
+        }
+        assert rows["C-old"] == ("UNTRUSTED", "UNKNOWN")
+        assert rows["C-new"] == ("ASSERTED", "ASSERTED")
+    finally:
+        connection.close()

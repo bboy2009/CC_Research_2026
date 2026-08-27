@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from medicine_dispenser.domain.enums import Station
+from medicine_dispenser.domain.enums import BasePosition
 from medicine_dispenser.ports.camera_port import CameraCaptureError, CapturedImage
 
 _MIME_BY_EXTENSION = {
@@ -14,16 +14,16 @@ _MIME_BY_EXTENSION = {
 
 
 class FileCameraAdapter:
-    """Read configured still images as if they were station cameras."""
+    """Read configured still images as if they were Base Position cameras."""
 
-    def __init__(self, station_images: dict[Station, Path]) -> None:
-        self._station_images = dict(station_images)
+    def __init__(self, base_position_images: dict[BasePosition, Path]) -> None:
+        self._base_position_images = dict(base_position_images)
 
-    def capture(self, station: Station) -> CapturedImage:
-        path = self._station_images.get(station)
+    def capture(self, base_position: BasePosition) -> CapturedImage:
+        path = self._base_position_images.get(base_position)
         if path is None:
             raise CameraCaptureError(
-                f"No file-camera image is configured for Slot {station.value}."
+                f"No file-camera image is configured for Base Position {base_position.value}."
             )
         if not path.is_file():
             raise CameraCaptureError(f"Configured camera image does not exist: {path}")
@@ -41,5 +41,5 @@ class FileCameraAdapter:
             extension=extension,
             mime_type=mime_type,
             image_bytes=image_bytes,
-            station=station,
+            base_position=base_position,
         )

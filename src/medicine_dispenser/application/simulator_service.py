@@ -14,18 +14,18 @@ from medicine_dispenser.application.storage_planner import (
     require_secure_storage_plan,
 )
 from medicine_dispenser.domain.enums import (
-    CompartmentLifecycle,
+    BasePosition,
+    ContainerLifecycle,
+    PositionLHandoffState,
     ScheduledDoseState,
-    Station,
-    StationLHandoffState,
 )
 from medicine_dispenser.domain.errors import DomainValidationError
 from medicine_dispenser.domain.models import (
-    MAX_OPERATIONAL_COMPARTMENTS,
+    MAX_OPERATIONAL_CONTAINERS,
     CarouselPose,
-    CarrierPosition,
-    CompartmentPlacement,
-    RemovableCompartment,
+    CarrierSlot,
+    Container,
+    ContainerPlacement,
 )
 from medicine_dispenser.ports.device_port import (
     DeviceFault,
@@ -42,11 +42,11 @@ class SimulatorStatusView:
     """Read model for V4b development controls."""
 
     state: str
-    position_at_slot_l: int
-    position_at_station_a: int
-    station_l_position: int
-    station_l_state: str
-    station_l_compartment_id: str | None
+    slot_at_position_l: int
+    slot_at_position_a: int
+    position_l_slot: int
+    position_l_state: str
+    position_l_container_id: str | None
     lights_on: bool
     active_fault: str | None
     homed: bool
@@ -68,7 +68,7 @@ class SimulatorDevelopmentService:
         self._device = device
         self._controls = controls
         self._reset_persistent_state = reset_persistent_state
-        self._qa_active_compartment_id: str | None = None
+        self._qa_active_container_id: str | None = None
 
     def initialize_from_persistence(self) -> SimulatorStatusView:
         with self._unit_of_work_factory() as uow:
@@ -77,28 +77,28 @@ class SimulatorDevelopmentService:
         self._controls.synchronize(pose, placements)
         return self.status()
 
-    def _placements(self) -> tuple[CompartmentPlacement, ...]:
+    def _placements(self) -> tuple[ContainerPlacement, ...]:
         with self._unit_of_work_factory() as uow:
             return tuple(uow.placements.list_all())
 
     def _status_view(self, status: DeviceStatus) -> SimulatorStatusView:
         placements = self._placements()
-        position_at_l = status.pose.position_at_station(Station.L)
-        compartment_id = next(
+        position_at_l = status.pose.slot_at_base_position(BasePosition.L)
+        container_id = next(
             (
-                placement.compartment_id
+                placement.container_id
                 for placement in placements
-                if placement.carrier_position == position_at_l
+                if placement.carrier_slot == position_at_l
             ),
             None,
         )
         return SimulatorStatusView(
             state=status.state.value,
-            position_at_slot_l=status.pose.position_at_slot_l.index,
-            position_at_station_a=status.pose.position_at_station_a.index,
-            station_l_position=position_at_l.index,
-            station_l_state=status.handoff_state.value,
-            station_l_compartment_id=compartment_id,
+            slot_at_position_l=status.pose.slot_at_position_l.index,
+            slot_at_position_a=status.pose.slot_at_position_a.index,
+            position_l_slot=position_at_l.index,
+            position_l_state=status.handoff_state.value,
+            position_l_container_id=container_id,
             lights_on=status.lights_on,
             active_fault=(None if status.active_fault is None else status.active_fault.value),
             homed=status.homed,
@@ -137,13 +137,13 @@ class SimulatorDevelopmentService:
         self._persist_pose(status.pose)
         return self._status_view(status)
 
-    def move(self, *, position: int, station: str) -> SimulatorStatusView:
+    def move(self, *, slot: int, base_position: str) -> SimulatorStatusView:
         try:
-            target_position = CarrierPosition(position)
-            target_station = Station(station.upper())
-            status = self._device.move_position_to_station(
-                target_position,
-                target_station,
+            target_slot = CarrierSlot(slot)
+            target_base_position = BasePosition(base_position.upper())
+            status = self._device.move_carrier_slot_to_base_position(
+                target_slot,
+                target_base_position,
             )
         except (DomainValidationError, ValueError) as error:
             raise ApplicationValidationError(str(error)) from error
@@ -156,26 +156,26 @@ class SimulatorDevelopmentService:
         status = self._device.light_on() if on else self._device.light_off()
         return self._status_view(status)
 
-    def insert_compartment(self, compartment_id: str) -> SimulatorStatusView:
-        """Insert at Slot L, then park using the longest-empty-range Store rule."""
+    def insert_container(self, container_id: str) -> SimulatorStatusView:
+        """Insert at Base Position L, then park using the longest-empty-range Store rule."""
 
         status = self._device.get_status()
         if status.state is not DeviceState.READY:
             raise ApplicationConflictError("Device must be homed and READY before insertion.")
         if status.handoff_state in {
-            StationLHandoffState.UNSAFE_PARTIAL,
-            StationLHandoffState.UNKNOWN,
+            PositionLHandoffState.UNSAFE_PARTIAL,
+            PositionLHandoffState.UNKNOWN,
         }:
             raise ApplicationConflictError(
-                f"Slot L is not safe for insertion: {status.handoff_state.value}."
+                f"Base Position L is not safe for insertion: {status.handoff_state.value}."
             )
 
         try:
-            normalized_id = RemovableCompartment(compartment_id).c_id
+            normalized_id = Container(container_id).c_id
         except DomainValidationError as error:
             raise ApplicationValidationError(str(error)) from error
 
-        target_position = status.pose.position_at_station(Station.L)
+        target_slot = status.pose.slot_at_base_position(BasePosition.L)
         with self._unit_of_work_factory() as uow:
             placements = tuple(uow.placements.list_all())
             unresolved_access = any(
@@ -189,51 +189,53 @@ class SimulatorDevelopmentService:
                 for dose in uow.scheduled_doses.list_all()
             )
 
-            if len(placements) >= MAX_OPERATIONAL_COMPARTMENTS:
+            if len(placements) >= MAX_OPERATIONAL_CONTAINERS:
                 raise ApplicationConflictError(
                     "Carousel is operationally full for secure storage. "
-                    "Loading another compartment would consume the empty "
+                    "Loading another Container would consume the empty "
                     "Slot-L storage reserve."
                 )
-            if any(item.carrier_position == target_position for item in placements):
-                raise ApplicationConflictError(f"{target_position.code} at Slot L is occupied.")
-            if status.handoff_state is StationLHandoffState.FULLY_PRESENT:
+            if any(item.carrier_slot == target_slot for item in placements):
+                raise ApplicationConflictError(
+                    f"{target_slot.code} at Base Position L is occupied."
+                )
+            if status.handoff_state is PositionLHandoffState.FULLY_PRESENT:
                 if unresolved_access:
                     raise ApplicationConflictError(
-                        "Slot L/access state is occupied by an unresolved dispensed dose."
+                        "Base Position L/access state is occupied by an unresolved dispensed dose."
                     )
                 # A FULLY_PRESENT state without carrier occupancy or an unresolved
                 # dispense is stale simulator evidence. Reconcile it to automatic
                 # occupancy before committing the new load.
                 self._controls.force_handoff_state(None)
-            if uow.placements.get_for_compartment(normalized_id) is not None:
-                raise ApplicationConflictError(f"Compartment {normalized_id} is already installed.")
+            if uow.placements.get_for_container(normalized_id) is not None:
+                raise ApplicationConflictError(f"Container {normalized_id} is already installed.")
 
             proposed_placements = placements + (
-                CompartmentPlacement(
-                    compartment_id=normalized_id,
-                    carrier_position=target_position,
+                ContainerPlacement(
+                    container_id=normalized_id,
+                    carrier_slot=target_slot,
                 ),
             )
             # Security invariant: accept the physical insertion only when a valid
-            # stable Store pose remains possible with an empty P-position at Slot L.
+            # stable Store pose remains possible with an empty Carrier Slot at Base Position L.
             require_secure_storage_plan(status.pose, proposed_placements)
 
-            compartment = uow.compartments.get(normalized_id)
-            if compartment is None:
-                compartment = RemovableCompartment(normalized_id)
-            elif compartment.lifecycle is CompartmentLifecycle.REMOVED:
-                compartment = RemovableCompartment(
+            container = uow.containers.get(normalized_id)
+            if container is None:
+                container = Container(normalized_id)
+            elif container.lifecycle is ContainerLifecycle.REMOVED:
+                container = Container(
                     normalized_id,
-                    lifecycle=CompartmentLifecycle.RETURNED,
-                    active=compartment.active,
+                    lifecycle=ContainerLifecycle.RETURNED,
+                    active=container.active,
                 )
 
-            uow.compartments.save(compartment)
+            uow.containers.save(container)
             uow.placements.save(
-                CompartmentPlacement(
-                    compartment_id=normalized_id,
-                    carrier_position=target_position,
+                ContainerPlacement(
+                    container_id=normalized_id,
+                    carrier_slot=target_slot,
                 )
             )
             uow.carousel.save(status.pose)
@@ -246,116 +248,124 @@ class SimulatorDevelopmentService:
         )
         return self._status_view(stored.status)
 
-    def eject_compartment(self) -> SimulatorStatusView:
-        """Eject/remove the compartment at Slot L and leave the carrier access empty."""
+    def eject_container(self) -> SimulatorStatusView:
+        """Eject/remove the Container at Base Position L and leave the carrier access empty."""
 
         status = self._device.get_status()
         if status.state is not DeviceState.READY:
             raise ApplicationConflictError("Device must be homed and READY before ejection.")
-        target_position = status.pose.position_at_station(Station.L)
+        target_slot = status.pose.slot_at_base_position(BasePosition.L)
 
         try:
-            ejected = self._device.eject_position_at_l(target_position)
+            ejected = self._device.eject_carrier_slot_at_position_l(target_slot)
         except DeviceOperationError as error:
             raise ApplicationConflictError(str(error)) from error
 
         with self._unit_of_work_factory() as uow:
             placement = next(
-                (
-                    item
-                    for item in uow.placements.list_all()
-                    if item.carrier_position == target_position
-                ),
+                (item for item in uow.placements.list_all() if item.carrier_slot == target_slot),
                 None,
             )
             if placement is None:
-                raise ApplicationNotFoundError("No persisted compartment is aligned with Slot L.")
-            compartment = uow.compartments.get(placement.compartment_id)
-            if compartment is None:
                 raise ApplicationNotFoundError(
-                    f"Compartment {placement.compartment_id} was not found."
+                    "No persisted Container is aligned with Base Position L."
                 )
-            uow.placements.delete_for_compartment(placement.compartment_id)
-            uow.compartments.save(
-                RemovableCompartment(
-                    compartment.c_id,
-                    lifecycle=CompartmentLifecycle.REMOVED,
-                    active=compartment.active,
+            container = uow.containers.get(placement.container_id)
+            if container is None:
+                raise ApplicationNotFoundError(f"Container {placement.container_id} was not found.")
+            uow.placements.delete_for_container(placement.container_id)
+            uow.containers.save(
+                Container(
+                    container.container_id,
+                    lifecycle=ContainerLifecycle.REMOVED,
+                    active=container.active,
                 )
             )
             uow.commit()
 
-        # Manual V4b EJECT means the compartment has been removed from the rotating
+        # Manual V4b EJECT means the Container has been removed from the rotating
         # carrier/user-access slot. Reconcile to persisted occupancy and explicitly
         # return the simulated Slot-L access state to EMPTY instead of leaving a stale
         # FULLY_PRESENT override behind.
         self._controls.synchronize(ejected.pose, self._placements())
-        self._controls.force_handoff_state(StationLHandoffState.EMPTY)
+        self._controls.force_handoff_state(PositionLHandoffState.EMPTY)
         stored = execute_secure_storage(
             unit_of_work_factory=self._unit_of_work_factory,
             device=self._device,
         )
         return self._status_view(stored.status)
 
-    def remove_compartment(self) -> SimulatorStatusView:
+    def remove_container(self) -> SimulatorStatusView:
         """Legacy maintenance removal used by M2/M3 tests and refill scenarios."""
 
-        return self.eject_compartment()
+        return self.eject_container()
 
-    def qa_insert_only(self, compartment_id: str) -> SimulatorStatusView:
+    # Historical M0-M6 method aliases. New code uses Container terminology.
+    def eject_compartment(self) -> SimulatorStatusView:
+        return self.eject_container()
+
+    def remove_compartment(self) -> SimulatorStatusView:
+        return self.remove_container()
+
+    def insert_compartment(self, container_id: str) -> SimulatorStatusView:
+        return self.insert_container(container_id)
+
+    def qa_insert_only(self, container_id: str) -> SimulatorStatusView:
         """QA-only transient Insert step without the automatic Store movement."""
 
         status = self._device.get_status()
         if not status.homed or status.state is not DeviceState.READY:
             raise ApplicationConflictError("Device must be homed and READY before QA insertion.")
         if status.handoff_state in {
-            StationLHandoffState.UNSAFE_PARTIAL,
-            StationLHandoffState.UNKNOWN,
+            PositionLHandoffState.UNSAFE_PARTIAL,
+            PositionLHandoffState.UNKNOWN,
         }:
             raise ApplicationConflictError(
-                f"Slot L is not safe for QA insertion: {status.handoff_state.value}."
+                f"Base Position L is not safe for QA insertion: {status.handoff_state.value}."
             )
 
         try:
-            normalized_id = RemovableCompartment(compartment_id).c_id
+            normalized_id = Container(container_id).c_id
         except DomainValidationError as error:
             raise ApplicationValidationError(str(error)) from error
 
-        target_position = status.pose.position_at_slot_l
+        target_slot = status.pose.slot_at_position_l
         with self._unit_of_work_factory() as uow:
             placements = tuple(uow.placements.list_all())
-            if any(item.carrier_position == target_position for item in placements):
-                raise ApplicationConflictError(f"{target_position.code} at Slot L is occupied.")
-            if uow.placements.get_for_compartment(normalized_id) is not None:
-                raise ApplicationConflictError(f"Compartment {normalized_id} is already installed.")
+            if any(item.carrier_slot == target_slot for item in placements):
+                raise ApplicationConflictError(
+                    f"{target_slot.code} at Base Position L is occupied."
+                )
+            if uow.placements.get_for_container(normalized_id) is not None:
+                raise ApplicationConflictError(f"Container {normalized_id} is already installed.")
 
             proposed = placements + (
-                CompartmentPlacement(
-                    compartment_id=normalized_id,
-                    carrier_position=target_position,
+                ContainerPlacement(
+                    container_id=normalized_id,
+                    carrier_slot=target_slot,
                 ),
             )
             require_secure_storage_plan(status.pose, proposed)
 
-            existing = uow.compartments.get(normalized_id)
+            existing = uow.containers.get(normalized_id)
             active = True if existing is None else existing.active
-            uow.compartments.save(
-                RemovableCompartment(
+            uow.containers.save(
+                Container(
                     normalized_id,
-                    lifecycle=CompartmentLifecycle.DUE,
+                    lifecycle=ContainerLifecycle.DUE,
                     active=active,
                 )
             )
             uow.placements.save(
-                CompartmentPlacement(
-                    compartment_id=normalized_id,
-                    carrier_position=target_position,
+                ContainerPlacement(
+                    container_id=normalized_id,
+                    carrier_slot=target_slot,
                 )
             )
             uow.carousel.save(status.pose)
             uow.commit()
 
-        self._qa_active_compartment_id = normalized_id
+        self._qa_active_container_id = normalized_id
         synchronized = self._controls.synchronize(status.pose, self._placements())
         return self._status_view(synchronized)
 
@@ -366,163 +376,163 @@ class SimulatorDevelopmentService:
             unit_of_work_factory=self._unit_of_work_factory,
             device=self._device,
         )
-        active_id = self._qa_active_compartment_id
+        active_id = self._qa_active_container_id
         if active_id is not None:
             with self._unit_of_work_factory() as uow:
-                compartment = uow.compartments.get(active_id)
-                placement = uow.placements.get_for_compartment(active_id)
+                container = uow.containers.get(active_id)
+                placement = uow.placements.get_for_container(active_id)
                 if (
-                    compartment is not None
+                    container is not None
                     and placement is not None
-                    and compartment.lifecycle is CompartmentLifecycle.DUE
+                    and container.lifecycle is ContainerLifecycle.DUE
                 ):
-                    uow.compartments.save(
-                        RemovableCompartment(
-                            compartment.c_id,
-                            lifecycle=CompartmentLifecycle.VERIFIED,
-                            active=compartment.active,
+                    uow.containers.save(
+                        Container(
+                            container.container_id,
+                            lifecycle=ContainerLifecycle.VERIFIED,
+                            active=container.active,
                         )
                     )
                     uow.commit()
-        self._qa_active_compartment_id = None
+        self._qa_active_container_id = None
         synchronized = self._controls.synchronize(stored.status.pose, self._placements())
         return self._status_view(synchronized)
 
-    def qa_check_at_a(self, compartment_id: str) -> SimulatorStatusView:
-        """QA-only Check step: move one installed C-ID to Slot A and highlight it."""
+    def qa_check_at_a(self, container_id: str) -> SimulatorStatusView:
+        """QA-only Check step: move one installed Container to Base Position A."""
 
-        placement, compartment = self._qa_installed_compartment(compartment_id)
+        placement, container = self._qa_installed_container(container_id)
         try:
-            moved = self._device.move_position_to_station(
-                placement.carrier_position,
-                Station.A,
+            moved = self._device.move_carrier_slot_to_base_position(
+                placement.carrier_slot,
+                BasePosition.A,
             )
         except DeviceOperationError as error:
             raise ApplicationConflictError(str(error)) from error
 
         with self._unit_of_work_factory() as uow:
             uow.carousel.save(moved.pose)
-            uow.compartments.save(
-                RemovableCompartment(
-                    compartment.c_id,
-                    lifecycle=CompartmentLifecycle.DUE,
-                    active=compartment.active,
+            uow.containers.save(
+                Container(
+                    container.container_id,
+                    lifecycle=ContainerLifecycle.DUE,
+                    active=container.active,
                 )
             )
             uow.commit()
-        self._qa_active_compartment_id = compartment.c_id
+        self._qa_active_container_id = container.container_id
         synchronized = self._controls.synchronize(moved.pose, self._placements())
         return self._status_view(synchronized)
 
-    def qa_dispense_at_l(self, compartment_id: str) -> SimulatorStatusView:
-        """QA-only Dispense step: move the checked compartment to Slot L."""
+    def qa_dispense_at_l(self, container_id: str) -> SimulatorStatusView:
+        """QA-only Dispense step: move the checked Container to Base Position L."""
 
-        placement, compartment = self._qa_installed_compartment(compartment_id)
+        placement, container = self._qa_installed_container(container_id)
         try:
-            moved = self._device.move_position_to_station(
-                placement.carrier_position,
-                Station.L,
+            moved = self._device.move_carrier_slot_to_base_position(
+                placement.carrier_slot,
+                BasePosition.L,
             )
         except DeviceOperationError as error:
             raise ApplicationConflictError(str(error)) from error
 
         with self._unit_of_work_factory() as uow:
             uow.carousel.save(moved.pose)
-            uow.compartments.save(
-                RemovableCompartment(
-                    compartment.c_id,
-                    lifecycle=CompartmentLifecycle.DUE,
-                    active=compartment.active,
+            uow.containers.save(
+                Container(
+                    container.container_id,
+                    lifecycle=ContainerLifecycle.DUE,
+                    active=container.active,
                 )
             )
             uow.commit()
-        self._qa_active_compartment_id = compartment.c_id
+        self._qa_active_container_id = container.container_id
         synchronized = self._controls.synchronize(moved.pose, self._placements())
         return self._status_view(synchronized)
 
-    def qa_fail_check(self, compartment_id: str) -> SimulatorStatusView:
-        """QA-only failed-dispense step; compartment remains installed in ERROR."""
+    def qa_fail_check(self, container_id: str) -> SimulatorStatusView:
+        """QA-only failed-dispense step; Container remains installed in ERROR."""
 
-        placement, compartment = self._qa_installed_compartment(compartment_id)
+        placement, container = self._qa_installed_container(container_id)
         del placement
         status = self._device.get_status()
         with self._unit_of_work_factory() as uow:
-            uow.compartments.save(
-                RemovableCompartment(
-                    compartment.c_id,
-                    lifecycle=CompartmentLifecycle.ERROR,
-                    active=compartment.active,
+            uow.containers.save(
+                Container(
+                    container.container_id,
+                    lifecycle=ContainerLifecycle.ERROR,
+                    active=container.active,
                 )
             )
             uow.commit()
-        self._qa_active_compartment_id = None
+        self._qa_active_container_id = None
         synchronized = self._controls.synchronize(status.pose, self._placements())
         return self._status_view(synchronized)
 
-    def qa_consume_or_timeout(self, compartment_id: str) -> SimulatorStatusView:
+    def qa_consume_or_timeout(self, container_id: str) -> SimulatorStatusView:
         """QA-only removal after a Dispense step; Store remains a separate QA step."""
 
-        placement, _ = self._qa_installed_compartment(compartment_id)
+        placement, _ = self._qa_installed_container(container_id)
         status = self._device.get_status()
-        if status.pose.position_at_slot_l != placement.carrier_position:
+        if status.pose.slot_at_position_l != placement.carrier_slot:
             raise ApplicationConflictError(
-                f"Compartment {placement.compartment_id} must be at Slot L before consumption."
+                f"Container {placement.container_id} must be at Base Position L before consumption."
             )
-        return self._qa_remove_current_at_l(placement.compartment_id)
+        return self._qa_remove_current_at_l(placement.container_id)
 
-    def qa_remove(self, compartment_id: str) -> SimulatorStatusView:
+    def qa_remove(self, container_id: str) -> SimulatorStatusView:
         """QA-only manual Remove step: move a selected C-ID to L, then remove it."""
 
-        placement, _ = self._qa_installed_compartment(compartment_id)
+        placement, _ = self._qa_installed_container(container_id)
         try:
-            moved = self._device.move_position_to_station(
-                placement.carrier_position,
-                Station.L,
+            moved = self._device.move_carrier_slot_to_base_position(
+                placement.carrier_slot,
+                BasePosition.L,
             )
         except DeviceOperationError as error:
             raise ApplicationConflictError(str(error)) from error
         self._persist_pose(moved.pose)
         self._controls.synchronize(moved.pose, self._placements())
-        return self._qa_remove_current_at_l(placement.compartment_id)
+        return self._qa_remove_current_at_l(placement.container_id)
 
-    def _qa_installed_compartment(
+    def _qa_installed_container(
         self,
-        compartment_id: str,
-    ) -> tuple[CompartmentPlacement, RemovableCompartment]:
+        container_id: str,
+    ) -> tuple[ContainerPlacement, Container]:
         try:
-            normalized_id = RemovableCompartment(compartment_id).c_id
+            normalized_id = Container(container_id).c_id
         except DomainValidationError as error:
             raise ApplicationValidationError(str(error)) from error
 
         with self._unit_of_work_factory() as uow:
-            placement = uow.placements.get_for_compartment(normalized_id)
-            compartment = uow.compartments.get(normalized_id)
-        if placement is None or compartment is None:
-            raise ApplicationNotFoundError(f"Installed compartment {normalized_id} was not found.")
-        return placement, compartment
+            placement = uow.placements.get_for_container(normalized_id)
+            container = uow.containers.get(normalized_id)
+        if placement is None or container is None:
+            raise ApplicationNotFoundError(f"Installed Container {normalized_id} was not found.")
+        return placement, container
 
-    def _qa_remove_current_at_l(self, compartment_id: str) -> SimulatorStatusView:
-        placement, compartment = self._qa_installed_compartment(compartment_id)
+    def _qa_remove_current_at_l(self, container_id: str) -> SimulatorStatusView:
+        placement, container = self._qa_installed_container(container_id)
         try:
-            ejected = self._device.eject_position_at_l(placement.carrier_position)
+            ejected = self._device.eject_carrier_slot_at_position_l(placement.carrier_slot)
         except DeviceOperationError as error:
             raise ApplicationConflictError(str(error)) from error
 
         with self._unit_of_work_factory() as uow:
-            uow.placements.delete_for_compartment(compartment.c_id)
-            uow.compartments.save(
-                RemovableCompartment(
-                    compartment.c_id,
-                    lifecycle=CompartmentLifecycle.REMOVED,
-                    active=compartment.active,
+            uow.placements.delete_for_container(container.container_id)
+            uow.containers.save(
+                Container(
+                    container.container_id,
+                    lifecycle=ContainerLifecycle.REMOVED,
+                    active=container.active,
                 )
             )
             uow.carousel.save(ejected.pose)
             uow.commit()
 
-        self._qa_active_compartment_id = None
+        self._qa_active_container_id = None
         self._controls.synchronize(ejected.pose, self._placements())
-        cleared = self._controls.force_handoff_state(StationLHandoffState.EMPTY)
+        cleared = self._controls.force_handoff_state(PositionLHandoffState.EMPTY)
         return self._status_view(cleared)
 
     def inject_fault(self, fault: str) -> SimulatorStatusView:
@@ -538,7 +548,7 @@ class SimulatorDevelopmentService:
             forced_state = None
         else:
             try:
-                forced_state = StationLHandoffState(normalized)
+                forced_state = PositionLHandoffState(normalized)
             except ValueError as error:
                 raise ApplicationValidationError(f"Unknown Slot-L state: {state}") from error
         return self._status_view(self._controls.force_handoff_state(forced_state))
@@ -555,7 +565,7 @@ class SimulatorDevelopmentService:
             )
 
         self._reset_persistent_state()
-        self._qa_active_compartment_id = None
+        self._qa_active_container_id = None
         self._controls.force_handoff_state(None)
         self._device.recover()
         homed = self._device.home()

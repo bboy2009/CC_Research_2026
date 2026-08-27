@@ -42,7 +42,7 @@ class VisionEvidenceStore:
 
         metadata = {
             "created_at": now.isoformat(),
-            "station": image.station.value,
+            "base_position": image.base_position.value,
             "decision": decision.value,
             "message": message,
             "expected_counts": {str(key): value for key, value in sorted(expected_counts.items())},

@@ -60,6 +60,11 @@ addopts = [
 line-length = 100
 target-version = "py312"
 src = ["src", "tests"]
+exclude = [
+    "src/system_proto_1",
+    "src/system_proto_2",
+    "src/system_proto_3",
+]
 
 
 [tool.ruff.lint]
@@ -80,5 +85,6 @@ known-first-party = ["medicine_dispenser"]
 python_version = "3.12"
 strict = true
 files = ["src/medicine_dispenser", "tests"]
+exclude = "^src/system_proto_[123]/"
 warn_unused_configs = true
 pretty = true

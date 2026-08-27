@@ -34,10 +34,10 @@ def test_serial_adapter_exercises_home_index_move_light_and_status() -> None:
 
     home = device.home()
     assert home.homed is True
-    assert home.pose.position_at_slot_l == CarrierPosition(1)
+    assert home.pose.slot_at_position_l == CarrierPosition(1)
 
     clockwise = device.rotate_clockwise()
-    assert clockwise.pose.position_at_slot_l == CarrierPosition(2)
+    assert clockwise.pose.slot_at_position_l == CarrierPosition(2)
 
     moved = device.move_position_to_station(CarrierPosition(5), Station.A)
     assert moved.pose.position_at_station(Station.A) == CarrierPosition(5)

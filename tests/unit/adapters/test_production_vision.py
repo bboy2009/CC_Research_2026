@@ -13,20 +13,20 @@ from medicine_dispenser.adapters.vision.models import (
 )
 from medicine_dispenser.adapters.vision.production_vision import ProductionVisionAdapter
 from medicine_dispenser.adapters.vision.provider import VisionProviderUnavailable
-from medicine_dispenser.domain.enums import Station
+from medicine_dispenser.domain.enums import BasePosition
 from medicine_dispenser.domain.models import CompartmentMedication
 from medicine_dispenser.ports.camera_port import CapturedImage
 from medicine_dispenser.ports.vision_port import VerificationDecision
 
 
 class _Camera:
-    def capture(self, station: Station) -> CapturedImage:
+    def capture(self, base_position: BasePosition) -> CapturedImage:
         return CapturedImage(
             filename="target.jpg",
             extension=".jpg",
             mime_type="image/jpeg",
             image_bytes=b"target-image",
-            station=station,
+            base_position=base_position,
         )
 
 
@@ -105,7 +105,7 @@ def test_exact_combined_multiset_is_match_and_evidence_is_persisted(tmp_path: Pa
         minimum_confidence=0.80,
     )
 
-    result = adapter.verify_medication(expected_contents=_expected(), station=Station.A)
+    result = adapter.verify_medication(expected_contents=_expected(), base_position=BasePosition.A)
 
     assert result.decision is VerificationDecision.MATCH
     assert len(result.detected_medications) == 3
@@ -130,7 +130,7 @@ def test_low_confidence_becomes_ambiguous_even_when_counts_match(tmp_path: Path)
         minimum_confidence=0.80,
     )
 
-    result = adapter.verify_medication(expected_contents=_expected(), station=Station.A)
+    result = adapter.verify_medication(expected_contents=_expected(), base_position=BasePosition.A)
 
     assert result.decision is VerificationDecision.AMBIGUOUS
 
@@ -150,7 +150,7 @@ def test_extra_known_medication_is_detected_as_mismatch(tmp_path: Path) -> None:
         evidence_store=VisionEvidenceStore(tmp_path / "evidence", generate_annotation=False),
     )
 
-    result = adapter.verify_medication(expected_contents=_expected(), station=Station.A)
+    result = adapter.verify_medication(expected_contents=_expected(), base_position=BasePosition.A)
 
     assert result.decision is VerificationDecision.MISMATCH
 
@@ -171,9 +171,15 @@ def test_unknown_pill_type_and_provider_outage_are_fail_closed(tmp_path: Path) -
     )
 
     assert (
-        unknown.verify_medication(expected_contents=_expected(), station=Station.A).decision
+        unknown.verify_medication(
+            expected_contents=_expected(),
+            base_position=BasePosition.A,
+        ).decision
         is VerificationDecision.UNKNOWN
     )
-    result = unavailable.verify_medication(expected_contents=_expected(), station=Station.A)
+    result = unavailable.verify_medication(
+        expected_contents=_expected(),
+        base_position=BasePosition.A,
+    )
     assert result.decision is VerificationDecision.UNAVAILABLE
     assert result.evidence_reference is not None

@@ -2,21 +2,23 @@
 
 from datetime import UTC, datetime
 
-from medicine_dispenser.domain.enums import Station
+from medicine_dispenser.domain.enums import BasePosition
 from medicine_dispenser.ports.camera_port import CameraCaptureError, CapturedImage
 
 
 class OpenCVCameraAdapter:
-    """Capture a JPEG frame from a configured camera index per station."""
+    """Capture a JPEG frame from a configured camera index per Base Position."""
 
-    def __init__(self, camera_indexes: dict[Station, int], *, jpeg_quality: int = 95) -> None:
+    def __init__(self, camera_indexes: dict[BasePosition, int], *, jpeg_quality: int = 95) -> None:
         self._camera_indexes = dict(camera_indexes)
         self._jpeg_quality = jpeg_quality
 
-    def capture(self, station: Station) -> CapturedImage:
-        camera_index = self._camera_indexes.get(station)
+    def capture(self, base_position: BasePosition) -> CapturedImage:
+        camera_index = self._camera_indexes.get(base_position)
         if camera_index is None:
-            raise CameraCaptureError(f"No USB camera index is configured for Slot {station.value}.")
+            raise CameraCaptureError(
+                f"No USB camera index is configured for Base Position {base_position.value}."
+            )
 
         try:
             import cv2
@@ -41,11 +43,11 @@ class OpenCVCameraAdapter:
                 raise CameraCaptureError("OpenCV failed to encode the captured frame as JPEG.")
             timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
             return CapturedImage(
-                filename=f"slot_{station.value}_{timestamp}.jpg",
+                filename=f"position_{base_position.value}_{timestamp}.jpg",
                 extension=".jpg",
                 mime_type="image/jpeg",
                 image_bytes=encoded.tobytes(),
-                station=station,
+                base_position=base_position,
             )
         finally:
             camera.release()

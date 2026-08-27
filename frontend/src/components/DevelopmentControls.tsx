@@ -20,7 +20,7 @@ const faults = [
 ];
 
 export function DevelopmentControls({ device, onChanged }: Props) {
-  const [compartmentId, setCompartmentId] = useState("C-1");
+  const [containerId, setContainerId] = useState("C-1");
   const [showLoadDialog, setShowLoadDialog] = useState(false);
   const [showResetDialog, setShowResetDialog] = useState(false);
   const [fault, setFault] = useState("MOTOR_FAILURE");
@@ -42,8 +42,8 @@ export function DevelopmentControls({ device, onChanged }: Props) {
     }
   }
 
-  async function loadCompartment() {
-    const succeeded = await run(() => api.insert(compartmentId.trim()));
+  async function loadContainer() {
+    const succeeded = await run(() => api.insert(containerId.trim()));
     if (succeeded) {
       setShowLoadDialog(false);
     }
@@ -57,17 +57,20 @@ export function DevelopmentControls({ device, onChanged }: Props) {
     }
   }
 
-  const atHome = device?.position_at_slot_l === 1 && device?.homed;
+  const atHome = device?.slot_at_position_l === 1 && device?.homed;
 
   return (
-    <section className="landing-card mechanical-controls-card">
-      <div className="mechanical-pad" aria-label="Carousel controls">
+    <section className="mechanical-controls-card">
+      <details className="device-controls" open>
+        <summary className="device-controls__summary">Device controls</summary>
+        <div className="device-controls__panel">
+          <div className="mechanical-pad" aria-label="Carousel controls">
         <button
           data-testid="control-eject"
           className="mechanical-action mechanical-action--eject"
           disabled={busy}
           onClick={() => void run(api.eject)}
-          title="Eject the compartment currently aligned with Slot L"
+          title="Eject the container currently aligned with Position L"
         >
           <span className="mechanical-action__icon">▼</span>
           <span>EJECT</span>
@@ -78,7 +81,7 @@ export function DevelopmentControls({ device, onChanged }: Props) {
           className="mechanical-action mechanical-action--load"
           disabled={busy}
           onClick={() => setShowLoadDialog(true)}
-          title="Load a labeled compartment at Slot L"
+          title="Load a labeled container at Position L"
         >
           <span className="mechanical-action__icon">▲</span>
           <span>LOAD</span>
@@ -100,7 +103,7 @@ export function DevelopmentControls({ device, onChanged }: Props) {
           className={`mechanical-action mechanical-action--home ${atHome ? "is-home" : ""}`}
           disabled={busy}
           onClick={() => void run(api.home)}
-          title="Home the carrier so Position P1 is aligned with Slot L"
+          title="Home the carrier so Carrier Slot 1 is aligned with Base Position L"
         >
           <span className="mechanical-action__icon">⌂</span>
           <span>HOME</span>
@@ -116,28 +119,30 @@ export function DevelopmentControls({ device, onChanged }: Props) {
           <span className="mechanical-action__icon">↺</span>
           <span>ROTATE CCW</span>
         </button>
-      </div>
+          </div>
 
-      <div className="mechanical-status">
-        <span>{device?.last_action ?? "Waiting for device status"}</span>
-        {device?.active_fault ? <strong>{device.active_fault}</strong> : null}
-      </div>
+          <div className="mechanical-status">
+            <span>{device?.last_action ?? "Waiting for device status"}</span>
+            {device?.active_fault ? <strong>{device.active_fault}</strong> : null}
+          </div>
+        </div>
+      </details>
 
       {showLoadDialog ? (
-        <div className="inline-dialog" role="dialog" aria-modal="true" aria-label="Load compartment">
+        <div className="inline-dialog" role="dialog" aria-modal="true" aria-label="Load container">
           <div className="inline-dialog__card">
-            <h3>Load compartment</h3>
+            <h3>Load container</h3>
             <p>
-              Enter the C-ID being inserted at Slot L. After loading, the carrier
-              automatically rotates the compartment away from the access opening and
-              presents the nearest empty rotating position at Slot L.
+              Enter the C-ID being inserted at Position L. After loading, the carrier
+              automatically rotates the container away from the access opening and
+              presents the nearest empty rotating position at Position L.
             </p>
             <label>
-              Compartment C-ID
+              Container C-ID
               <input
                 autoFocus
-                value={compartmentId}
-                onChange={(event) => setCompartmentId(event.target.value)}
+                value={containerId}
+                onChange={(event) => setContainerId(event.target.value)}
                 placeholder="C-1"
               />
             </label>
@@ -146,10 +151,10 @@ export function DevelopmentControls({ device, onChanged }: Props) {
                 Cancel
               </button>
               <button
-                disabled={busy || compartmentId.trim().length < 2}
-                onClick={() => void loadCompartment()}
+                disabled={busy || containerId.trim().length < 2}
+                onClick={() => void loadContainer()}
               >
-                Load at Slot L
+                Load at Position L
               </button>
             </div>
           </div>
@@ -167,9 +172,9 @@ export function DevelopmentControls({ device, onChanged }: Props) {
             <h3>Reset simulation?</h3>
             <p>
               This permanently deletes all local development product data, including
-              patients, medications, schedules, doses, compartments, placements,
+              patients, medications, schedules, doses, containers, placements,
               alerts, and event history. The schema is kept intact. The simulator is
-              returned to an empty HOME state with P1 at Slot L and the simulated
+              returned to the transient HOME reference with Slot 1 @ Position L and the simulated
               clock is reset to the current time.
             </p>
             <div className="inline-dialog__actions">

@@ -5,7 +5,17 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from medicine_dispenser.persistence.migrations.versions import v001_initial_schema
+from medicine_dispenser.persistence.migrations.versions import (
+    v001_initial_schema,
+    v002_semantic_terminology,
+    v003_architecture_alignment,
+    v004_m65_current_baseline,
+    v005_pre_gate_confirmation,
+    v006_container_state_alignment,
+    v007_confirmation_evidence_alignment,
+    v008_provenance_default_correction,
+    v009_medication_prescription_editing,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -20,6 +30,46 @@ MIGRATIONS: tuple[Migration, ...] = (
         version=v001_initial_schema.VERSION,
         name=v001_initial_schema.NAME,
         apply=v001_initial_schema.apply,
+    ),
+    Migration(
+        version=v002_semantic_terminology.VERSION,
+        name=v002_semantic_terminology.NAME,
+        apply=v002_semantic_terminology.apply,
+    ),
+    Migration(
+        version=v003_architecture_alignment.VERSION,
+        name=v003_architecture_alignment.NAME,
+        apply=v003_architecture_alignment.apply,
+    ),
+    Migration(
+        version=v004_m65_current_baseline.VERSION,
+        name=v004_m65_current_baseline.NAME,
+        apply=v004_m65_current_baseline.apply,
+    ),
+    Migration(
+        version=v005_pre_gate_confirmation.VERSION,
+        name=v005_pre_gate_confirmation.NAME,
+        apply=v005_pre_gate_confirmation.apply,
+    ),
+    Migration(
+        version=v006_container_state_alignment.VERSION,
+        name=v006_container_state_alignment.NAME,
+        apply=v006_container_state_alignment.apply,
+    ),
+    Migration(
+        version=v007_confirmation_evidence_alignment.VERSION,
+        name=v007_confirmation_evidence_alignment.NAME,
+        apply=v007_confirmation_evidence_alignment.apply,
+    ),
+    Migration(
+        version=v008_provenance_default_correction.VERSION,
+        name=v008_provenance_default_correction.NAME,
+        apply=v008_provenance_default_correction.apply,
+    ),
+    Migration(
+        version=v009_medication_prescription_editing.VERSION,
+        name=v009_medication_prescription_editing.NAME,
+        apply=v009_medication_prescription_editing.apply,
     ),
 )
 

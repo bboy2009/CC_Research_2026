@@ -2,11 +2,11 @@
 
 from collections.abc import Sequence
 
-from medicine_dispenser.domain.enums import Station, StationLHandoffState
+from medicine_dispenser.domain.enums import BasePosition, PositionLHandoffState
 from medicine_dispenser.domain.models import (
     CarouselPose,
-    CarrierPosition,
-    CompartmentPlacement,
+    CarrierSlot,
+    ContainerPlacement,
 )
 from medicine_dispenser.ports.device_port import DeviceFault, DeviceStatus
 from medicine_dispenser.simulator.carousel_simulator import CarouselSimulator
@@ -21,7 +21,7 @@ class SimulatedDeviceAdapter:
     def synchronize(
         self,
         pose: CarouselPose,
-        placements: Sequence[CompartmentPlacement],
+        placements: Sequence[ContainerPlacement],
     ) -> DeviceStatus:
         return self._simulator.synchronize(pose, placements)
 
@@ -31,12 +31,15 @@ class SimulatedDeviceAdapter:
     def get_status(self) -> DeviceStatus:
         return self._simulator.get_status()
 
-    def move_position_to_station(
+    def move_carrier_slot_to_base_position(
         self,
-        position: CarrierPosition,
-        station: Station,
+        carrier_slot: CarrierSlot,
+        base_position: BasePosition,
     ) -> DeviceStatus:
-        return self._simulator.move_position_to_station(position, station)
+        return self._simulator.move_carrier_slot_to_base_position(
+            carrier_slot,
+            base_position,
+        )
 
     def rotate_clockwise(self) -> DeviceStatus:
         return self._simulator.rotate_clockwise()
@@ -44,8 +47,11 @@ class SimulatedDeviceAdapter:
     def rotate_counter_clockwise(self) -> DeviceStatus:
         return self._simulator.rotate_counter_clockwise()
 
-    def eject_position_at_l(self, position: CarrierPosition) -> DeviceStatus:
-        return self._simulator.eject_position_at_l(position)
+    def eject_carrier_slot_at_position_l(
+        self,
+        carrier_slot: CarrierSlot,
+    ) -> DeviceStatus:
+        return self._simulator.eject_carrier_slot_at_position_l(carrier_slot)
 
     def light_on(self) -> DeviceStatus:
         return self._simulator.light_on()
@@ -53,8 +59,8 @@ class SimulatedDeviceAdapter:
     def light_off(self) -> DeviceStatus:
         return self._simulator.light_off()
 
-    def get_handoff_state(self) -> StationLHandoffState:
-        return self._simulator.get_handoff_state()
+    def get_position_l_handoff_state(self) -> PositionLHandoffState:
+        return self._simulator.get_position_l_handoff_state()
 
     def recover(self) -> DeviceStatus:
         return self._simulator.recover()
@@ -64,6 +70,6 @@ class SimulatedDeviceAdapter:
 
     def force_handoff_state(
         self,
-        state: StationLHandoffState | None,
+        state: PositionLHandoffState | None,
     ) -> DeviceStatus:
         return self._simulator.force_handoff_state(state)

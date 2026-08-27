@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { api } from "../api/client";
-import type { CarouselResponse, CompartmentResponse } from "../models/api";
+import type { CarouselResponse, ContainerResponse } from "../models/api";
 
 interface Props {
   onChanged: () => Promise<void>;
@@ -16,7 +16,7 @@ interface QaResult {
 
 interface Snapshot {
   carousel: CarouselResponse;
-  compartments: CompartmentResponse[];
+  containers: ContainerResponse[];
 }
 
 type AfterQaStep = () => Promise<void>;
@@ -39,28 +39,28 @@ function delay(milliseconds: number): Promise<void> {
   });
 }
 
-function positionForCompartment(snapshot: Snapshot, compartmentId: string) {
+function positionForContainer(snapshot: Snapshot, containerId: string) {
   return (
-    snapshot.carousel.positions.find(
-      (item) => item.compartment_id === compartmentId,
+    snapshot.carousel.slots.find(
+      (item) => item.container_id === containerId,
     ) ?? null
   );
 }
 
-function compartment(snapshot: Snapshot, compartmentId: string) {
+function container(snapshot: Snapshot, containerId: string) {
   return (
-    snapshot.compartments.find(
-      (item) => item.compartment_id === compartmentId,
+    snapshot.containers.find(
+      (item) => item.container_id === containerId,
     ) ?? null
   );
 }
 
 async function snapshot(): Promise<Snapshot> {
-  const [carousel, compartments] = await Promise.all([
+  const [carousel, containers] = await Promise.all([
     api.carousel(),
-    api.compartments(),
+    api.containers(),
   ]);
-  return { carousel, compartments };
+  return { carousel, containers };
 }
 
 function assert(condition: boolean, message: string): asserts condition {
@@ -73,50 +73,50 @@ function assertStored(
   expectedCount: number,
 ) {
   assert(
-    snapshotValue.carousel.position_at_slot_l === expectedPositionAtL,
-    `Expected P${expectedPositionAtL} at Slot L; found P${snapshotValue.carousel.position_at_slot_l}.`,
+    snapshotValue.carousel.slot_at_position_l === expectedPositionAtL,
+    `Expected Slot ${expectedPositionAtL} @ Position L; found Slot ${snapshotValue.carousel.slot_at_position_l}.`,
   );
   assert(
     snapshotValue.carousel.installed_count === expectedCount,
     `Expected ${expectedCount} installed; found ${snapshotValue.carousel.installed_count}.`,
   );
-  const atL = snapshotValue.carousel.positions.find(
-    (item) => item.station === "L",
+  const atL = snapshotValue.carousel.slots.find(
+    (item) => item.base_position === "L",
   );
-  assert(atL !== undefined, "Slot L was not present in carousel response.");
+  assert(atL !== undefined, "Position L was not present in carousel response.");
   assert(
-    atL.compartment_id === null,
-    `Stable Store invariant failed: Slot L contains ${atL.compartment_id}.`,
+    atL.container_id === null,
+    `Stable Store invariant failed: Position L contains ${atL.container_id}.`,
   );
 }
 
 function assertAtSlot(
   snapshotValue: Snapshot,
-  compartmentId: string,
+  containerId: string,
   slot: string,
 ) {
-  const item = positionForCompartment(snapshotValue, compartmentId);
-  assert(item !== null, `${compartmentId} is not installed.`);
+  const item = positionForContainer(snapshotValue, containerId);
+  assert(item !== null, `${containerId} is not installed.`);
   assert(
-    item.station === slot,
-    `${compartmentId} expected at Slot ${slot}; found Slot ${item.station}.`,
+    item.base_position === slot,
+    `${containerId} expected at Slot ${slot}; found Slot ${item.base_position}.`,
   );
 }
 
 async function runInsert(
-  compartmentId: string,
+  containerId: string,
   expectedStorePosition: number,
   count: number,
   afterStep: AfterQaStep,
 ) {
-  await api.qaInsertOnly(compartmentId);
+  await api.qaInsertOnly(containerId);
   await afterStep();
 
   let state = await snapshot();
-  assertAtSlot(state, compartmentId, "L");
+  assertAtSlot(state, containerId, "L");
   assert(
-    compartment(state, compartmentId)?.lifecycle === "DUE",
-    `${compartmentId} should be yellow/DUE during Insert.`,
+    container(state, containerId)?.lifecycle === "DUE",
+    `${containerId} should be yellow while visually evaluated at Position L.`,
   );
 
   await api.qaStore();
@@ -125,40 +125,40 @@ async function runInsert(
   state = await snapshot();
   assertStored(state, expectedStorePosition, count);
   assert(
-    compartment(state, compartmentId)?.lifecycle === "VERIFIED",
-    `${compartmentId} should be green/VERIFIED after Store.`,
+    container(state, containerId)?.lifecycle === "VERIFIED",
+    `${containerId} should be green after Store.`,
   );
 }
 
 async function runSuccessDispense(
-  compartmentId: string,
+  containerId: string,
   expectedStorePosition: number,
   count: number,
   afterStep: AfterQaStep,
 ) {
-  await api.qaCheck(compartmentId);
+  await api.qaCheck(containerId);
   await afterStep();
 
   let state = await snapshot();
-  assertAtSlot(state, compartmentId, "A");
+  assertAtSlot(state, containerId, "A");
   assert(
-    compartment(state, compartmentId)?.lifecycle === "DUE",
-    `${compartmentId} should be active during Check.`,
+    container(state, containerId)?.lifecycle === "DUE",
+    `${containerId} should be yellow while visually evaluated at Position A.`,
   );
 
-  await api.qaDispense(compartmentId);
+  await api.qaDispense(containerId);
   await afterStep();
 
   state = await snapshot();
-  assertAtSlot(state, compartmentId, "L");
+  assertAtSlot(state, containerId, "L");
 
-  await api.qaConsume(compartmentId);
+  await api.qaConsume(containerId);
   await afterStep();
 
   state = await snapshot();
   assert(
-    positionForCompartment(state, compartmentId) === null,
-    `${compartmentId} should have left the carrier.`,
+    positionForContainer(state, containerId) === null,
+    `${containerId} should have left the carrier.`,
   );
 
   await api.qaStore();
@@ -169,24 +169,24 @@ async function runSuccessDispense(
 }
 
 async function runFailedDispense(
-  compartmentId: string,
+  containerId: string,
   expectedStorePosition: number,
   count: number,
   afterStep: AfterQaStep,
 ) {
-  await api.qaCheck(compartmentId);
+  await api.qaCheck(containerId);
   await afterStep();
 
   let state = await snapshot();
-  assertAtSlot(state, compartmentId, "A");
+  assertAtSlot(state, containerId, "A");
 
-  await api.qaFail(compartmentId);
+  await api.qaFail(containerId);
   await afterStep();
 
   state = await snapshot();
   assert(
-    compartment(state, compartmentId)?.lifecycle === "ERROR",
-    `${compartmentId} should be red/ERROR after failed verification.`,
+    container(state, containerId)?.lifecycle === "ERROR",
+    `${containerId} should be red after failed verification.`,
   );
 
   await api.qaStore();
@@ -195,24 +195,24 @@ async function runFailedDispense(
   state = await snapshot();
   assertStored(state, expectedStorePosition, count);
   assert(
-    compartment(state, compartmentId)?.lifecycle === "ERROR",
-    `${compartmentId} ERROR state must survive Store.`,
+    container(state, containerId)?.lifecycle === "ERROR",
+    `${containerId} ERROR state must survive Store.`,
   );
 }
 
 async function runRemove(
-  compartmentId: string,
+  containerId: string,
   expectedStorePosition: number,
   count: number,
   afterStep: AfterQaStep,
 ) {
-  await api.qaRemove(compartmentId);
+  await api.qaRemove(containerId);
   await afterStep();
 
   let state = await snapshot();
   assert(
-    positionForCompartment(state, compartmentId) === null,
-    `${compartmentId} should be removed before Store.`,
+    positionForContainer(state, containerId) === null,
+    `${containerId} should be removed before Store.`,
   );
 
   await api.qaStore();
@@ -264,7 +264,7 @@ export function V4QaRunner({ onChanged }: Props) {
       const sequence: Array<[string, string, () => Promise<void>]> = [
         [
           "01",
-          "Start empty / HOME",
+          "Start empty / HOME reference",
           async () => {
             await api.resetSimulation();
             await afterQaStep();
@@ -409,7 +409,7 @@ export function V4QaRunner({ onChanged }: Props) {
 
       await runScenario(
         "SEC",
-        "Reject 12th compartment: secure Slot-L reserve",
+        "Reject 12th container: secure Slot-L reserve",
         async () => {
           let rejected = false;
           try {
@@ -446,11 +446,11 @@ export function V4QaRunner({ onChanged }: Props) {
             P11: "C-9",
             P12: "C-5",
           };
-          for (const item of state.carousel.positions) {
-            const code = item.position_code.replace("P0", "P");
+          for (const item of state.carousel.slots) {
+            const code = item.slot_code.replace("P0", "P");
             assert(
-              (item.compartment_id ?? "") === expectedFinal[code],
-              `${code} expected ${expectedFinal[code] || "EMPTY"}; found ${item.compartment_id ?? "EMPTY"}.`,
+              (item.container_id ?? "") === expectedFinal[code],
+              `${code} expected ${expectedFinal[code] || "EMPTY"}; found ${item.container_id ?? "EMPTY"}.`,
             );
           }
         },
@@ -471,8 +471,10 @@ export function V4QaRunner({ onChanged }: Props) {
         <p>
           Replays PrototypeDesignV4 scenarios 01-26 through simulation-only
           transient QA controls while the real landing-page carousel refreshes.
-          Every Store step requires an empty rotating position at Slot L. Row 25
-          uses the confirmed C1 correction.
+          Carousel colors are grey for empty, green for installed, yellow only
+          during visual evaluation at Position A or L, and red for needs-attention
+          states. Every Store step requires an empty rotating position at Position L.
+          Row 25 uses the confirmed C1 correction.
         </p>
 
         <div className="v4-qa-runner__controls">

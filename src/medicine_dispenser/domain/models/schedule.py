@@ -21,6 +21,7 @@ class Schedule:
     start_date: date
     timezone: str
     end_date: date | None = None
+    prescription_id: int | None = None
     active: bool = True
 
     def __post_init__(self) -> None:
@@ -28,6 +29,8 @@ class Schedule:
         require_positive(self.patient_id, "patient_id")
         require_positive(self.medication_id, "medication_id")
         require_positive(self.quantity, "quantity")
+        if self.prescription_id is not None:
+            require_positive(self.prescription_id, "prescription_id")
         object.__setattr__(
             self,
             "recurrence_rule",

@@ -13,16 +13,25 @@ from medicine_dispenser.application import (
     SchedulingService,
     SimulatorDevelopmentService,
 )
-from medicine_dispenser.domain.enums import CompartmentLifecycle, ScheduledDoseState
+from medicine_dispenser.domain.enums import (
+    CompartmentLifecycle,
+    ContainerContentValidity,
+    DispenseGroupingMode,
+    ScheduledDoseState,
+    StorageAcceptanceOutcome,
+)
 from medicine_dispenser.domain.models import (
     CarouselPose,
     CarrierPosition,
     CompartmentMedication,
     CompartmentPlacement,
+    DispenseGroupingDecision,
+    DoseAssignment,
     Medication,
     Patient,
     RemovableCompartment,
     Schedule,
+    ScheduledDose,
 )
 from medicine_dispenser.persistence import Database, SqliteUnitOfWork
 
@@ -51,10 +60,32 @@ def test_same_time_medications_share_one_physical_compartment(tmp_path: Path) ->
                     timezone="Asia/Jakarta",
                 )
             )
-        uow.compartments.save(RemovableCompartment("C-1", lifecycle=CompartmentLifecycle.VERIFIED))
+        uow.compartments.save(
+            RemovableCompartment(
+                "C-1",
+                lifecycle=CompartmentLifecycle.VERIFIED,
+                content_validity=ContainerContentValidity.MATCHED,
+                storage_outcome=StorageAcceptanceOutcome.ACCEPTED_ASSIGNED,
+            )
+        )
         uow.placements.save(CompartmentPlacement("C-1", CarrierPosition(1)))
         uow.compartment_medications.save(CompartmentMedication("C-1", 1, 1))
         uow.compartment_medications.save(CompartmentMedication("C-1", 2, 2))
+        due_at = datetime(2026, 8, 18, 1, 0, tzinfo=UTC)
+        uow.scheduled_doses.save(ScheduledDose(1, 1, due_at))
+        uow.scheduled_doses.save(ScheduledDose(2, 2, due_at))
+        uow.dose_assignments.save(DoseAssignment(1, 1, "C-1"))
+        uow.dose_assignments.save(DoseAssignment(2, 2, "C-1"))
+        uow.grouping_decisions.save(
+            DispenseGroupingDecision(
+                1,
+                1,
+                (1, 2),
+                "morning",
+                DispenseGroupingMode.TOGETHER,
+                date(2026, 8, 18),
+            )
+        )
         uow.carousel.save(CarouselPose.home())
         uow.commit()
 
@@ -77,6 +108,7 @@ def test_same_time_medications_share_one_physical_compartment(tmp_path: Path) ->
         device=device,
         vision=vision,
         clock=clock,
+        pre_gate_human_confirmation_required=False,
         on_persistence_changed=sync,
     )
     orchestrator = DoseOrchestrator(
@@ -94,7 +126,7 @@ def test_same_time_medications_share_one_physical_compartment(tmp_path: Path) ->
 
     clock.advance(timedelta(minutes=1))
     result = orchestrator.tick()
-    assert result.created_dose_ids == (1, 2)
+    assert result.created_dose_ids == ()
 
     with factory() as uow:
         doses = tuple(uow.scheduled_doses.list_all())
@@ -104,7 +136,7 @@ def test_same_time_medications_share_one_physical_compartment(tmp_path: Path) ->
         inspections = tuple(uow.events.list_inspections())
 
     assert {dose.state for dose in doses} == {ScheduledDoseState.DISPENSED}
-    assert {assignment.compartment_id for assignment in assignments} == {"C-1"}
+    assert {assignment.container_id for assignment in assignments} == {"C-1"}
     assert placement is None
     assert compartment is not None
     assert compartment.lifecycle is CompartmentLifecycle.REMOVED

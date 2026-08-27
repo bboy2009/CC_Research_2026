@@ -40,12 +40,12 @@ def test_v4_home_and_thirty_degree_debug_rotation(tmp_path: Path) -> None:
     with TestClient(app) as client:
         home = client.post("/api/development/home")
         assert home.status_code == 200
-        assert home.json()["position_at_slot_l"] == 1
+        assert home.json()["slot_at_position_l"] == 1
 
         clockwise = client.post("/api/development/rotate/cw")
         assert clockwise.status_code == 200
-        assert clockwise.json()["position_at_slot_l"] == 2
+        assert clockwise.json()["slot_at_position_l"] == 2
 
         counter_clockwise = client.post("/api/development/rotate/ccw")
         assert counter_clockwise.status_code == 200
-        assert counter_clockwise.json()["position_at_slot_l"] == 1
+        assert counter_clockwise.json()["slot_at_position_l"] == 1

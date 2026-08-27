@@ -28,25 +28,25 @@ def test_simulator_insert_secure_store_and_eject_round_trip(tmp_path: Path) -> N
 
     homed = service.home()
     assert homed.state == "READY"
-    assert homed.station_l_position == 1
+    assert homed.slot_at_position_l == 1
 
     inserted = service.insert_compartment("C-1")
-    assert inserted.position_at_slot_l == 2
-    assert inserted.station_l_compartment_id is None
-    assert inserted.station_l_state == "EMPTY"
+    assert inserted.slot_at_position_l == 2
+    assert inserted.position_l_container_id is None
+    assert inserted.position_l_state == "EMPTY"
 
     with SqliteUnitOfWork(database) as uow:
         placement = uow.placements.get_for_compartment("C-1")
         assert placement is not None
         assert placement.carrier_position.index == 1
 
-    returned_to_l = service.move(position=1, station="L")
-    assert returned_to_l.station_l_compartment_id == "C-1"
-    assert returned_to_l.station_l_state == "FULLY_PRESENT"
+    returned_to_l = service.move(slot=1, base_position="L")
+    assert returned_to_l.position_l_container_id == "C-1"
+    assert returned_to_l.position_l_state == "FULLY_PRESENT"
 
     ejected = service.eject_compartment()
-    assert ejected.station_l_compartment_id is None
-    assert ejected.station_l_state == "EMPTY"
+    assert ejected.position_l_container_id is None
+    assert ejected.position_l_state == "EMPTY"
 
     with SqliteUnitOfWork(database) as uow:
         assert uow.placements.get_for_compartment("C-1") is None
@@ -64,10 +64,10 @@ def test_reset_all_clears_data_and_returns_empty_home(tmp_path: Path) -> None:
 
     assert reset.state == "READY"
     assert reset.homed is True
-    assert reset.position_at_slot_l == 1
-    assert reset.station_l_position == 1
-    assert reset.station_l_state == "EMPTY"
-    assert reset.station_l_compartment_id is None
+    assert reset.slot_at_position_l == 1
+    assert reset.slot_at_position_l == 1
+    assert reset.position_l_state == "EMPTY"
+    assert reset.position_l_container_id is None
 
     with SqliteUnitOfWork(database) as uow:
         assert uow.compartments.list_all() == ()
@@ -87,15 +87,15 @@ def test_repeated_loads_follow_v4b_secure_storage_sequence(tmp_path: Path) -> No
     second = service.insert_compartment("C-2")
     third = service.insert_compartment("C-3")
 
-    assert first.position_at_slot_l == 2
-    assert second.position_at_slot_l == 3
-    assert third.position_at_slot_l == 4
-    assert third.station_l_state == "EMPTY"
-    assert third.station_l_compartment_id is None
+    assert first.slot_at_position_l == 2
+    assert second.slot_at_position_l == 3
+    assert third.slot_at_position_l == 4
+    assert third.position_l_state == "EMPTY"
+    assert third.position_l_container_id is None
 
     with SqliteUnitOfWork(database) as uow:
         placements = {
-            placement.compartment_id: placement.carrier_position.index
+            placement.container_id: placement.carrier_position.index
             for placement in uow.placements.list_all()
         }
 
@@ -109,39 +109,39 @@ def test_stale_full_presence_does_not_hide_empty_carrier_position(tmp_path: Path
 
     inserted = service.insert_compartment("C-1")
 
-    assert inserted.position_at_slot_l == 2
-    assert inserted.station_l_compartment_id is None
-    assert inserted.station_l_state == "EMPTY"
+    assert inserted.slot_at_position_l == 2
+    assert inserted.position_l_container_id is None
+    assert inserted.position_l_state == "EMPTY"
 
 
 def test_v4_full_26_scenario_qa_harness_and_secure_capacity_guard(tmp_path: Path) -> None:
     service, database = _service(tmp_path)
     reset = service.reset_all()
-    assert reset.position_at_slot_l == 1
+    assert reset.slot_at_position_l == 1
 
     def insert(cid: str, expected_l: int) -> None:
         transient = service.qa_insert_only(cid)
-        assert transient.station_l_compartment_id == cid
+        assert transient.position_l_container_id == cid
         stored = service.qa_store()
-        assert stored.position_at_slot_l == expected_l
-        assert stored.station_l_compartment_id is None
-        assert stored.station_l_state == "EMPTY"
+        assert stored.slot_at_position_l == expected_l
+        assert stored.position_l_container_id is None
+        assert stored.position_l_state == "EMPTY"
 
     def success(cid: str, expected_l: int) -> None:
         checked = service.qa_check_at_a(cid)
-        assert checked.position_at_station_a == _position(cid)
+        assert checked.slot_at_position_a == _position(cid)
         presented = service.qa_dispense_at_l(cid)
-        assert presented.station_l_compartment_id == cid
+        assert presented.position_l_container_id == cid
         service.qa_consume_or_timeout(cid)
         stored = service.qa_store()
-        assert stored.position_at_slot_l == expected_l
-        assert stored.station_l_compartment_id is None
+        assert stored.slot_at_position_l == expected_l
+        assert stored.position_l_container_id is None
 
     def fail(cid: str, expected_l: int) -> None:
         service.qa_check_at_a(cid)
         service.qa_fail_check(cid)
         stored = service.qa_store()
-        assert stored.position_at_slot_l == expected_l
+        assert stored.slot_at_position_l == expected_l
         with SqliteUnitOfWork(database) as uow:
             compartment = uow.compartments.get(cid)
             assert compartment is not None
@@ -150,8 +150,8 @@ def test_v4_full_26_scenario_qa_harness_and_secure_capacity_guard(tmp_path: Path
     def remove(cid: str, expected_l: int) -> None:
         service.qa_remove(cid)
         stored = service.qa_store()
-        assert stored.position_at_slot_l == expected_l
-        assert stored.station_l_compartment_id is None
+        assert stored.slot_at_position_l == expected_l
+        assert stored.position_l_container_id is None
 
     def _position(cid: str) -> int:
         with SqliteUnitOfWork(database) as uow:
@@ -187,7 +187,7 @@ def test_v4_full_26_scenario_qa_harness_and_secure_capacity_guard(tmp_path: Path
 
     with SqliteUnitOfWork(database) as uow:
         placements = {
-            item.carrier_position.index: item.compartment_id for item in uow.placements.list_all()
+            item.carrier_position.index: item.container_id for item in uow.placements.list_all()
         }
     assert placements == {
         1: "C-11",

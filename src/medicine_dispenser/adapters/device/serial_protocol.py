@@ -7,18 +7,20 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
-PROTOCOL_VERSION = 1
+PROTOCOL_VERSION = 2
 
 
 class ProtocolCommand(StrEnum):
     STATUS = "STATUS"
     HOME = "HOME"
-    MOVE_POSITION_TO_SLOT = "MOVE_POSITION_TO_SLOT"
+    MOVE_CARRIER_SLOT_TO_BASE_POSITION = "MOVE_CARRIER_SLOT_TO_BASE_POSITION"
+    MOVE_POSITION_TO_SLOT = "MOVE_CARRIER_SLOT_TO_BASE_POSITION"  # legacy alias
     ROTATE_CW_ONE_INDEX = "ROTATE_CW_ONE_INDEX"
     ROTATE_CCW_ONE_INDEX = "ROTATE_CCW_ONE_INDEX"
     LIGHT = "LIGHT"
     RECOVER = "RECOVER"
-    EJECT_AT_L = "EJECT_AT_L"
+    EJECT_AT_POSITION_L = "EJECT_AT_POSITION_L"
+    EJECT_AT_L = "EJECT_AT_POSITION_L"  # legacy alias
 
 
 class ProtocolResponseType(StrEnum):
