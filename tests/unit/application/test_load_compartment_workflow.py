@@ -53,8 +53,8 @@ def _build(
 def test_successful_load_commits_verified_content_and_repositions(tmp_path: Path) -> None:
     factory, device, _vision, workflow = _build(tmp_path)
 
-    started = workflow.begin(compartment_id="C-1", contents=[(1, 2)])
-    assert started.target_position_code == "P01"
+    started = workflow.begin(container_id="C-1", contents=[(1, 2)])
+    assert started.target_slot_code == "P01"
 
     device.force_handoff_state(StationLHandoffState.FULLY_PRESENT)
     detected = workflow.observe_insertion()
@@ -62,8 +62,8 @@ def test_successful_load_commits_verified_content_and_repositions(tmp_path: Path
 
     completed = workflow.verify_and_complete()
     assert completed.phase.value == "COMPLETED"
-    assert completed.completed_position == 1
-    assert completed.next_access_position == 2
+    assert completed.completed_slot == 1
+    assert completed.next_access_slot == 2
 
     with factory() as uow:
         compartment = uow.compartments.get("C-1")
@@ -78,14 +78,14 @@ def test_successful_load_commits_verified_content_and_repositions(tmp_path: Path
     assert [(item.medication_id, item.quantity) for item in contents] == [(1, 2)]
     assert inspections[-1].station is Station.L
     assert system_events[-1].event_type == "COMPARTMENT_LOAD_VERIFIED"
-    assert device.get_handoff_state() is StationLHandoffState.EMPTY
+    assert device.get_position_l_handoff_state() is StationLHandoffState.EMPTY
 
 
 def test_verification_failure_does_not_persist_placement(tmp_path: Path) -> None:
     factory, device, vision, workflow = _build(tmp_path)
     vision.configure(medication=VerificationDecision.MISMATCH)
 
-    workflow.begin(compartment_id="C-7", contents=[(1, 1)])
+    workflow.begin(container_id="C-7", contents=[(1, 1)])
     device.force_handoff_state(StationLHandoffState.FULLY_PRESENT)
     workflow.observe_insertion()
     result = workflow.verify_and_complete()

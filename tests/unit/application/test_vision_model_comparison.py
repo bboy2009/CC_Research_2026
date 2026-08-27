@@ -19,7 +19,7 @@ def _report(*, exact: float, passes: bool | None, latency: int) -> VisionValidat
         ambiguous_cases=0,
         unknown_cases=0,
         unavailable_cases=0,
-        whole_compartment_exact_match_rate=exact,
+        whole_container_exact_match_rate=exact,
         medication_metrics=(),
         thresholds=None,
         passes_thresholds=passes,

@@ -17,16 +17,16 @@ def test_home_and_motion_follow_v4_reference() -> None:
 
     homed = simulator.home()
     assert homed.state is DeviceState.READY
-    assert homed.pose.position_at_slot_l == CarrierPosition(1)
-    assert homed.pose.position_at_station_a == CarrierPosition(2)
+    assert homed.pose.slot_at_position_l == CarrierPosition(1)
+    assert homed.pose.slot_at_position_a == CarrierPosition(2)
 
     clockwise = simulator.rotate_clockwise()
-    assert clockwise.pose.position_at_slot_l == CarrierPosition(2)
+    assert clockwise.pose.slot_at_position_l == CarrierPosition(2)
     counter_clockwise = simulator.rotate_counter_clockwise()
-    assert counter_clockwise.pose.position_at_slot_l == CarrierPosition(1)
+    assert counter_clockwise.pose.slot_at_position_l == CarrierPosition(1)
 
     moved = simulator.move_position_to_station(CarrierPosition(7), Station.A)
-    assert moved.pose.position_at_station_a == CarrierPosition(7)
+    assert moved.pose.slot_at_position_a == CarrierPosition(7)
     assert moved.pose.station_for_position(CarrierPosition(7)) is Station.A
 
     moved_to_l = simulator.move_position_to_station(CarrierPosition(7), Station.L)

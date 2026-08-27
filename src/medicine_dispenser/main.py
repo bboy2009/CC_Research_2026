@@ -11,7 +11,7 @@ import uvicorn
 from fastapi import FastAPI
 
 from medicine_dispenser.adapters.camera import FileCameraAdapter, OpenCVCameraAdapter
-from medicine_dispenser.adapters.clock import SimulatedClock
+from medicine_dispenser.adapters.clock import SimulatedClock, SystemClock
 from medicine_dispenser.adapters.device import (
     FirmwareProtocolSimulator,
     FirmwareSimulatorControls,
@@ -20,21 +20,27 @@ from medicine_dispenser.adapters.device import (
     SerialDeviceAdapter,
     SimulatedDeviceAdapter,
 )
+from medicine_dispenser.adapters.notification import LoggingNotificationAdapter
 from medicine_dispenser.adapters.vision import (
     CalibrationCatalog,
     CascadingVisionProvider,
     HybridVisionAdapter,
-    OpenAIResponsesVisionProvider,
     ProductionVisionAdapter,
     SimulatedVisionAdapter,
     VisionEvidenceStore,
 )
 from medicine_dispenser.api import create_app
 from medicine_dispenser.application import (
+    AssignmentReleaseService,
+    ContainerStorageAcceptanceWorkflow,
     DoseOrchestrator,
-    LoadCompartmentWorkflow,
+    LoadContainerWorkflow,
+    MedicationPlanWorkflow,
     MedicineDispenserService,
     PickupWorkflow,
+    PositionLClearanceWorkflow,
+    PreGateConfirmationService,
+    PreparationProjectionService,
     RefillWorkflow,
     ScheduledDoseWorkflow,
     SchedulingService,
@@ -43,9 +49,12 @@ from medicine_dispenser.application import (
     VisionStatusService,
     VisionStatusView,
 )
+from medicine_dispenser.application.container_recovery import ContainerRecoveryWorkflow
+from medicine_dispenser.application.vision_gate_approval import VisionGateApprovalService
 from medicine_dispenser.config.logging_config import configure_logging
 from medicine_dispenser.config.settings import Settings
-from medicine_dispenser.domain.enums import Station
+from medicine_dispenser.domain.enums import BasePosition, InspectionAuthorizationSource
+from medicine_dispenser.domain.models import Patient
 from medicine_dispenser.persistence import Database, SqliteUnitOfWork
 from medicine_dispenser.ports import CameraPort, DevicePort, SimulationControlPort, VisionPort
 
@@ -87,17 +96,19 @@ def _compose_vision(runtime_settings: Settings) -> tuple[VisionPort, VisionStatu
     if runtime_settings.vision_camera_mode == "opencv":
         camera = OpenCVCameraAdapter(
             {
-                Station.A: runtime_settings.vision_slot_a_camera_index,
-                Station.L: runtime_settings.vision_slot_l_camera_index,
+                BasePosition.A: runtime_settings.vision_position_a_camera_index,
+                BasePosition.L: runtime_settings.vision_position_l_camera_index,
             }
         )
     else:
-        station_images: dict[Station, Path] = {}
-        if runtime_settings.vision_slot_a_image is not None:
-            station_images[Station.A] = runtime_settings.vision_slot_a_image
-        if runtime_settings.vision_slot_l_image is not None:
-            station_images[Station.L] = runtime_settings.vision_slot_l_image
-        camera = FileCameraAdapter(station_images)
+        base_position_images: dict[BasePosition, Path] = {}
+        if runtime_settings.vision_position_a_image is not None:
+            base_position_images[BasePosition.A] = runtime_settings.vision_position_a_image
+        if runtime_settings.vision_position_l_image is not None:
+            base_position_images[BasePosition.L] = runtime_settings.vision_position_l_image
+        camera = FileCameraAdapter(base_position_images)
+
+    from medicine_dispenser.adapters.vision.openai_provider import OpenAIResponsesVisionProvider
 
     primary_provider = OpenAIResponsesVisionProvider(
         model=runtime_settings.vision_primary_model,
@@ -182,27 +193,77 @@ def create_application(settings: Settings | None = None) -> FastAPI:
 
     runtime_settings = settings or create_settings()
     database = Database(runtime_settings.database_path)
+    # The empirical production-vision gate is the only composition-time policy
+    # that needs persisted audit state. Normal startup keeps migration work in
+    # the application lifespan.
+    if runtime_settings.vision_gating_enabled:
+        database.initialize()
 
     def unit_of_work_factory() -> SqliteUnitOfWork:
         return SqliteUnitOfWork(database)
 
     service = MedicineDispenserService(unit_of_work_factory)
+    medication_plan_workflow = MedicationPlanWorkflow(unit_of_work_factory)
+    preparation_projection = PreparationProjectionService(unit_of_work_factory)
     vision, vision_status_service = _compose_vision(runtime_settings)
 
+    device, simulation_controls = _compose_device(runtime_settings)
+    clock = SimulatedClock() if runtime_settings.simulation_mode else SystemClock()
+    notification = LoggingNotificationAdapter()
+
+    vision_gate_approval = VisionGateApprovalService(unit_of_work_factory)
+    if runtime_settings.vision_mode == "simulated":
+        authorization_source = InspectionAuthorizationSource.SIMULATED
+    elif runtime_settings.vision_gating_enabled:
+        approval = vision_gate_approval.status()
+        if not approval.approved:
+            raise RuntimeError(
+                "VISION_GATING_ENABLED requires a persisted empirical vision-gate approval. "
+                "Record approval with tools/approve_vision_gate.py first."
+            )
+        authorization_source = InspectionAuthorizationSource.PRODUCTION_VISION
+    else:
+        authorization_source = InspectionAuthorizationSource.HUMAN_CONFIRMED
+
     development_service: SimulatorDevelopmentService | None = None
-    refill_workflow: RefillWorkflow | None = None
-    dose_orchestrator: DoseOrchestrator | None = None
     simulated_clock_service: SimulatedDoseClockService | None = None
+    loader: LoadContainerWorkflow | None = None
+
+    pre_gate_confirmation = PreGateConfirmationService(
+        unit_of_work_factory=unit_of_work_factory,
+        clock=clock,
+        timeout_minutes=runtime_settings.pre_gate_confirmation_timeout_minutes,
+        notification=notification,
+    )
+
+    def synchronize_simulator_after_persistence() -> None:
+        if development_service is not None:
+            development_service.initialize_from_persistence()
+
+    def synchronize_loader_after_persistence() -> None:
+        if development_service is None:
+            return
+        development_service.force_handoff_state("AUTO")
+        development_service.initialize_from_persistence()
+
     if runtime_settings.simulation_mode:
-        device, simulation_controls = _compose_device(runtime_settings)
-        simulated_clock = SimulatedClock()
-        loader: LoadCompartmentWorkflow | None = None
+        assert isinstance(clock, SimulatedClock)
 
         def reset_simulation_persistent_state() -> None:
             database.reset_application_data()
+            with unit_of_work_factory() as uow:
+                uow.patients.save(
+                    Patient(
+                        patient_id=1,
+                        display_name="Patient 1",
+                        timezone="UTC",
+                        active=True,
+                    )
+                )
+                uow.commit()
             if loader is not None:
                 loader.clear()
-            simulated_clock.set(datetime.now(UTC))
+            clock.set(datetime.now(UTC))
 
         if simulation_controls is not None:
             development_service = SimulatorDevelopmentService(
@@ -212,52 +273,69 @@ def create_application(settings: Settings | None = None) -> FastAPI:
                 reset_persistent_state=reset_simulation_persistent_state,
             )
 
-        def synchronize_simulator_after_persistence() -> None:
-            if development_service is not None:
-                development_service.initialize_from_persistence()
-
-        def synchronize_loader_after_persistence() -> None:
-            if development_service is None:
-                return
-            development_service.force_handoff_state("AUTO")
-            development_service.initialize_from_persistence()
-
-        loader = LoadCompartmentWorkflow(
-            unit_of_work_factory=unit_of_work_factory,
-            device=device,
-            vision=vision,
-            on_persistence_changed=synchronize_loader_after_persistence,
-        )
-        refill_workflow = RefillWorkflow(
-            unit_of_work_factory=unit_of_work_factory,
-            loader=loader,
-        )
-
-        scheduling = SchedulingService(unit_of_work_factory, simulated_clock)
-        scheduled_dose_workflow = ScheduledDoseWorkflow(
-            unit_of_work_factory=unit_of_work_factory,
-            device=device,
-            vision=vision,
-            clock=simulated_clock,
-            on_persistence_changed=synchronize_simulator_after_persistence,
-        )
-        pickup_workflow = PickupWorkflow(
-            unit_of_work_factory=unit_of_work_factory,
-            device=device,
-            clock=simulated_clock,
-            on_persistence_changed=synchronize_simulator_after_persistence,
-        )
-        dose_orchestrator = DoseOrchestrator(
-            unit_of_work_factory=unit_of_work_factory,
-            clock=simulated_clock,
-            scheduling=scheduling,
-            scheduled_dose_workflow=scheduled_dose_workflow,
-            pickup_workflow=pickup_workflow,
-        )
-        simulated_clock_service = SimulatedDoseClockService(
-            simulated_clock,
-            dose_orchestrator,
-        )
+    loader = LoadContainerWorkflow(
+        unit_of_work_factory=unit_of_work_factory,
+        device=device,
+        vision=vision,
+        on_persistence_changed=synchronize_loader_after_persistence,
+    )
+    refill_workflow = RefillWorkflow(
+        unit_of_work_factory=unit_of_work_factory,
+        loader=loader,
+    )
+    scheduling = SchedulingService(unit_of_work_factory, clock)
+    storage_acceptance = ContainerStorageAcceptanceWorkflow(
+        unit_of_work_factory=unit_of_work_factory,
+        device=device,
+        vision=vision,
+        clock=clock,
+        horizon_hours=runtime_settings.future_dose_match_window_hours,
+        authorization_source=authorization_source,
+        on_persistence_changed=synchronize_simulator_after_persistence,
+    )
+    container_recovery = ContainerRecoveryWorkflow(
+        unit_of_work_factory=unit_of_work_factory,
+        device=device,
+    )
+    position_l_clearance = PositionLClearanceWorkflow(
+        unit_of_work_factory=unit_of_work_factory,
+        acceptance=storage_acceptance,
+        clock=clock,
+    )
+    scheduled_dose_workflow = ScheduledDoseWorkflow(
+        unit_of_work_factory=unit_of_work_factory,
+        device=device,
+        vision=vision,
+        clock=clock,
+        position_l_clearance=position_l_clearance,
+        pre_gate_confirmation=pre_gate_confirmation,
+        pre_gate_human_confirmation_required=(
+            runtime_settings.pre_gate_human_confirmation_required
+            and not runtime_settings.vision_gating_enabled
+        ),
+        inspection_authorization_source=authorization_source,
+        on_persistence_changed=synchronize_simulator_after_persistence,
+    )
+    pickup_workflow = PickupWorkflow(
+        unit_of_work_factory=unit_of_work_factory,
+        device=device,
+        clock=clock,
+        reminder_after_minutes=runtime_settings.pickup_reminder_minutes,
+        ambiguity_timeout_minutes=runtime_settings.pickup_ambiguity_timeout_minutes,
+        sensing_enabled=False,
+        on_persistence_changed=synchronize_simulator_after_persistence,
+    )
+    dose_orchestrator = DoseOrchestrator(
+        unit_of_work_factory=unit_of_work_factory,
+        clock=clock,
+        scheduling=scheduling,
+        scheduled_dose_workflow=scheduled_dose_workflow,
+        pickup_workflow=pickup_workflow,
+        assignment_release=AssignmentReleaseService(unit_of_work_factory, clock),
+    )
+    if runtime_settings.simulation_mode:
+        assert isinstance(clock, SimulatedClock)
+        simulated_clock_service = SimulatedDoseClockService(clock, dose_orchestrator)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -274,6 +352,11 @@ def create_application(settings: Settings | None = None) -> FastAPI:
         dose_orchestrator=dose_orchestrator,
         simulated_clock_service=simulated_clock_service,
         vision_status_service=vision_status_service,
+        medication_plan_workflow=medication_plan_workflow,
+        preparation_projection=preparation_projection,
+        storage_acceptance=storage_acceptance,
+        pre_gate_confirmation=pre_gate_confirmation,
+        container_recovery=container_recovery,
         lifespan=lifespan,
     )
 

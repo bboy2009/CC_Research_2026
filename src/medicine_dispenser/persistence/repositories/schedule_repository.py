@@ -22,8 +22,8 @@ class ScheduleRepository:
             """
             INSERT INTO schedule(
                 schedule_id, patient_id, medication_id, quantity, time_of_day,
-                recurrence_rule, start_date, timezone, end_date, active
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                recurrence_rule, start_date, timezone, end_date, prescription_id, active
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(schedule_id) DO UPDATE SET
                 patient_id = excluded.patient_id,
                 medication_id = excluded.medication_id,
@@ -33,6 +33,7 @@ class ScheduleRepository:
                 start_date = excluded.start_date,
                 timezone = excluded.timezone,
                 end_date = excluded.end_date,
+                prescription_id = excluded.prescription_id,
                 active = excluded.active
             """,
             (
@@ -45,6 +46,7 @@ class ScheduleRepository:
                 serialize_date(schedule.start_date),
                 schedule.timezone,
                 None if schedule.end_date is None else serialize_date(schedule.end_date),
+                schedule.prescription_id,
                 serialize_bool(schedule.active),
             ),
         )
@@ -55,6 +57,12 @@ class ScheduleRepository:
             (schedule_id,),
         ).fetchone()
         return None if row is None else self._from_row(row)
+
+    def next_id(self) -> int:
+        row = self._connection.execute(
+            "SELECT COALESCE(MAX(schedule_id), 0) + 1 AS next_id FROM schedule"
+        ).fetchone()
+        return int(row["next_id"])
 
     def list_all(self) -> tuple[Schedule, ...]:
         rows = self._connection.execute("SELECT * FROM schedule ORDER BY schedule_id").fetchall()
@@ -73,5 +81,6 @@ class ScheduleRepository:
             start_date=deserialize_date(str(row["start_date"])),
             timezone=str(row["timezone"]),
             end_date=None if end_date is None else deserialize_date(str(end_date)),
+            prescription_id=None if row["prescription_id"] is None else int(row["prescription_id"]),
             active=deserialize_bool(int(row["active"])),
         )

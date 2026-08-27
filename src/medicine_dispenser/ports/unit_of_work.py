@@ -5,13 +5,16 @@ from typing import Protocol, Self
 
 from medicine_dispenser.ports.repositories import (
     CarouselRepositoryPort,
-    CompartmentMedicationRepositoryPort,
-    CompartmentRepositoryPort,
+    ContainerMedicationRepositoryPort,
+    ContainerRepositoryPort,
+    DispenseGroupingDecisionRepositoryPort,
     DoseAssignmentRepositoryPort,
     EventRepositoryPort,
     MedicationRepositoryPort,
     PatientRepositoryPort,
     PlacementRepositoryPort,
+    PreGateConfirmationRepositoryPort,
+    PrescriptionRepositoryPort,
     ScheduledDoseRepositoryPort,
     ScheduleRepositoryPort,
 )
@@ -25,7 +28,16 @@ class UnitOfWork(Protocol):
     def medications(self) -> MedicationRepositoryPort: ...
 
     @property
+    def prescriptions(self) -> PrescriptionRepositoryPort: ...
+
+    @property
     def schedules(self) -> ScheduleRepositoryPort: ...
+
+    @property
+    def grouping_decisions(self) -> DispenseGroupingDecisionRepositoryPort: ...
+
+    @property
+    def pre_gate_confirmations(self) -> PreGateConfirmationRepositoryPort: ...
 
     @property
     def scheduled_doses(self) -> ScheduledDoseRepositoryPort: ...
@@ -34,10 +46,10 @@ class UnitOfWork(Protocol):
     def dose_assignments(self) -> DoseAssignmentRepositoryPort: ...
 
     @property
-    def compartments(self) -> CompartmentRepositoryPort: ...
+    def containers(self) -> ContainerRepositoryPort: ...
 
     @property
-    def compartment_medications(self) -> CompartmentMedicationRepositoryPort: ...
+    def container_medications(self) -> ContainerMedicationRepositoryPort: ...
 
     @property
     def placements(self) -> PlacementRepositoryPort: ...

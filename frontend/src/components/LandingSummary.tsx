@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 
 import type {
   AlertResponse,
-  CompartmentResponse,
+  ContainerResponse,
   DoseStatusItemResponse,
   DoseWorkflowOverviewResponse,
   MedicationResponse,
@@ -15,9 +15,11 @@ interface SummaryProps {
   alerts: AlertResponse[];
   medications: MedicationResponse[];
   schedules: ScheduleResponse[];
-  compartments: CompartmentResponse[];
+  containers: ContainerResponse[];
   doseWorkflow: DoseWorkflowOverviewResponse | null;
   onViewWorkflows: () => void;
+  onViewAll: () => void;
+  onAddNew: () => void;
 }
 
 interface ProjectedDoseItem {
@@ -146,13 +148,19 @@ function projectedDispenseEvents(
     .sort((a, b) => a.date.getTime() - b.date.getTime());
 }
 
-function compartmentMatchesEvent(
-  compartment: CompartmentResponse,
+function containerMatchesEvent(
+  container: ContainerResponse,
   event: ProjectedDispenseEvent,
 ) {
-  if (!compartment.active || compartment.lifecycle === "ERROR") return false;
+  if (
+    !container.active ||
+    container.content_validity !== "MATCHED" ||
+    container.assignment_state !== "ASSIGNED" ||
+    container.storage_outcome !== "ACCEPTED_ASSIGNED"
+  )
+    return false;
 
-  const actual = compartment.contents.filter((item) => item.quantity > 0);
+  const actual = container.contents.filter((item) => item.quantity > 0);
   if (actual.length !== event.items.length) return false;
 
   const actualByMedication = new Map(
@@ -164,8 +172,8 @@ function compartmentMatchesEvent(
   );
 }
 
-function eventIsLoaded(event: ProjectedDispenseEvent, compartments: CompartmentResponse[]) {
-  return compartments.some((compartment) => compartmentMatchesEvent(compartment, event));
+function eventIsLoaded(event: ProjectedDispenseEvent, containers: ContainerResponse[]) {
+  return containers.some((container) => containerMatchesEvent(container, event));
 }
 
 function eventLabel(event: ProjectedDispenseEvent) {
@@ -195,7 +203,7 @@ export function NextDoseSummary({
         <>
           <strong className="summary-card__primary">{formatDateTime(nextDose.dose.due_at)}</strong>
           <button className="summary-card__link" onClick={onViewWorkflows}>
-            {nextDose.compartment_id ? `Compartment ${nextDose.compartment_id}` : "Compartment not assigned"}
+            {nextDose.container_id ? `Container ${nextDose.container_id}` : "Container not assigned"}
           </button>
         </>
       ) : (
@@ -237,8 +245,9 @@ export function LatestAlertSummary({
 export function PrescriptionSummary({
   medications,
   schedules,
-  onViewWorkflows,
-}: Pick<SummaryProps, "medications" | "schedules" | "onViewWorkflows">) {
+  onViewAll,
+  onAddNew,
+}: Pick<SummaryProps, "medications" | "schedules" | "onViewAll" | "onAddNew">) {
   const medicationById = new Map(medications.map((item) => [item.medication_id, item]));
   const rows = schedules.filter((item) => item.active).slice(0, 4);
 
@@ -246,7 +255,7 @@ export function PrescriptionSummary({
     <section className="landing-card prescriptions-card">
       <div className="summary-card__heading">
         <span>PRESCRIPTIONS</span>
-        <button className="text-action" onClick={onViewWorkflows}>View All</button>
+        <button className="text-action" onClick={onViewAll}>View All</button>
       </div>
       <div className="prescription-list">
         {rows.length ? rows.map((schedule) => {
@@ -262,7 +271,7 @@ export function PrescriptionSummary({
           );
         }) : <p className="empty-summary">No prescriptions configured.</p>}
       </div>
-      <button className="summary-add-action" onClick={onViewWorkflows}>Add New</button>
+      <button className="summary-add-action" onClick={onAddNew}>Add New</button>
     </section>
   );
 }
@@ -270,12 +279,12 @@ export function PrescriptionSummary({
 export function ScheduleCalendar({
   schedules,
   medications,
-  compartments,
+  containers,
   doseWorkflow,
   onViewWorkflows,
 }: Pick<
   SummaryProps,
-  "schedules" | "medications" | "compartments" | "doseWorkflow" | "onViewWorkflows"
+  "schedules" | "medications" | "containers" | "doseWorkflow" | "onViewWorkflows"
 >) {
   const simulatedNow = useMemo(
     () => new Date(doseWorkflow?.now ?? new Date().toISOString()),
@@ -315,7 +324,7 @@ export function ScheduleCalendar({
   });
 
   const lastDispensed = latestDispensedDose(doseWorkflow?.doses ?? []);
-  const nextNotLoaded = projected.find((event) => !eventIsLoaded(event, compartments)) ?? null;
+  const nextNotLoaded = projected.find((event) => !eventIsLoaded(event, containers)) ?? null;
   const monthName = new Intl.DateTimeFormat(undefined, { month: "short", year: "numeric" }).format(viewDate);
 
   return (
@@ -335,7 +344,7 @@ export function ScheduleCalendar({
           const day = index + 1;
           const dateText = isoDate(year, monthIndex, day);
           const dayEvents = projectedByDate.get(dateText) ?? [];
-          const allLoaded = dayEvents.length > 0 && dayEvents.every((event) => eventIsLoaded(event, compartments));
+          const allLoaded = dayEvents.length > 0 && dayEvents.every((event) => eventIsLoaded(event, containers));
           const scheduledNotLoaded = dayEvents.length > 0 && !allLoaded;
           const dispensed = successfulDates.has(dateText);
           const failed = failedDates.has(dateText);
@@ -360,7 +369,7 @@ export function ScheduleCalendar({
         {lastDispensed ? (
           <button className="dose-summary-row" onClick={onViewWorkflows}>
             <strong>{formatDateTime(lastDispensed.due_at)}</strong>
-            <span>{lastDispensed.compartment_id ? `(Compartment ${lastDispensed.compartment_id})` : "Compartment not recorded"}</span>
+            <span>{lastDispensed.container_id ? `(Container ${lastDispensed.container_id})` : "Container not recorded"}</span>
           </button>
         ) : (
           <p className="empty-summary">No completed dispense recorded.</p>

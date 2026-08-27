@@ -1,11 +1,13 @@
-"""Central product-domain state values."""
+"""Central product-domain state values.
+
+Presentation colours are deliberately absent. GREEN/RED/YELLOW/GREY belong to
+read-model/UI projection, not persisted domain state.
+"""
 
 from enum import StrEnum
 
 
-class CompartmentLifecycle(StrEnum):
-    """Business lifecycle of a removable physical compartment."""
-
+class ContainerLifecycle(StrEnum):
     AVAILABLE_EMPTY = "AVAILABLE_EMPTY"
     LOADED = "LOADED"
     VERIFIED = "VERIFIED"
@@ -16,9 +18,60 @@ class CompartmentLifecycle(StrEnum):
     ERROR = "ERROR"
 
 
-class ScheduledDoseState(StrEnum):
-    """State of one concrete medication occurrence."""
+class ContainerContentValidity(StrEnum):
+    UNKNOWN = "UNKNOWN"
+    MATCHED = "MATCHED"
+    MISMATCHED = "MISMATCHED"
 
+
+class ContainerAssignmentState(StrEnum):
+    UNASSIGNED = "UNASSIGNED"
+    ASSIGNED = "ASSIGNED"
+
+
+class ContainerPlacementTrust(StrEnum):
+    UNTRUSTED = "UNTRUSTED"
+    ASSERTED = "ASSERTED"
+    SENSED = "SENSED"
+
+
+class IdentityProvenance(StrEnum):
+    UNKNOWN = "UNKNOWN"
+    ASSERTED = "ASSERTED"
+    SENSED = "SENSED"
+
+
+class InspectionAuthorizationSource(StrEnum):
+    """Evidence source that authorized an inspection decision.
+
+    HUMAN_CONFIRMED is the explicit pre-production-vision-gate mode. A
+    production model result may be recorded as advisory evidence without being
+    the authorizing source until the empirical validation gate is enabled.
+    """
+
+    UNKNOWN = "UNKNOWN"
+    HUMAN_CONFIRMED = "HUMAN_CONFIRMED"
+    PRODUCTION_VISION = "PRODUCTION_VISION"
+    SIMULATED = "SIMULATED"
+
+
+class DispenseGroupingMode(StrEnum):
+    TOGETHER = "TOGETHER"
+    SEPARATE = "SEPARATE"
+
+
+class StorageMatchMode(StrEnum):
+    MANUAL = "MANUAL"
+    AUTOMATIC = "AUTOMATIC"
+
+
+class StorageAcceptanceOutcome(StrEnum):
+    ACCEPTED_ASSIGNED = "ACCEPTED_ASSIGNED"
+    ACCEPTED_UNASSIGNED = "ACCEPTED_UNASSIGNED"
+    REJECTED = "REJECTED"
+
+
+class ScheduledDoseState(StrEnum):
     SCHEDULED = "SCHEDULED"
     PREPARING = "PREPARING"
     WAITING_FOR_ACCESS = "WAITING_FOR_ACCESS"
@@ -26,18 +79,19 @@ class ScheduledDoseState(StrEnum):
     INSPECTING = "INSPECTING"
     VERIFIED = "VERIFIED"
     POSITIONING_HANDOFF = "POSITIONING_HANDOFF"
-    READY_FOR_PICKUP = "READY_FOR_PICKUP"  # legacy pre-V4 presentation state
+    READY_FOR_PICKUP = "READY_FOR_PICKUP"
     DISPENSED = "DISPENSED"
     COLLECTED = "COLLECTED"
     NOT_COLLECTED = "NOT_COLLECTED"
     AMBIGUOUS_PICKUP = "AMBIGUOUS_PICKUP"
     BLOCKED = "BLOCKED"
     FAILED = "FAILED"
+    MISSED = "MISSED"
+    CANCELLED = "CANCELLED"
+    NEEDS_REVIEW = "NEEDS_REVIEW"
 
 
-class StationLHandoffState(StrEnum):
-    """Physical safety/presence state at fixed Station L."""
-
+class PositionLHandoffState(StrEnum):
     EMPTY = "EMPTY"
     FULLY_PRESENT = "FULLY_PRESENT"
     UNSAFE_PARTIAL = "UNSAFE_PARTIAL"
@@ -45,25 +99,33 @@ class StationLHandoffState(StrEnum):
 
 
 class InspectionOutcome(StrEnum):
-    """High-level result of a medication inspection."""
-
     MATCH = "MATCH"
     MISMATCH = "MISMATCH"
     AMBIGUOUS = "AMBIGUOUS"
     UNKNOWN = "UNKNOWN"
 
 
-class PickupOutcome(StrEnum):
-    """Outcome of pickup/removal evidence evaluation."""
+class PreGateConfirmationState(StrEnum):
+    PENDING = "PENDING"
+    CONFIRMED = "CONFIRMED"
+    REJECTED = "REJECTED"
+    TIMED_OUT = "TIMED_OUT"
+    ABORTED = "ABORTED"
 
+
+class PickupEvidenceSource(StrEnum):
+    CAREGIVER_ASSERTED = "CAREGIVER_ASSERTED"
+    SENSED = "SENSED"
+    PRESUMED = "PRESUMED"
+
+
+class PickupOutcome(StrEnum):
     COLLECTED = "COLLECTED"
     NOT_COLLECTED = "NOT_COLLECTED"
     AMBIGUOUS = "AMBIGUOUS"
 
 
 class AlertSeverity(StrEnum):
-    """Severity used by product alerts."""
-
     INFO = "INFO"
     WARNING = "WARNING"
     ERROR = "ERROR"
@@ -71,8 +133,11 @@ class AlertSeverity(StrEnum):
 
 
 class AlertState(StrEnum):
-    """Lifecycle state of an alert."""
-
     ACTIVE = "ACTIVE"
     ACKNOWLEDGED = "ACKNOWLEDGED"
     RESOLVED = "RESOLVED"
+
+
+# Historical aliases only. New production code must use the canonical names above.
+CompartmentLifecycle = ContainerLifecycle
+StationLHandoffState = PositionLHandoffState

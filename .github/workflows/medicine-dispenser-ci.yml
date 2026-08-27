@@ -83,6 +83,9 @@ jobs:
       - name: Mypy
         run: python -m mypy src/medicine_dispenser tests
 
+      - name: Requirements traceability lint
+        run: python tools/lint_requirements.py
+
       - name: Pytest
         run: |
           python -m pytest \

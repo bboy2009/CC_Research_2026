@@ -18,40 +18,48 @@ from medicine_dispenser.application import (
     SchedulingService,
     SimulatorDevelopmentService,
 )
-from medicine_dispenser.domain.enums import CompartmentLifecycle, ScheduledDoseState, Station
+from medicine_dispenser.domain.enums import (
+    BasePosition,
+    CompartmentLifecycle,
+    ContainerContentValidity,
+    ScheduledDoseState,
+    StorageAcceptanceOutcome,
+)
 from medicine_dispenser.domain.models import (
     CarouselPose,
     CarrierPosition,
     CompartmentMedication,
     CompartmentPlacement,
+    DoseAssignment,
     Medication,
     Patient,
     RemovableCompartment,
     Schedule,
+    ScheduledDose,
 )
 from medicine_dispenser.persistence import Database, SqliteUnitOfWork
 from medicine_dispenser.ports.vision_port import VerificationDecision, VerificationResult
 
 
 class _MatchingVision:
-    def verify_compartment_identity(
+    def verify_container_identity(
         self,
         *,
         expected_c_id: str,
-        station: Station,
+        base_position: BasePosition,
         image_reference: str | None = None,
     ) -> VerificationResult:
-        del expected_c_id, station, image_reference
+        del expected_c_id, base_position, image_reference
         return VerificationResult(VerificationDecision.MATCH)
 
     def verify_medication(
         self,
         *,
         expected_contents: Sequence[CompartmentMedication],
-        station: Station,
+        base_position: BasePosition,
         image_reference: str | None = None,
     ) -> VerificationResult:
-        del expected_contents, station, image_reference
+        del expected_contents, base_position, image_reference
         return VerificationResult(VerificationDecision.MATCH)
 
 
@@ -79,9 +87,18 @@ def test_m4_v4b_dose_runs_unchanged_through_serial_firmware_simulator(
                 timezone="Asia/Jakarta",
             )
         )
-        uow.compartments.save(RemovableCompartment("C-1", lifecycle=CompartmentLifecycle.VERIFIED))
+        uow.compartments.save(
+            RemovableCompartment(
+                "C-1",
+                lifecycle=CompartmentLifecycle.VERIFIED,
+                content_validity=ContainerContentValidity.MATCHED,
+                storage_outcome=StorageAcceptanceOutcome.ACCEPTED_ASSIGNED,
+            )
+        )
         uow.placements.save(CompartmentPlacement("C-1", CarrierPosition(1)))
         uow.compartment_medications.save(CompartmentMedication("C-1", 1, 1))
+        uow.scheduled_doses.save(ScheduledDose(1, 1, datetime(2026, 8, 24, 1, 0, tzinfo=UTC)))
+        uow.dose_assignments.save(DoseAssignment(1, 1, "C-1"))
         uow.carousel.save(CarouselPose.home())
         uow.commit()
 
@@ -106,6 +123,7 @@ def test_m4_v4b_dose_runs_unchanged_through_serial_firmware_simulator(
         device=device,
         vision=_MatchingVision(),
         clock=clock,
+        pre_gate_human_confirmation_required=False,
         on_persistence_changed=sync,
     )
     orchestrator = DoseOrchestrator(
@@ -124,7 +142,7 @@ def test_m4_v4b_dose_runs_unchanged_through_serial_firmware_simulator(
     clock.advance(timedelta(minutes=1))
     result = orchestrator.tick()
 
-    assert result.created_dose_ids == (1,)
+    assert result.created_dose_ids == ()
     with factory() as uow:
         dose = uow.scheduled_doses.get(1)
         placement = uow.placements.get_for_compartment("C-1")

@@ -1561,3 +1561,17 @@ Stateful V3 Simulator   Simulated Vision
 ```
 
 This provides a solid simulated product foundation for the next phase: scheduled-dose orchestration in M4 and production vision integration in M5.
+
+## Current mechanical terminology
+
+Production-facing code and UI use the PrototypeDesign terminology migration:
+
+- **Base Position A-L**: fixed locations on the static Base Assembly.
+- **Carrier Slot 1-12**: indexed locations on the rotating Carrier.
+- **Container / Container ID**: removable medication-holding object and its persistent identity.
+
+The invariant is `Container ID != Carrier Slot != Base Position`. Historical migrations and compatibility aliases may retain pre-migration names so existing databases and M0-M6 integrations remain readable while the semantic migration is completed.
+
+## Current M6.5 baseline
+
+For the current Milestone M6.5 implementation scope and validation status, see `M6_5_IMPLEMENTATION_STATUS.md`. This package follows the v5 documentation baseline and does not retain earlier generated M6.5A/B/C snapshots.

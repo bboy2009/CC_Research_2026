@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Protocol
 
-from medicine_dispenser.domain.enums import Station
+from medicine_dispenser.domain.enums import BasePosition
 
 
 @dataclass(frozen=True, slots=True)
@@ -14,7 +14,7 @@ class CapturedImage:
     extension: str
     mime_type: str
     image_bytes: bytes
-    station: Station
+    base_position: BasePosition
 
 
 class CameraCaptureError(RuntimeError):
@@ -24,4 +24,4 @@ class CameraCaptureError(RuntimeError):
 class CameraPort(Protocol):
     """Capture one image from the camera observing a fixed base slot."""
 
-    def capture(self, station: Station) -> CapturedImage: ...
+    def capture(self, base_position: BasePosition) -> CapturedImage: ...

@@ -1,4 +1,4 @@
-"""Empirical M5 vision-validation metrics over labelled compartment images."""
+"""Empirical M5 vision-validation metrics over labelled container images."""
 
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from medicine_dispenser.domain.enums import Station
-from medicine_dispenser.domain.models import CompartmentMedication
+from medicine_dispenser.domain.enums import BasePosition
+from medicine_dispenser.domain.models import ContainerMedication
 from medicine_dispenser.ports.vision_port import VerificationDecision, VisionPort
 
 
@@ -31,7 +31,7 @@ class MedicationMetric:
 
 @dataclass(frozen=True, slots=True)
 class VisionValidationThresholds:
-    minimum_whole_compartment_exact_match: float
+    minimum_whole_container_exact_match: float
     minimum_per_medication_precision: float
     minimum_per_medication_recall: float
     minimum_per_medication_count_exact_rate: float
@@ -61,7 +61,7 @@ class VisionValidationReport:
     ambiguous_cases: int
     unknown_cases: int
     unavailable_cases: int
-    whole_compartment_exact_match_rate: float
+    whole_container_exact_match_rate: float
     medication_metrics: tuple[MedicationMetric, ...]
     thresholds: VisionValidationThresholds | None
     passes_thresholds: bool | None
@@ -92,8 +92,8 @@ class VisionValidationRunner:
         for case in cases:
             medication_ids.update(case.expected_counts)
             expected = tuple(
-                CompartmentMedication(
-                    compartment_id="C-999999",
+                ContainerMedication(
+                    container_id="C-999999",
                     medication_id=medication_id,
                     quantity=quantity,
                 )
@@ -101,7 +101,7 @@ class VisionValidationRunner:
             )
             verification = self._vision.verify_medication(
                 expected_contents=expected,
-                station=Station.A,
+                base_position=BasePosition.A,
                 image_reference=str(case.image_path),
             )
             decisions[verification.decision] += 1
@@ -141,7 +141,7 @@ class VisionValidationRunner:
             ambiguous_cases=decisions[VerificationDecision.AMBIGUOUS],
             unknown_cases=decisions[VerificationDecision.UNKNOWN],
             unavailable_cases=decisions[VerificationDecision.UNAVAILABLE],
-            whole_compartment_exact_match_rate=exact_rate,
+            whole_container_exact_match_rate=exact_rate,
             medication_metrics=metrics,
             thresholds=thresholds,
             passes_thresholds=passes,
@@ -226,7 +226,7 @@ def _passes(
     metrics: tuple[MedicationMetric, ...],
     thresholds: VisionValidationThresholds,
 ) -> bool:
-    if exact_rate < thresholds.minimum_whole_compartment_exact_match:
+    if exact_rate < thresholds.minimum_whole_container_exact_match:
         return False
     return all(
         metric.precision >= thresholds.minimum_per_medication_precision

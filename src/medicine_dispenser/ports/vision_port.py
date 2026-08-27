@@ -1,12 +1,12 @@
-"""Application-facing medication and compartment verification port."""
+"""Application-facing medication and container verification port."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Protocol
 
-from medicine_dispenser.domain.enums import Station
-from medicine_dispenser.domain.models import CompartmentMedication
+from medicine_dispenser.domain.enums import BasePosition
+from medicine_dispenser.domain.models import ContainerMedication
 
 
 class VerificationDecision(StrEnum):
@@ -51,18 +51,18 @@ class VisionPort(Protocol):
     loading or scheduled-dispense workflows.
     """
 
-    def verify_compartment_identity(
+    def verify_container_identity(
         self,
         *,
         expected_c_id: str,
-        station: Station,
+        base_position: BasePosition,
         image_reference: str | None = None,
     ) -> VerificationResult: ...
 
     def verify_medication(
         self,
         *,
-        expected_contents: Sequence[CompartmentMedication],
-        station: Station,
+        expected_contents: Sequence[ContainerMedication],
+        base_position: BasePosition,
         image_reference: str | None = None,
     ) -> VerificationResult: ...

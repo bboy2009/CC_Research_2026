@@ -20,7 +20,7 @@ function phaseLabel(phase: string) {
 export function GuidedRefill({ device, onChanged }: Props) {
   const [overview, setOverview] = useState<RefillOverviewResponse | null>(null);
   const [medications, setMedications] = useState<MedicationResponse[]>([]);
-  const [compartmentId, setCompartmentId] = useState("C-1");
+  const [containerId, setContainerId] = useState("C-1");
   const [medicationId, setMedicationId] = useState(1);
   const [quantity, setQuantity] = useState(1);
   const [newMedicationName, setNewMedicationName] = useState("Demo medication");
@@ -69,7 +69,7 @@ export function GuidedRefill({ device, onChanged }: Props) {
       <div className="workflow-card__header">
         <div>
           <span className="eyebrow">Caregiver workflow</span>
-          <h2>Load / refill compartment</h2>
+          <h2>Load / refill container</h2>
         </div>
         {active ? <span className="workflow-phase">{phaseLabel(active.phase)}</span> : <span className="workflow-phase workflow-phase--idle">READY TO START</span>}
       </div>
@@ -80,8 +80,8 @@ export function GuidedRefill({ device, onChanged }: Props) {
         <div className="workflow-start-grid">
           <div className="workflow-fields">
             <label>
-              Compartment C-ID
-              <input value={compartmentId} onChange={(event) => setCompartmentId(event.target.value)} />
+              Container C-ID
+              <input value={containerId} onChange={(event) => setContainerId(event.target.value)} />
             </label>
             <label>
               Medication
@@ -100,7 +100,7 @@ export function GuidedRefill({ device, onChanged }: Props) {
             <button
               className="primary-action"
               disabled={busy || medications.length === 0 || device?.state !== "READY"}
-              onClick={() => run(() => api.refillStart({ compartment_id: compartmentId, contents: [{ medication_id: medicationId, quantity }] }))}
+              onClick={() => run(() => api.refillStart({ container_id: containerId, contents: [{ medication_id: medicationId, quantity }] }))}
             >
               Start guided load
             </button>
@@ -110,8 +110,8 @@ export function GuidedRefill({ device, onChanged }: Props) {
             <strong>Needs return / refill</strong>
             <div className="candidate-list">
               {(overview?.needs_refill ?? []).length === 0 ? <span>None currently recorded.</span> : overview?.needs_refill.map((item) => (
-                <button key={item.compartment_id} className="candidate-chip" onClick={() => setCompartmentId(item.compartment_id)}>
-                  {item.compartment_id} · {item.lifecycle}
+                <button key={item.container_id} className="candidate-chip" onClick={() => setContainerId(item.container_id)}>
+                  {item.container_id} · {item.lifecycle}
                 </button>
               ))}
             </div>
@@ -132,9 +132,9 @@ export function GuidedRefill({ device, onChanged }: Props) {
       ) : (
         <div className="workflow-active">
           <div className="workflow-progress">
-            <div><span>Compartment</span><strong>{active.compartment_id}</strong></div>
-            <div><span>Station L target</span><strong>{active.target_position_code}</strong></div>
-            <div><span>Station L state</span><strong>{active.station_l_state}</strong></div>
+            <div><span>Container</span><strong>{active.container_id}</strong></div>
+            <div><span>Position L target</span><strong>{active.target_slot_code}</strong></div>
+            <div><span>Position L state</span><strong>{active.position_l_state}</strong></div>
             <div><span>Expected</span><strong>{active.requested_contents.map((item) => `${item.medication_name} × ${item.quantity}`).join(", ")}</strong></div>
           </div>
 
@@ -160,7 +160,7 @@ export function GuidedRefill({ device, onChanged }: Props) {
             ) : null}
             {(active.phase === "COMPLETED" || active.phase === "COMPLETED_REPOSITION_FAILED") ? (
               <button className="primary-action" disabled={busy} onClick={() => run(() => api.refillClear())}>
-                Load another compartment
+                Load another container
               </button>
             ) : null}
             <button className="secondary-action" disabled={busy} onClick={() => run(() => api.refillClear())}>

@@ -1,4 +1,4 @@
-"""Auditable product event models used by later application workflows."""
+"""Auditable product event models used by application workflows."""
 
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -6,9 +6,12 @@ from datetime import datetime
 from medicine_dispenser.domain.enums import (
     AlertSeverity,
     AlertState,
+    BasePosition,
+    IdentityProvenance,
+    InspectionAuthorizationSource,
     InspectionOutcome,
+    PickupEvidenceSource,
     PickupOutcome,
-    Station,
 )
 from medicine_dispenser.domain.errors import DomainValidationError
 from medicine_dispenser.domain.models._validation import (
@@ -16,75 +19,91 @@ from medicine_dispenser.domain.models._validation import (
     require_positive,
     require_timezone_aware,
 )
-from medicine_dispenser.domain.models.compartment import RemovableCompartment
+from medicine_dispenser.domain.models.actor import SYSTEM_ACTOR, ActorContext
+from medicine_dispenser.domain.models.container import Container
 
 
 @dataclass(frozen=True, slots=True)
 class InspectionEvent:
-    """Medication/compartment inspection evidence at a fixed station."""
-
     inspection_event_id: int
-    compartment_id: str
-    station: Station
+    container_id: str
+    base_position: BasePosition
     outcome: InspectionOutcome
     occurred_at: datetime
     scheduled_dose_id: int | None = None
     evidence_reference: str | None = None
+    advisory_outcome: InspectionOutcome | None = None
+    authorization_source: InspectionAuthorizationSource = (
+        InspectionAuthorizationSource.HUMAN_CONFIRMED
+    )
+    identity_provenance: IdentityProvenance = IdentityProvenance.ASSERTED
+    actor: ActorContext = SYSTEM_ACTOR
 
     def __post_init__(self) -> None:
         require_positive(self.inspection_event_id, "inspection_event_id")
-        object.__setattr__(self, "compartment_id", RemovableCompartment(self.compartment_id).c_id)
+        object.__setattr__(self, "container_id", Container(self.container_id).c_id)
         require_timezone_aware(self.occurred_at, "occurred_at")
         if self.scheduled_dose_id is not None:
             require_positive(self.scheduled_dose_id, "scheduled_dose_id")
 
+    @property
+    def station(self) -> BasePosition:  # historical compatibility
+        return self.base_position
+
 
 @dataclass(frozen=True, slots=True)
 class PresentationEvent:
-    """Record that a compartment was presented at Station L for pickup."""
-
     presentation_event_id: int
     scheduled_dose_id: int
-    compartment_id: str
+    container_id: str
     occurred_at: datetime
-    station: Station = Station.L
+    base_position: BasePosition = BasePosition.L
 
     def __post_init__(self) -> None:
         require_positive(self.presentation_event_id, "presentation_event_id")
         require_positive(self.scheduled_dose_id, "scheduled_dose_id")
-        object.__setattr__(self, "compartment_id", RemovableCompartment(self.compartment_id).c_id)
+        object.__setattr__(self, "container_id", Container(self.container_id).c_id)
         require_timezone_aware(self.occurred_at, "occurred_at")
-        if self.station is not Station.L:
-            raise DomainValidationError("PresentationEvent must occur at Station L.")
+        if self.base_position is not BasePosition.L:
+            raise DomainValidationError("PresentationEvent must occur at Base Position L.")
+
+    @property
+    def station(self) -> BasePosition:  # historical compatibility
+        return self.base_position
 
 
 @dataclass(frozen=True, slots=True)
 class PickupEvent:
-    """Record the evaluated evidence for presented-compartment pickup."""
-
     pickup_event_id: int
     scheduled_dose_id: int
-    compartment_id: str
+    container_id: str
     outcome: PickupOutcome
     occurred_at: datetime
+    evidence_source: PickupEvidenceSource = PickupEvidenceSource.CAREGIVER_ASSERTED
+    actor: ActorContext = SYSTEM_ACTOR
 
     def __post_init__(self) -> None:
         require_positive(self.pickup_event_id, "pickup_event_id")
         require_positive(self.scheduled_dose_id, "scheduled_dose_id")
-        object.__setattr__(self, "compartment_id", RemovableCompartment(self.compartment_id).c_id)
+        object.__setattr__(self, "container_id", Container(self.container_id).c_id)
         require_timezone_aware(self.occurred_at, "occurred_at")
 
 
 @dataclass(frozen=True, slots=True)
 class Alert:
-    """Product alert exposed to a local/remote user interface."""
-
     alert_id: int
     alert_type: str
     severity: AlertSeverity
     message: str
     created_at: datetime
     state: AlertState = AlertState.ACTIVE
+    actor: ActorContext = SYSTEM_ACTOR
+    related_event_key: str | None = None
+    impact: str | None = None
+    reason: str | None = None
+    device_action: str | None = None
+    user_action: str | None = None
+    recovery_target: str | None = None
 
     def __post_init__(self) -> None:
         require_positive(self.alert_id, "alert_id")
@@ -95,12 +114,11 @@ class Alert:
 
 @dataclass(frozen=True, slots=True)
 class SystemEvent:
-    """General auditable application/device event."""
-
     system_event_id: int
     event_type: str
     occurred_at: datetime
     details: dict[str, str] = field(default_factory=dict)
+    actor: ActorContext = SYSTEM_ACTOR
 
     def __post_init__(self) -> None:
         require_positive(self.system_event_id, "system_event_id")

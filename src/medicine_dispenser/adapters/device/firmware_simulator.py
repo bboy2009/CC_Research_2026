@@ -16,12 +16,12 @@ from medicine_dispenser.adapters.device.serial_protocol import (
     decode_request,
     encode_response,
 )
-from medicine_dispenser.domain.enums import Station, StationLHandoffState
+from medicine_dispenser.domain.enums import BasePosition, PositionLHandoffState
 from medicine_dispenser.domain.errors import DomainValidationError
 from medicine_dispenser.domain.models import (
     CarouselPose,
-    CarrierPosition,
-    CompartmentPlacement,
+    CarrierSlot,
+    ContainerPlacement,
 )
 from medicine_dispenser.ports.device_port import DeviceFault, DeviceOperationError, DeviceStatus
 from medicine_dispenser.simulator.carousel_simulator import CarouselSimulator
@@ -132,10 +132,13 @@ class FirmwareProtocolSimulator:
                 return self._carousel.get_status()
             case ProtocolCommand.HOME:
                 return self._carousel.home()
-            case ProtocolCommand.MOVE_POSITION_TO_SLOT:
-                position = CarrierPosition(_required_int(arguments, "position"))
-                slot = Station(_required_string(arguments, "slot").upper())
-                return self._carousel.move_position_to_station(position, slot)
+            case ProtocolCommand.MOVE_CARRIER_SLOT_TO_BASE_POSITION:
+                carrier_slot = CarrierSlot(_required_int(arguments, "carrier_slot"))
+                base_position = BasePosition(_required_string(arguments, "base_position").upper())
+                return self._carousel.move_carrier_slot_to_base_position(
+                    carrier_slot,
+                    base_position,
+                )
             case ProtocolCommand.ROTATE_CW_ONE_INDEX:
                 return self._carousel.rotate_clockwise()
             case ProtocolCommand.ROTATE_CCW_ONE_INDEX:
@@ -145,9 +148,9 @@ class FirmwareProtocolSimulator:
                 return self._carousel.light_on() if on else self._carousel.light_off()
             case ProtocolCommand.RECOVER:
                 return self._carousel.recover()
-            case ProtocolCommand.EJECT_AT_L:
-                position = CarrierPosition(_required_int(arguments, "position"))
-                return self._carousel.eject_position_at_l(position)
+            case ProtocolCommand.EJECT_AT_POSITION_L:
+                carrier_slot = CarrierSlot(_required_int(arguments, "carrier_slot"))
+                return self._carousel.eject_carrier_slot_at_position_l(carrier_slot)
         raise ValueError(f"Unsupported command: {request.command.value}")
 
     def _error(
@@ -176,7 +179,7 @@ class FirmwareSimulatorControls:
     def synchronize(
         self,
         pose: CarouselPose,
-        placements: Sequence[CompartmentPlacement],
+        placements: Sequence[ContainerPlacement],
     ) -> DeviceStatus:
         return self._firmware.carousel.synchronize(pose, placements)
 
@@ -185,7 +188,7 @@ class FirmwareSimulatorControls:
 
     def force_handoff_state(
         self,
-        state: StationLHandoffState | None,
+        state: PositionLHandoffState | None,
     ) -> DeviceStatus:
         return self._firmware.carousel.force_handoff_state(state)
 
@@ -193,7 +196,8 @@ class FirmwareSimulatorControls:
 def _status_payload(status: DeviceStatus) -> dict[str, object]:
     return {
         "state": status.state.value,
-        "position_at_slot_l": status.pose.position_at_slot_l.index,
+        "carrier_slot_at_position_l": status.pose.slot_at_position_l.index,
+        "position_at_slot_l": status.pose.slot_at_position_l.index,  # legacy v1 field
         "handoff_state": status.handoff_state.value,
         "lights_on": status.lights_on,
         "active_fault": None if status.active_fault is None else status.active_fault.value,

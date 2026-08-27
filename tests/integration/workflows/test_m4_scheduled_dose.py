@@ -15,18 +15,23 @@ from medicine_dispenser.application import (
 )
 from medicine_dispenser.domain.enums import (
     CompartmentLifecycle,
+    ContainerContentValidity,
     ScheduledDoseState,
     StationLHandoffState,
+    StorageAcceptanceOutcome,
 )
 from medicine_dispenser.domain.models import (
+    ActorContext,
     CarouselPose,
     CarrierPosition,
     CompartmentMedication,
     CompartmentPlacement,
+    DoseAssignment,
     Medication,
     Patient,
     RemovableCompartment,
     Schedule,
+    ScheduledDose,
 )
 from medicine_dispenser.persistence import Database, SqliteUnitOfWork
 from medicine_dispenser.ports.vision_port import VerificationDecision
@@ -68,10 +73,21 @@ def _build_scenario(
             )
         for index, c_id in enumerate(compartments, start=1):
             uow.compartments.save(
-                RemovableCompartment(c_id, lifecycle=CompartmentLifecycle.VERIFIED)
+                RemovableCompartment(
+                    c_id,
+                    lifecycle=CompartmentLifecycle.VERIFIED,
+                    content_validity=ContainerContentValidity.MATCHED,
+                    storage_outcome=StorageAcceptanceOutcome.ACCEPTED_ASSIGNED,
+                )
             )
             uow.placements.save(CompartmentPlacement(c_id, CarrierPosition(index)))
             uow.compartment_medications.save(CompartmentMedication(c_id, 1, 1))
+        for schedule_id in range(1, schedules + 1):
+            due_at = datetime(2026, 8, 18, 1, schedule_id - 1, tzinfo=UTC)
+            uow.scheduled_doses.save(ScheduledDose(schedule_id, schedule_id, due_at))
+            uow.dose_assignments.save(
+                DoseAssignment(schedule_id, schedule_id, compartments[schedule_id - 1])
+            )
         uow.carousel.save(CarouselPose(CarrierPosition(1)))
         uow.commit()
 
@@ -95,6 +111,7 @@ def _build_scenario(
         device=device,
         vision=vision,
         clock=clock,
+        pre_gate_human_confirmation_required=False,
         on_persistence_changed=sync,
     )
     pickup = PickupWorkflow(
@@ -118,7 +135,7 @@ def test_due_to_station_a_to_l_to_collected(tmp_path: Path) -> None:
 
     clock.advance(timedelta(minutes=1))
     result = orchestrator.tick()
-    assert result.created_dose_ids == (1,)
+    assert result.created_dose_ids == ()
 
     with SqliteUnitOfWork(database) as uow:
         dose = uow.scheduled_doses.get(1)
@@ -127,14 +144,16 @@ def test_due_to_station_a_to_l_to_collected(tmp_path: Path) -> None:
         presentations = tuple(uow.events.list_presentations())
 
     assert dose is not None and dose.state is ScheduledDoseState.DISPENSED
-    assert assignment is not None and assignment.compartment_id == "C-1"
+    assert assignment is not None and assignment.container_id == "C-1"
     assert inspections[-1].station.value == "A"
-    assert presentations[-1].compartment_id == "C-1"
-    assert device.get_status().pose.position_at_station_a.index == 2
+    assert presentations[-1].container_id == "C-1"
+    assert device.get_status().pose.slot_at_position_a.index == 2
 
     device.force_handoff_state(StationLHandoffState.EMPTY)
-    pickup_result = orchestrator.tick()
-    assert pickup_result.resolved_pickup_ids == (1,)
+    collected_id = orchestrator.mark_collected(
+        1, ActorContext(actor_id="caregiver-test", role="CAREGIVER")
+    )
+    assert collected_id == 1
 
     with SqliteUnitOfWork(database) as uow:
         dose = uow.scheduled_doses.get(1)
@@ -167,6 +186,10 @@ def test_occupied_station_l_preserves_later_due_dose(tmp_path: Path) -> None:
     assert doses[1].state is ScheduledDoseState.WAITING_FOR_ACCESS
 
     device.force_handoff_state(StationLHandoffState.EMPTY)
+    orchestrator.mark_collected(
+        doses[0].scheduled_dose_id,
+        ActorContext(actor_id="caregiver-test", role="CAREGIVER"),
+    )
     orchestrator.tick()
 
     with SqliteUnitOfWork(database) as uow:
@@ -220,5 +243,7 @@ def test_not_collected_keeps_later_due_waiting(tmp_path: Path) -> None:
     with SqliteUnitOfWork(database) as uow:
         doses = tuple(uow.scheduled_doses.list_all())
 
-    assert doses[0].state is ScheduledDoseState.NOT_COLLECTED
-    assert doses[1].state is ScheduledDoseState.DISPENSED
+    # Without validated pickup sensing, collection is caregiver-asserted.
+    # Six minutes is below both the 30-minute reminder and 120-minute ambiguity timeout.
+    assert doses[0].state is ScheduledDoseState.DISPENSED
+    assert doses[1].state is ScheduledDoseState.WAITING_FOR_ACCESS

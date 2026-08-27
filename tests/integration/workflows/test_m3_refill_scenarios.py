@@ -42,7 +42,7 @@ def test_initial_c1_to_c11_loading_and_out_of_order_refill(tmp_path: Path) -> No
     )
 
     def load(c_id: str) -> None:
-        loader.begin(compartment_id=c_id, contents=[(1, 1)])
+        loader.begin(container_id=c_id, contents=[(1, 1)])
         development.force_handoff_state("FULLY_PRESENT")
         loader.observe_insertion()
         result = loader.verify_and_complete()
@@ -54,7 +54,7 @@ def test_initial_c1_to_c11_loading_and_out_of_order_refill(tmp_path: Path) -> No
 
     with factory() as uow:
         initial = {
-            item.compartment_id: item.carrier_position.index for item in uow.placements.list_all()
+            item.container_id: item.carrier_position.index for item in uow.placements.list_all()
         }
     assert len(initial) == 11
     assert len(set(initial.values())) == 11
@@ -67,7 +67,7 @@ def test_initial_c1_to_c11_loading_and_out_of_order_refill(tmp_path: Path) -> No
         with factory() as uow:
             placement = uow.placements.get_for_compartment(c_id)
             assert placement is not None
-        development.move(position=placement.carrier_position.index, station=Station.L.value)
+        development.move(slot=placement.carrier_position.index, base_position=Station.L.value)
         development.remove_compartment()
 
     # Refill in the requested arbitrary C-ID subset order. The workflow never assumes
@@ -77,7 +77,7 @@ def test_initial_c1_to_c11_loading_and_out_of_order_refill(tmp_path: Path) -> No
 
     with factory() as uow:
         final = {
-            item.compartment_id: item.carrier_position.index for item in uow.placements.list_all()
+            item.container_id: item.carrier_position.index for item in uow.placements.list_all()
         }
 
     assert len(final) == 11

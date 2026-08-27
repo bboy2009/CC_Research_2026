@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 type EnvironmentName = Literal[
@@ -68,11 +68,65 @@ class Settings(BaseSettings):
     vision_evidence_directory: Path = Path("data/medicine_dispenser/vision/evidence")
     vision_generate_annotations: bool = True
 
+    # M6.5 scheduling/storage policy. Horizon is measured from completion of the
+    # current acceptance inspection. Exactly 48 hours is eligible.
+    future_dose_match_window_hours: int = Field(default=48, ge=1, le=168)
+    pickup_reminder_minutes: int = Field(default=30, ge=0, le=1440)
+    pickup_ambiguity_timeout_minutes: int = Field(default=120, ge=1, le=10080)
+    position_l_collection_grace_minutes: int = Field(default=0, ge=0, le=1440)
+    position_l_clearance_timeout_seconds: int = Field(default=120, ge=1, le=3600)
+    pre_gate_confirmation_timeout_minutes: int = Field(default=15, ge=1, le=1440)
+    # Until empirical production-vision validation is approved, physical release
+    # requires a bounded caregiver confirmation at Base Position A.
+    pre_gate_human_confirmation_required: bool = True
+
+    @property
+    def pickup_grace_period_minutes(self) -> int:
+        """Historical alias; M6.5 splits collection timing from clearance execution."""
+        return self.position_l_collection_grace_minutes
+
     vision_camera_mode: VisionCameraMode = "file"
-    vision_slot_a_image: Path | None = None
-    vision_slot_l_image: Path | None = None
-    vision_slot_a_camera_index: int = Field(default=0, ge=0)
-    vision_slot_l_camera_index: int = Field(default=1, ge=0)
+    vision_position_a_image: Path | None = Field(
+        default=None,
+        validation_alias=AliasChoices("VISION_POSITION_A_IMAGE", "VISION_SLOT_A_IMAGE"),
+    )
+    vision_position_l_image: Path | None = Field(
+        default=None,
+        validation_alias=AliasChoices("VISION_POSITION_L_IMAGE", "VISION_SLOT_L_IMAGE"),
+    )
+    vision_position_a_camera_index: int = Field(
+        default=0,
+        ge=0,
+        validation_alias=AliasChoices(
+            "VISION_POSITION_A_CAMERA_INDEX",
+            "VISION_SLOT_A_CAMERA_INDEX",
+        ),
+    )
+    vision_position_l_camera_index: int = Field(
+        default=1,
+        ge=0,
+        validation_alias=AliasChoices(
+            "VISION_POSITION_L_CAMERA_INDEX",
+            "VISION_SLOT_L_CAMERA_INDEX",
+        ),
+    )
+
+    # Historical M0-M6 property aliases.
+    @property
+    def vision_slot_a_image(self) -> Path | None:
+        return self.vision_position_a_image
+
+    @property
+    def vision_slot_l_image(self) -> Path | None:
+        return self.vision_position_l_image
+
+    @property
+    def vision_slot_a_camera_index(self) -> int:
+        return self.vision_position_a_camera_index
+
+    @property
+    def vision_slot_l_camera_index(self) -> int:
+        return self.vision_position_l_camera_index
 
     model_config = SettingsConfigDict(
         env_file=".env",

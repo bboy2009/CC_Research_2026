@@ -1,37 +1,16 @@
-"""Fixed Mechanical Design V3 station identifiers."""
+"""Backward-compatibility aliases for pre-terminology-migration code.
 
-from enum import StrEnum
+New production code must use BasePosition / INSPECTION_POSITION / HANDOFF_POSITION.
+"""
 
+from medicine_dispenser.domain.enums.base_position import (
+    HANDOFF_POSITION,
+    INSPECTION_POSITION,
+    BasePosition,
+)
 
-class Station(StrEnum):
-    """Fixed stations on the stationary base assembly."""
+Station = BasePosition
+INSPECTION_STATION = INSPECTION_POSITION
+HANDOFF_STATION = HANDOFF_POSITION
 
-    A = "A"
-    B = "B"
-    C = "C"
-    D = "D"
-    E = "E"
-    F = "F"
-    G = "G"
-    H = "H"
-    I = "I"  # noqa: E741 - Station I is an intentional physical station identifier.
-    J = "J"
-    K = "K"
-    L = "L"
-
-    @property
-    def station_index(self) -> int:
-        """Return the zero-based logical station index."""
-
-        return ord(self.value) - ord("A")
-
-    @classmethod
-    def from_index(cls, index: int) -> "Station":
-        """Return a station using cyclic zero-based indexing."""
-
-        members = tuple(cls)
-        return members[index % len(members)]
-
-
-INSPECTION_STATION = Station.A
-HANDOFF_STATION = Station.L
+__all__ = ["Station", "INSPECTION_STATION", "HANDOFF_STATION"]

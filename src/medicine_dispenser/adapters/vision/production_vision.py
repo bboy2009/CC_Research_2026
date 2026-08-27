@@ -12,8 +12,8 @@ from medicine_dispenser.adapters.vision.provider import (
     MedicationVisionProvider,
     VisionProviderUnavailable,
 )
-from medicine_dispenser.domain.enums import Station
-from medicine_dispenser.domain.models import CompartmentMedication
+from medicine_dispenser.domain.enums import BasePosition
+from medicine_dispenser.domain.models import ContainerMedication
 from medicine_dispenser.ports.camera_port import CameraCaptureError, CameraPort, CapturedImage
 from medicine_dispenser.ports.vision_port import (
     DetectedMedication,
@@ -53,14 +53,14 @@ class ProductionVisionAdapter:
     def calibration(self) -> CalibrationCatalog:
         return self._calibration
 
-    def verify_compartment_identity(
+    def verify_container_identity(
         self,
         *,
         expected_c_id: str,
-        station: Station,
+        base_position: BasePosition,
         image_reference: str | None = None,
     ) -> VerificationResult:
-        del expected_c_id, station, image_reference
+        del expected_c_id, base_position, image_reference
         return VerificationResult(
             decision=VerificationDecision.UNKNOWN,
             message=(
@@ -73,8 +73,8 @@ class ProductionVisionAdapter:
     def verify_medication(
         self,
         *,
-        expected_contents: Sequence[CompartmentMedication],
-        station: Station,
+        expected_contents: Sequence[ContainerMedication],
+        base_position: BasePosition,
         image_reference: str | None = None,
     ) -> VerificationResult:
         expected_counts = _expected_counts(expected_contents)
@@ -100,9 +100,9 @@ class ProductionVisionAdapter:
 
         try:
             image = (
-                self._read_reference(Path(image_reference), station)
+                self._read_reference(Path(image_reference), base_position)
                 if image_reference is not None
-                else self._camera.capture(station)
+                else self._camera.capture(base_position)
             )
         except (OSError, CameraCaptureError, ValueError) as error:
             return VerificationResult(
@@ -189,7 +189,7 @@ class ProductionVisionAdapter:
         )
 
     @staticmethod
-    def _read_reference(path: Path, station: Station) -> CapturedImage:
+    def _read_reference(path: Path, base_position: BasePosition) -> CapturedImage:
         if not path.is_file():
             raise CameraCaptureError(f"Image reference does not exist: {path}")
         extension = path.suffix.lower()
@@ -206,11 +206,11 @@ class ProductionVisionAdapter:
             extension=extension,
             mime_type=mime_type,
             image_bytes=image_bytes,
-            station=station,
+            base_position=base_position,
         )
 
 
-def _expected_counts(expected_contents: Sequence[CompartmentMedication]) -> dict[int, int]:
+def _expected_counts(expected_contents: Sequence[ContainerMedication]) -> dict[int, int]:
     counts: Counter[int] = Counter()
     for item in expected_contents:
         counts[item.medication_id] += item.quantity

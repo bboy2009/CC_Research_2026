@@ -5,11 +5,15 @@ import sqlite3
 from medicine_dispenser.domain.enums import (
     AlertSeverity,
     AlertState,
+    BasePosition,
+    IdentityProvenance,
+    InspectionAuthorizationSource,
     InspectionOutcome,
+    PickupEvidenceSource,
     PickupOutcome,
-    Station,
 )
 from medicine_dispenser.domain.models import (
+    ActorContext,
     Alert,
     InspectionEvent,
     PickupEvent,
@@ -28,59 +32,61 @@ class EventRepository:
     def __init__(self, connection: sqlite3.Connection) -> None:
         self._connection = connection
 
-    def next_inspection_event_id(self) -> int:
+    def _next_id(self, table: str, column: str) -> int:
         row = self._connection.execute(
-            "SELECT COALESCE(MAX(inspection_event_id), 0) + 1 AS next_id FROM inspection_event"
+            f"SELECT COALESCE(MAX({column}), 0) + 1 AS next_id FROM {table}"
         ).fetchone()
         return int(row["next_id"])
+
+    def next_inspection_event_id(self) -> int:
+        return self._next_id("inspection_event", "inspection_event_id")
 
     def next_presentation_event_id(self) -> int:
-        row = self._connection.execute(
-            "SELECT COALESCE(MAX(presentation_event_id), 0) + 1 AS next_id FROM presentation_event"
-        ).fetchone()
-        return int(row["next_id"])
+        return self._next_id("presentation_event", "presentation_event_id")
 
     def next_pickup_event_id(self) -> int:
-        row = self._connection.execute(
-            "SELECT COALESCE(MAX(pickup_event_id), 0) + 1 AS next_id FROM pickup_event"
-        ).fetchone()
-        return int(row["next_id"])
+        return self._next_id("pickup_event", "pickup_event_id")
 
     def next_alert_id(self) -> int:
-        row = self._connection.execute(
-            "SELECT COALESCE(MAX(alert_id), 0) + 1 AS next_id FROM alert"
-        ).fetchone()
-        return int(row["next_id"])
+        return self._next_id("alert", "alert_id")
 
     def next_system_event_id(self) -> int:
-        row = self._connection.execute(
-            "SELECT COALESCE(MAX(system_event_id), 0) + 1 AS next_id FROM system_event"
-        ).fetchone()
-        return int(row["next_id"])
+        return self._next_id("system_event", "system_event_id")
 
     def save_inspection(self, event: InspectionEvent) -> None:
         self._connection.execute(
             """
             INSERT INTO inspection_event(
-                inspection_event_id, compartment_id, station, outcome, occurred_at,
-                scheduled_dose_id, evidence_reference
-            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                inspection_event_id, container_id, base_position, outcome, occurred_at,
+                scheduled_dose_id, evidence_reference, advisory_outcome, authorization_source,
+                identity_provenance, actor_id, actor_role
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(inspection_event_id) DO UPDATE SET
-                compartment_id = excluded.compartment_id,
-                station = excluded.station,
-                outcome = excluded.outcome,
-                occurred_at = excluded.occurred_at,
-                scheduled_dose_id = excluded.scheduled_dose_id,
-                evidence_reference = excluded.evidence_reference
+                container_id=excluded.container_id,
+                base_position=excluded.base_position,
+                outcome=excluded.outcome,
+                occurred_at=excluded.occurred_at,
+                scheduled_dose_id=excluded.scheduled_dose_id,
+                evidence_reference=excluded.evidence_reference,
+                advisory_outcome=excluded.advisory_outcome,
+                authorization_source=excluded.authorization_source,
+                identity_provenance=excluded.identity_provenance,
+                actor_id=excluded.actor_id,
+                actor_role=excluded.actor_role
             """,
             (
                 event.inspection_event_id,
-                event.compartment_id,
-                event.station.value,
+                event.container_id,
+                event.base_position.value,
                 event.outcome.value,
                 serialize_datetime(event.occurred_at),
                 event.scheduled_dose_id,
                 event.evidence_reference,
+                None if event.advisory_outcome is None else event.advisory_outcome.value,
+                event.authorization_source.value,
+                event.identity_provenance.value,
+                event.actor.actor_id,
+                event.actor.role,
             ),
         )
 
@@ -88,20 +94,20 @@ class EventRepository:
         self._connection.execute(
             """
             INSERT INTO presentation_event(
-                presentation_event_id, scheduled_dose_id, compartment_id, occurred_at, station
+                presentation_event_id, scheduled_dose_id, container_id, occurred_at, base_position
             ) VALUES (?, ?, ?, ?, ?)
             ON CONFLICT(presentation_event_id) DO UPDATE SET
-                scheduled_dose_id = excluded.scheduled_dose_id,
-                compartment_id = excluded.compartment_id,
-                occurred_at = excluded.occurred_at,
-                station = excluded.station
+                scheduled_dose_id=excluded.scheduled_dose_id,
+                container_id=excluded.container_id,
+                occurred_at=excluded.occurred_at,
+                base_position=excluded.base_position
             """,
             (
                 event.presentation_event_id,
                 event.scheduled_dose_id,
-                event.compartment_id,
+                event.container_id,
                 serialize_datetime(event.occurred_at),
-                event.station.value,
+                event.base_position.value,
             ),
         )
 
@@ -109,34 +115,51 @@ class EventRepository:
         self._connection.execute(
             """
             INSERT INTO pickup_event(
-                pickup_event_id, scheduled_dose_id, compartment_id, outcome, occurred_at
-            ) VALUES (?, ?, ?, ?, ?)
+                pickup_event_id, scheduled_dose_id, container_id, outcome, occurred_at,
+                evidence_source, actor_id, actor_role
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(pickup_event_id) DO UPDATE SET
-                scheduled_dose_id = excluded.scheduled_dose_id,
-                compartment_id = excluded.compartment_id,
-                outcome = excluded.outcome,
-                occurred_at = excluded.occurred_at
+                scheduled_dose_id=excluded.scheduled_dose_id,
+                container_id=excluded.container_id,
+                outcome=excluded.outcome,
+                occurred_at=excluded.occurred_at,
+                evidence_source=excluded.evidence_source,
+                actor_id=excluded.actor_id,
+                actor_role=excluded.actor_role
             """,
             (
                 event.pickup_event_id,
                 event.scheduled_dose_id,
-                event.compartment_id,
+                event.container_id,
                 event.outcome.value,
                 serialize_datetime(event.occurred_at),
+                event.evidence_source.value,
+                event.actor.actor_id,
+                event.actor.role,
             ),
         )
 
     def save_alert(self, alert: Alert) -> None:
         self._connection.execute(
             """
-            INSERT INTO alert(alert_id, alert_type, severity, message, created_at, state)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO alert(
+                alert_id, alert_type, severity, message, created_at, state, actor_id, actor_role,
+                related_event_key, impact, reason, device_action, user_action, recovery_target
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(alert_id) DO UPDATE SET
-                alert_type = excluded.alert_type,
-                severity = excluded.severity,
-                message = excluded.message,
-                created_at = excluded.created_at,
-                state = excluded.state
+                alert_type=excluded.alert_type,
+                severity=excluded.severity,
+                message=excluded.message,
+                created_at=excluded.created_at,
+                state=excluded.state,
+                actor_id=excluded.actor_id,
+                actor_role=excluded.actor_role,
+                related_event_key=excluded.related_event_key,
+                impact=excluded.impact,
+                reason=excluded.reason,
+                device_action=excluded.device_action,
+                user_action=excluded.user_action,
+                recovery_target=excluded.recovery_target
             """,
             (
                 alert.alert_id,
@@ -145,24 +168,37 @@ class EventRepository:
                 alert.message,
                 serialize_datetime(alert.created_at),
                 alert.state.value,
+                alert.actor.actor_id,
+                alert.actor.role,
+                alert.related_event_key,
+                alert.impact,
+                alert.reason,
+                alert.device_action,
+                alert.user_action,
+                alert.recovery_target,
             ),
         )
 
     def save_system_event(self, event: SystemEvent) -> None:
         self._connection.execute(
             """
-            INSERT INTO system_event(system_event_id, event_type, occurred_at, details_json)
-            VALUES (?, ?, ?, ?)
+            INSERT INTO system_event(
+                system_event_id, event_type, occurred_at, details_json, actor_id, actor_role
+            ) VALUES (?, ?, ?, ?, ?, ?)
             ON CONFLICT(system_event_id) DO UPDATE SET
-                event_type = excluded.event_type,
-                occurred_at = excluded.occurred_at,
-                details_json = excluded.details_json
+                event_type=excluded.event_type,
+                occurred_at=excluded.occurred_at,
+                details_json=excluded.details_json,
+                actor_id=excluded.actor_id,
+                actor_role=excluded.actor_role
             """,
             (
                 event.system_event_id,
                 event.event_type,
                 serialize_datetime(event.occurred_at),
                 serialize_details(event.details),
+                event.actor.actor_id,
+                event.actor.role,
             ),
         )
 
@@ -173,8 +209,8 @@ class EventRepository:
         return tuple(
             InspectionEvent(
                 inspection_event_id=int(row["inspection_event_id"]),
-                compartment_id=str(row["compartment_id"]),
-                station=Station(str(row["station"])),
+                container_id=str(row["container_id"]),
+                base_position=BasePosition(str(row["base_position"])),
                 outcome=InspectionOutcome(str(row["outcome"])),
                 occurred_at=deserialize_datetime(str(row["occurred_at"])),
                 scheduled_dose_id=(
@@ -183,6 +219,16 @@ class EventRepository:
                 evidence_reference=(
                     None if row["evidence_reference"] is None else str(row["evidence_reference"])
                 ),
+                advisory_outcome=(
+                    None
+                    if row["advisory_outcome"] is None
+                    else InspectionOutcome(str(row["advisory_outcome"]))
+                ),
+                authorization_source=InspectionAuthorizationSource(
+                    str(row["authorization_source"])
+                ),
+                identity_provenance=IdentityProvenance(str(row["identity_provenance"])),
+                actor=ActorContext(actor_id=str(row["actor_id"]), role=str(row["actor_role"])),
             )
             for row in rows
         )
@@ -195,9 +241,9 @@ class EventRepository:
             PresentationEvent(
                 presentation_event_id=int(row["presentation_event_id"]),
                 scheduled_dose_id=int(row["scheduled_dose_id"]),
-                compartment_id=str(row["compartment_id"]),
+                container_id=str(row["container_id"]),
                 occurred_at=deserialize_datetime(str(row["occurred_at"])),
-                station=Station(str(row["station"])),
+                base_position=BasePosition(str(row["base_position"])),
             )
             for row in rows
         )
@@ -210,9 +256,11 @@ class EventRepository:
             PickupEvent(
                 pickup_event_id=int(row["pickup_event_id"]),
                 scheduled_dose_id=int(row["scheduled_dose_id"]),
-                compartment_id=str(row["compartment_id"]),
+                container_id=str(row["container_id"]),
                 outcome=PickupOutcome(str(row["outcome"])),
                 occurred_at=deserialize_datetime(str(row["occurred_at"])),
+                evidence_source=PickupEvidenceSource(str(row["evidence_source"])),
+                actor=ActorContext(actor_id=str(row["actor_id"]), role=str(row["actor_role"])),
             )
             for row in rows
         )
@@ -229,6 +277,17 @@ class EventRepository:
                 message=str(row["message"]),
                 created_at=deserialize_datetime(str(row["created_at"])),
                 state=AlertState(str(row["state"])),
+                actor=ActorContext(actor_id=str(row["actor_id"]), role=str(row["actor_role"])),
+                related_event_key=(
+                    None if row["related_event_key"] is None else str(row["related_event_key"])
+                ),
+                impact=None if row["impact"] is None else str(row["impact"]),
+                reason=None if row["reason"] is None else str(row["reason"]),
+                device_action=None if row["device_action"] is None else str(row["device_action"]),
+                user_action=None if row["user_action"] is None else str(row["user_action"]),
+                recovery_target=(
+                    None if row["recovery_target"] is None else str(row["recovery_target"])
+                ),
             )
             for row in rows
         )
@@ -243,6 +302,7 @@ class EventRepository:
                 event_type=str(row["event_type"]),
                 occurred_at=deserialize_datetime(str(row["occurred_at"])),
                 details=deserialize_details(str(row["details_json"])),
+                actor=ActorContext(actor_id=str(row["actor_id"]), role=str(row["actor_role"])),
             )
             for row in rows
         )

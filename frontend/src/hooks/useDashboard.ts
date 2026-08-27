@@ -4,22 +4,24 @@ import { api } from "../api/client";
 import type {
   AlertResponse,
   CarouselResponse,
-  CompartmentResponse,
+  ContainerResponse,
   DeviceResponse,
   DoseWorkflowOverviewResponse,
   MedicationResponse,
   NextDoseResponse,
+  PrescriptionResponse,
   ScheduleResponse,
 } from "../models/api";
 
 interface DashboardData {
   device: DeviceResponse | null;
   carousel: CarouselResponse | null;
-  compartments: CompartmentResponse[];
+  containers: ContainerResponse[];
   nextDose: NextDoseResponse | null;
   alerts: AlertResponse[];
   medications: MedicationResponse[];
   schedules: ScheduleResponse[];
+  prescriptions: PrescriptionResponse[];
   doseWorkflow: DoseWorkflowOverviewResponse | null;
   loading: boolean;
   error: string | null;
@@ -29,11 +31,12 @@ export function useDashboard() {
   const [data, setData] = useState<DashboardData>({
     device: null,
     carousel: null,
-    compartments: [],
+    containers: [],
     nextDose: null,
     alerts: [],
     medications: [],
     schedules: [],
+    prescriptions: [],
     doseWorkflow: null,
     loading: true,
     error: null,
@@ -44,30 +47,33 @@ export function useDashboard() {
       const [
         device,
         carousel,
-        compartments,
+        containers,
         nextDose,
         alerts,
         medications,
         schedules,
+        prescriptions,
         doseWorkflow,
       ] = await Promise.all([
         api.device(),
         api.carousel(),
-        api.compartments(),
+        api.containers(),
         api.nextDose(),
         api.alerts(),
         api.medications(),
         api.schedules(),
+        api.prescriptions(),
         api.doseWorkflow(),
       ]);
       setData({
         device,
         carousel,
-        compartments,
+        containers,
         nextDose,
         alerts,
         medications,
         schedules,
+        prescriptions,
         doseWorkflow,
         loading: false,
         error: null,

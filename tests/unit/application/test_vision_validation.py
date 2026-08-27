@@ -6,8 +6,8 @@ from medicine_dispenser.application.vision_validation import (
     VisionValidationRunner,
     VisionValidationThresholds,
 )
-from medicine_dispenser.domain.enums import Station
-from medicine_dispenser.domain.models import CompartmentMedication
+from medicine_dispenser.domain.enums import BasePosition
+from medicine_dispenser.domain.models import ContainerMedication
 from medicine_dispenser.ports.vision_port import (
     DetectedMedication,
     VerificationDecision,
@@ -16,24 +16,24 @@ from medicine_dispenser.ports.vision_port import (
 
 
 class _ValidationVision:
-    def verify_compartment_identity(
+    def verify_container_identity(
         self,
         *,
         expected_c_id: str,
-        station: Station,
+        base_position: BasePosition,
         image_reference: str | None = None,
     ) -> VerificationResult:
-        del expected_c_id, station, image_reference
+        del expected_c_id, base_position, image_reference
         return VerificationResult(VerificationDecision.MATCH)
 
     def verify_medication(
         self,
         *,
-        expected_contents: Sequence[CompartmentMedication],
-        station: Station,
+        expected_contents: Sequence[ContainerMedication],
+        base_position: BasePosition,
         image_reference: str | None = None,
     ) -> VerificationResult:
-        del expected_contents, station
+        del expected_contents, base_position
         assert image_reference is not None
         detections: tuple[DetectedMedication, ...]
         if image_reference.endswith("case_1.jpg"):
@@ -60,7 +60,7 @@ def test_validation_metrics_and_threshold_gate() -> None:
     report = VisionValidationRunner(_ValidationVision()).run(
         cases,
         thresholds=VisionValidationThresholds(
-            minimum_whole_compartment_exact_match=0.50,
+            minimum_whole_container_exact_match=0.50,
             minimum_per_medication_precision=1.0,
             minimum_per_medication_recall=0.70,
             minimum_per_medication_count_exact_rate=0.50,
@@ -68,7 +68,7 @@ def test_validation_metrics_and_threshold_gate() -> None:
     )
 
     assert report.total_cases == 2
-    assert report.whole_compartment_exact_match_rate == 0.5
+    assert report.whole_container_exact_match_rate == 0.5
     metric = report.medication_metrics[0]
     assert metric.medication_id == 101
     assert metric.precision == 1.0

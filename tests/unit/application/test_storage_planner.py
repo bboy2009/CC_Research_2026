@@ -16,7 +16,7 @@ from medicine_dispenser.domain.models import (
 def _placements(values: dict[str, int]) -> tuple[CompartmentPlacement, ...]:
     return tuple(
         CompartmentPlacement(
-            compartment_id=compartment_id,
+            container_id=compartment_id,
             carrier_position=CarrierPosition(position),
         )
         for compartment_id, position in sorted(values.items())
@@ -62,15 +62,15 @@ def test_v4_scenarios_01_through_26_end_in_expected_secure_storage_pose() -> Non
 
     pose = CarouselPose.home()
     values: dict[str, int] = {}
-    assert pose.position_at_slot_l.index == 1
+    assert pose.slot_at_position_l.index == 1
     assert slot_l_is_empty(pose, _placements(values))
 
     def insert(compartment_id: str, expected_store_position: int) -> None:
         nonlocal pose
-        target = pose.position_at_slot_l.index
+        target = pose.slot_at_position_l.index
         values[compartment_id] = target
         pose = _store(pose, values)
-        assert pose.position_at_slot_l.index == expected_store_position
+        assert pose.slot_at_position_l.index == expected_store_position
 
     def check(compartment_id: str) -> None:
         nonlocal pose
@@ -86,14 +86,14 @@ def test_v4_scenarios_01_through_26_end_in_expected_secure_storage_pose() -> Non
         pose = _move_position_to_slot(pose, position, Station.L)
         del values[compartment_id]
         pose = _store(pose, values)
-        assert pose.position_at_slot_l.index == expected_store_position
+        assert pose.slot_at_position_l.index == expected_store_position
 
     def failed_dispense(compartment_id: str, expected_store_position: int) -> None:
         nonlocal pose
         check(compartment_id)
         # Failed compartment remains physically installed. Store only changes pose.
         pose = _store(pose, values)
-        assert pose.position_at_slot_l.index == expected_store_position
+        assert pose.slot_at_position_l.index == expected_store_position
 
     def remove(compartment_id: str, expected_store_position: int) -> None:
         nonlocal pose
@@ -101,7 +101,7 @@ def test_v4_scenarios_01_through_26_end_in_expected_secure_storage_pose() -> Non
         pose = _move_position_to_slot(pose, position, Station.L)
         del values[compartment_id]
         pose = _store(pose, values)
-        assert pose.position_at_slot_l.index == expected_store_position
+        assert pose.slot_at_position_l.index == expected_store_position
 
     # 02-06: initial load/store progression.
     insert("C-1", 2)
@@ -155,7 +155,7 @@ def test_v4_scenarios_01_through_26_end_in_expected_secure_storage_pose() -> Non
 
     assert len(values) == 11
     assert 6 not in values.values()
-    assert pose.position_at_slot_l.index == 6
+    assert pose.slot_at_position_l.index == 6
     assert slot_l_is_empty(pose, _placements(values))
     assert values == {
         "C-11": 1,

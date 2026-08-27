@@ -56,28 +56,28 @@ def test_development_controls_update_device_and_carousel_api(tmp_path: Path) -> 
 
     inserted = client.post(
         "/api/development/insert",
-        json={"compartment_id": "C-8"},
+        json={"container_id": "C-8"},
     )
     assert inserted.status_code == 200
-    assert inserted.json()["station_l_compartment_id"] is None
-    assert inserted.json()["station_l_state"] == "EMPTY"
-    assert inserted.json()["position_at_slot_l"] == 2
+    assert inserted.json()["position_l_container_id"] is None
+    assert inserted.json()["position_l_state"] == "EMPTY"
+    assert inserted.json()["slot_at_position_l"] == 2
 
     carousel = client.get("/api/carousel").json()
-    position_one = next(item for item in carousel["positions"] if item["position"] == 1)
-    assert position_one["compartment_id"] == "C-8"
-    assert position_one["station"] == "K"
+    position_one = next(item for item in carousel["slots"] if item["slot"] == 1)
+    assert position_one["container_id"] == "C-8"
+    assert position_one["base_position"] == "K"
 
     fault = client.post(
         "/api/development/fault",
         json={"fault": "PARTIAL_REMOVAL"},
     )
     assert fault.status_code == 200
-    assert fault.json()["station_l_state"] == "UNSAFE_PARTIAL"
+    assert fault.json()["position_l_state"] == "UNSAFE_PARTIAL"
 
     blocked = client.post(
         "/api/development/move",
-        json={"position": 1, "station": "A"},
+        json={"slot": 1, "base_position": "A"},
     )
     assert blocked.status_code == 409
 
@@ -87,13 +87,13 @@ def test_development_controls_update_device_and_carousel_api(tmp_path: Path) -> 
 
     device = client.get("/api/device").json()
     assert device["state"] == "READY"
-    assert device["installed_compartments"] == 1
+    assert device["installed_containers"] == 1
 
 
 def test_development_reset_clears_database_and_returns_home(tmp_path: Path) -> None:
     client = _client(tmp_path)
     client.post("/api/development/home")
-    client.post("/api/development/insert", json={"compartment_id": "C-1"})
+    client.post("/api/development/insert", json={"container_id": "C-1"})
 
     reset = client.post("/api/development/reset")
 
@@ -101,13 +101,13 @@ def test_development_reset_clears_database_and_returns_home(tmp_path: Path) -> N
     payload = reset.json()
     assert payload["state"] == "READY"
     assert payload["homed"] is True
-    assert payload["position_at_slot_l"] == 1
-    assert payload["station_l_state"] == "EMPTY"
+    assert payload["slot_at_position_l"] == 1
+    assert payload["position_l_state"] == "EMPTY"
 
     carousel = client.get("/api/carousel").json()
     assert carousel["installed_count"] == 0
-    assert carousel["position_at_slot_l"] == 1
-    assert all(item["compartment_id"] is None for item in carousel["positions"])
+    assert carousel["slot_at_position_l"] == 1
+    assert all(item["container_id"] is None for item in carousel["slots"])
 
     assert client.get("/api/medications").json() == []
     assert client.get("/api/schedules").json() == []

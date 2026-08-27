@@ -6,13 +6,13 @@ import pytest
 
 from medicine_dispenser.domain.enums import CompartmentLifecycle, ScheduledDoseState
 from medicine_dispenser.domain.errors import DomainValidationError
-from medicine_dispenser.domain.models import RemovableCompartment, Schedule, ScheduledDose
+from medicine_dispenser.domain.models import Container, Schedule, ScheduledDose
 
 
-def test_registered_compartment_ids_are_not_limited_to_twelve() -> None:
-    compartment = RemovableCompartment("c-25")
+def test_registered_Container_ids_are_not_limited_to_twelve() -> None:
+    container = Container("c-25")
 
-    assert compartment.c_id == "C-25"
+    assert container.container_id == "C-25"
 
 
 def test_schedule_validates_timezone_and_date_range() -> None:
@@ -53,8 +53,8 @@ def test_scheduled_dose_requires_timezone_aware_due_time() -> None:
         )
 
 
-def test_dose_and_compartment_states_remain_independent() -> None:
-    compartment = RemovableCompartment("C-1", lifecycle=CompartmentLifecycle.PRESENTED)
+def test_dose_and_Container_states_remain_independent() -> None:
+    container = Container("C-1", lifecycle=CompartmentLifecycle.PRESENTED)
     dose = ScheduledDose(
         scheduled_dose_id=1,
         schedule_id=1,
@@ -62,5 +62,5 @@ def test_dose_and_compartment_states_remain_independent() -> None:
         state=ScheduledDoseState.NOT_COLLECTED,
     )
 
-    assert compartment.lifecycle is CompartmentLifecycle.PRESENTED
+    assert container.lifecycle is CompartmentLifecycle.PRESENTED
     assert dose.state is ScheduledDoseState.NOT_COLLECTED

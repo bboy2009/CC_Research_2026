@@ -37,7 +37,7 @@ def test_refill_api_guides_simulated_station_l_load(tmp_path: Path) -> None:
         started = client.post(
             "/api/refill/start",
             json={
-                "compartment_id": "C-9",
+                "container_id": "C-9",
                 "contents": [{"medication_id": 1, "quantity": 2}],
             },
         )
@@ -59,7 +59,7 @@ def test_refill_api_guides_simulated_station_l_load(tmp_path: Path) -> None:
         assert verified.status_code == 200
         assert verified.json()["phase"] == "COMPLETED"
 
-        compartment = client.get("/api/compartments/C-9")
+        compartment = client.get("/api/containers/C-9")
         assert compartment.status_code == 200
         payload = compartment.json()
         assert payload["lifecycle"] == "VERIFIED"

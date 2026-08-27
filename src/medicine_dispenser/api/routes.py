@@ -4,22 +4,36 @@ from fastapi import APIRouter, status
 
 from medicine_dispenser.api.schemas import (
     AlertResponse,
-    CarouselPositionResponse,
     CarouselResponse,
+    CarouselSlotResponse,
     ClockAdvanceRequest,
-    CompartmentMedicationResponse,
-    CompartmentResponse,
+    ContainerMedicationResponse,
+    ContainerRecoveryRequest,
+    ContainerRecoveryResponse,
+    ContainerResponse,
     DeviceResponse,
+    DispenseGroupingDecisionCreateRequest,
+    DispenseGroupingDecisionResponse,
+    DispenseItemResponse,
     DoseStatusItemResponse,
     DoseTickResponse,
     DoseWorkflowOverviewResponse,
     HealthResponse,
     LoadWorkflowResponse,
     MedicationCreateRequest,
+    MedicationPlanCreateRequest,
+    MedicationPlanResponse,
     MedicationResponse,
     NextDoseResponse,
     PatientCreateRequest,
     PatientResponse,
+    PickupCollectedRequest,
+    PreGateConfirmationDecisionRequest,
+    PreGateConfirmationResponse,
+    PreparationEventResponse,
+    PrescriptionCreateRequest,
+    PrescriptionImpactResponse,
+    PrescriptionResponse,
     RefillCandidateResponse,
     RefillOverviewResponse,
     RefillStartRequest,
@@ -33,7 +47,13 @@ from medicine_dispenser.api.schemas import (
     SimulatorLightRequest,
     SimulatorMoveRequest,
     SimulatorStatusResponse,
+    StorageAcceptanceRequest,
+    StorageAcceptanceResponse,
     VisionStatusResponse,
+)
+from medicine_dispenser.application.container_recovery import ContainerRecoveryWorkflow
+from medicine_dispenser.application.container_storage_acceptance import (
+    ContainerStorageAcceptanceWorkflow,
 )
 from medicine_dispenser.application.dose_orchestrator import (
     DoseOrchestrator,
@@ -41,12 +61,20 @@ from medicine_dispenser.application.dose_orchestrator import (
     DoseWorkflowOverview,
     SimulatedDoseClockService,
 )
-from medicine_dispenser.application.load_compartment_workflow import LoadWorkflowView
+from medicine_dispenser.application.load_container_workflow import LoadWorkflowView
+from medicine_dispenser.application.medication_plan_workflow import (
+    GroupingSelection,
+    MedicationPlanWorkflow,
+)
+from medicine_dispenser.application.pre_gate_confirmation import PreGateConfirmationService
+from medicine_dispenser.application.preparation_projection import PreparationProjectionService
 from medicine_dispenser.application.read_models import (
-    CompartmentView,
+    ContainerView,
+    DispenseGroupingDecisionView,
     MedicationView,
     NextDoseView,
     PatientView,
+    PrescriptionView,
     ScheduleView,
 )
 from medicine_dispenser.application.refill_workflow import RefillOverviewView, RefillWorkflow
@@ -57,6 +85,8 @@ from medicine_dispenser.application.simulator_service import (
 )
 from medicine_dispenser.application.vision_status import VisionStatusService
 from medicine_dispenser.config.settings import Settings
+from medicine_dispenser.domain.enums import DispenseGroupingMode, StorageMatchMode
+from medicine_dispenser.domain.models import ActorContext
 
 
 def _patient_response(patient: PatientView) -> PatientResponse:
@@ -75,6 +105,10 @@ def _medication_response(medication: MedicationView) -> MedicationResponse:
         strength=medication.strength,
         description=medication.description,
         active=medication.active,
+        form=medication.form,
+        manufacturer=medication.manufacturer,
+        strength_value=medication.strength_value,
+        strength_unit=medication.strength_unit,
     )
 
 
@@ -90,22 +124,66 @@ def _schedule_response(schedule: ScheduleView) -> ScheduleResponse:
         timezone=schedule.timezone,
         end_date=schedule.end_date,
         active=schedule.active,
+        prescription_id=schedule.prescription_id,
+        frequency=schedule.frequency,
+        meal_relationship=schedule.meal_relationship,
+        instructions=schedule.instructions,
+        duration_type=schedule.duration_type,
+        course_quantity=schedule.course_quantity,
     )
 
 
-def _compartment_response(view: CompartmentView) -> CompartmentResponse:
-    return CompartmentResponse(
-        compartment_id=view.compartment_id,
+def _grouping_response(view: DispenseGroupingDecisionView) -> DispenseGroupingDecisionResponse:
+    return DispenseGroupingDecisionResponse(
+        grouping_decision_id=view.grouping_decision_id,
+        patient_id=view.patient_id,
+        schedule_ids=list(view.schedule_ids),
+        grouping_key=view.grouping_key,
+        mode=view.mode,
+        effective_from=view.effective_from,
+        active=view.active,
+    )
+
+
+def _container_response(view: ContainerView) -> ContainerResponse:
+    return ContainerResponse(
+        container_id=view.container_id,
         lifecycle=view.lifecycle,
         active=view.active,
-        carrier_position=view.carrier_position,
+        carrier_slot=view.carrier_slot,
         contents=[
-            CompartmentMedicationResponse(
+            ContainerMedicationResponse(
                 medication_id=content.medication_id,
                 quantity=content.quantity,
             )
             for content in view.contents
         ],
+        content_validity=view.content_validity,
+        assignment_state=view.assignment_state,
+        placement_trust=view.placement_trust,
+        storage_outcome=view.storage_outcome,
+        storage_reason=view.storage_reason,
+        recovery_needed=view.recovery_needed,
+        recovery_reason=view.recovery_reason,
+    )
+
+
+def _prescription_response(view: PrescriptionView) -> PrescriptionResponse:
+    return PrescriptionResponse(
+        prescription_id=view.prescription_id,
+        patient_id=view.patient_id,
+        medication_id=view.medication_id,
+        dose_quantity=view.dose_quantity,
+        frequency=view.frequency,
+        instructions=view.instructions,
+        start_date=view.start_date,
+        timezone=view.timezone,
+        end_date=view.end_date,
+        safety_policy=view.safety_policy,
+        active=view.active,
+        meal_relationship=view.meal_relationship,
+        duration_type=view.duration_type,
+        course_quantity=view.course_quantity,
     )
 
 
@@ -119,18 +197,18 @@ def _next_dose_response(view: NextDoseView) -> NextDoseResponse:
         ),
         schedule=_schedule_response(view.schedule),
         medication=_medication_response(view.medication),
-        compartment_id=view.compartment_id,
+        container_id=view.container_id,
     )
 
 
 def _simulator_response(view: SimulatorStatusView) -> SimulatorStatusResponse:
     return SimulatorStatusResponse(
         state=view.state,
-        position_at_slot_l=view.position_at_slot_l,
-        position_at_station_a=view.position_at_station_a,
-        station_l_position=view.station_l_position,
-        station_l_state=view.station_l_state,
-        station_l_compartment_id=view.station_l_compartment_id,
+        slot_at_position_l=view.slot_at_position_l,
+        slot_at_position_a=view.slot_at_position_a,
+        position_l_slot=view.position_l_slot,
+        position_l_state=view.position_l_state,
+        position_l_container_id=view.position_l_container_id,
         lights_on=view.lights_on,
         active_fault=view.active_fault,
         homed=view.homed,
@@ -141,10 +219,10 @@ def _simulator_response(view: SimulatorStatusView) -> SimulatorStatusResponse:
 def _load_workflow_response(view: LoadWorkflowView) -> LoadWorkflowResponse:
     return LoadWorkflowResponse(
         phase=view.phase.value,
-        compartment_id=view.compartment_id,
-        target_position=view.target_position,
-        target_position_code=view.target_position_code,
-        station_l_state=view.station_l_state,
+        container_id=view.container_id,
+        target_slot=view.target_slot,
+        target_slot_code=view.target_slot_code,
+        position_l_state=view.position_l_state,
         requested_contents=[
             RequestedContentResponse(
                 medication_id=item.medication_id,
@@ -155,8 +233,8 @@ def _load_workflow_response(view: LoadWorkflowView) -> LoadWorkflowResponse:
         ],
         identity_verification=view.identity_verification,
         medication_verification=view.medication_verification,
-        completed_position=view.completed_position,
-        next_access_position=view.next_access_position,
+        completed_slot=view.completed_slot,
+        next_access_slot=view.next_access_slot,
         message=view.message,
     )
 
@@ -165,7 +243,7 @@ def _refill_overview_response(view: RefillOverviewView) -> RefillOverviewRespons
     return RefillOverviewResponse(
         needs_refill=[
             RefillCandidateResponse(
-                compartment_id=item.compartment_id,
+                container_id=item.container_id,
                 lifecycle=item.lifecycle,
             )
             for item in view.needs_refill
@@ -183,7 +261,7 @@ def _dose_overview_response(view: DoseWorkflowOverview) -> DoseWorkflowOverviewR
                 schedule_id=item.schedule_id,
                 due_at=item.due_at,
                 state=item.state,
-                compartment_id=item.compartment_id,
+                container_id=item.container_id,
             )
             for item in view.doses
         ],
@@ -207,6 +285,11 @@ def create_router(
     dose_orchestrator: DoseOrchestrator | None = None,
     simulated_clock_service: SimulatedDoseClockService | None = None,
     vision_status_service: VisionStatusService | None = None,
+    medication_plan_workflow: MedicationPlanWorkflow | None = None,
+    preparation_projection: PreparationProjectionService | None = None,
+    storage_acceptance: ContainerStorageAcceptanceWorkflow | None = None,
+    pre_gate_confirmation: PreGateConfirmationService | None = None,
+    container_recovery: ContainerRecoveryWorkflow | None = None,
 ) -> APIRouter:
     """Create API routes around production services and optional simulator controls."""
 
@@ -241,15 +324,15 @@ def create_router(
         simulator = None if development_service is None else development_service.status()
         return DeviceResponse(
             simulation_mode=settings.simulation_mode,
-            installed_compartments=device.installed_compartments,
-            carrier_positions=device.carrier_positions,
-            maximum_operational_compartments=device.maximum_operational_compartments,
-            position_at_slot_l=device.position_at_slot_l,
-            position_at_station_a=device.position_at_station_a,
+            installed_containers=device.installed_containers,
+            carrier_slots=device.carrier_slots,
+            maximum_operational_containers=device.maximum_operational_containers,
+            slot_at_position_l=device.slot_at_position_l,
+            slot_at_position_a=device.slot_at_position_a,
             state=None if simulator is None else simulator.state,
-            station_l_state=None if simulator is None else simulator.station_l_state,
-            station_l_compartment_id=(
-                None if simulator is None else simulator.station_l_compartment_id
+            position_l_state=None if simulator is None else simulator.position_l_state,
+            position_l_container_id=(
+                None if simulator is None else simulator.position_l_container_id
             ),
             lights_on=None if simulator is None else simulator.lights_on,
             active_fault=None if simulator is None else simulator.active_fault,
@@ -261,28 +344,48 @@ def create_router(
     def get_carousel() -> CarouselResponse:
         carousel = service.carousel()
         return CarouselResponse(
-            position_at_slot_l=carousel.position_at_slot_l,
-            position_at_station_a=carousel.position_at_station_a,
+            slot_at_position_l=carousel.slot_at_position_l,
+            slot_at_position_a=carousel.slot_at_position_a,
             installed_count=carousel.installed_count,
-            maximum_operational_compartments=carousel.maximum_operational_compartments,
-            positions=[
-                CarouselPositionResponse(
-                    position=position.position,
-                    position_code=position.position_code,
-                    station=position.station,
-                    compartment_id=position.compartment_id,
+            maximum_operational_containers=carousel.maximum_operational_containers,
+            installable_headroom=carousel.installable_headroom,
+            slots=[
+                CarouselSlotResponse(
+                    slot=slot.slot,
+                    slot_code=slot.slot_code,
+                    base_position=slot.base_position,
+                    container_id=slot.container_id,
                 )
-                for position in carousel.positions
+                for slot in carousel.slots
             ],
         )
 
-    @router.get("/compartments", response_model=list[CompartmentResponse])
-    def list_compartments() -> list[CompartmentResponse]:
-        return [_compartment_response(view) for view in service.list_compartments()]
+    @router.get("/containers", response_model=list[ContainerResponse])
+    def list_containers() -> list[ContainerResponse]:
+        return [_container_response(view) for view in service.list_containers()]
 
-    @router.get("/compartments/{compartment_id}", response_model=CompartmentResponse)
-    def get_compartment(compartment_id: str) -> CompartmentResponse:
-        return _compartment_response(service.get_compartment(compartment_id))
+    @router.get("/containers/{container_id}", response_model=ContainerResponse)
+    def get_container(container_id: str) -> ContainerResponse:
+        return _container_response(service.get_container(container_id))
+
+    if container_recovery is not None:
+
+        @router.post(
+            "/containers/{container_id}/eject-for-reprepare",
+            response_model=ContainerRecoveryResponse,
+        )
+        def eject_container_for_reprepare(
+            container_id: str, request: ContainerRecoveryRequest
+        ) -> ContainerRecoveryResponse:
+            result = container_recovery.eject_for_reprepare(
+                container_id=container_id,
+                actor=ActorContext(actor_id=request.actor_id, role=request.actor_role),
+            )
+            return ContainerRecoveryResponse(
+                container_id=result.container_id,
+                ejected=result.ejected,
+                carrier_slot=result.carrier_slot,
+            )
 
     @router.get("/patients", response_model=list[PatientResponse])
     def list_patients() -> list[PatientResponse]:
@@ -318,6 +421,10 @@ def create_router(
             strength=request.strength,
             description=request.description,
             active=request.active,
+            form=request.form,
+            manufacturer=request.manufacturer,
+            strength_value=request.strength_value,
+            strength_unit=request.strength_unit,
         )
         return _medication_response(medication)
 
@@ -342,8 +449,217 @@ def create_router(
             timezone=request.timezone,
             end_date=request.end_date,
             active=request.active,
+            prescription_id=request.prescription_id,
         )
         return _schedule_response(schedule)
+
+    @router.get("/prescriptions", response_model=list[PrescriptionResponse])
+    def list_prescriptions() -> list[PrescriptionResponse]:
+        return [_prescription_response(item) for item in service.list_prescriptions()]
+
+    @router.post(
+        "/prescriptions",
+        response_model=PrescriptionResponse,
+        status_code=status.HTTP_201_CREATED,
+    )
+    def create_prescription(request: PrescriptionCreateRequest) -> PrescriptionResponse:
+        return _prescription_response(
+            service.create_prescription(
+                patient_id=request.patient_id,
+                medication_id=request.medication_id,
+                dose_quantity=request.dose_quantity,
+                frequency=request.frequency,
+                instructions=request.instructions,
+                start_date=request.start_date,
+                timezone=request.timezone,
+                end_date=request.end_date,
+                safety_policy=request.safety_policy,
+                active=request.active,
+            )
+        )
+
+    if medication_plan_workflow is not None:
+
+        @router.post(
+            "/medication-plans",
+            response_model=MedicationPlanResponse,
+            status_code=status.HTTP_201_CREATED,
+        )
+        def create_medication_plan(request: MedicationPlanCreateRequest) -> MedicationPlanResponse:
+            grouping = tuple(
+                GroupingSelection(
+                    time_of_day=item.time_of_day,
+                    existing_schedule_ids=tuple(item.existing_schedule_ids),
+                    mode=DispenseGroupingMode(item.mode.upper()),
+                )
+                for item in request.grouping
+            )
+            result = medication_plan_workflow.create(
+                patient_id=request.patient_id,
+                name=request.name,
+                strength=request.strength,
+                form=request.form,
+                description=request.description,
+                dose_quantity=request.dose_quantity,
+                frequency=request.frequency,
+                instructions=request.instructions,
+                recurrence_rule=request.recurrence_rule,
+                strength_value=request.strength_value,
+                strength_unit=request.strength_unit,
+                manufacturer=request.manufacturer,
+                meal_relationship=request.meal_relationship,
+                duration_type=request.duration_type,
+                course_quantity=request.course_quantity,
+                times_of_day=tuple(request.times_of_day),
+                start_date=request.start_date,
+                timezone=request.timezone,
+                end_date=request.end_date,
+                safety_policy=request.safety_policy,
+                grouping=grouping,
+            )
+            return MedicationPlanResponse(
+                medication_id=result.medication_id,
+                prescription_id=result.prescription_id,
+                schedule_ids=list(result.schedule_ids),
+                grouping_decision_ids=list(result.grouping_decision_ids),
+            )
+
+        @router.post(
+            "/medication-plans/{prescription_id}/impact",
+            response_model=PrescriptionImpactResponse,
+        )
+        def preview_medication_plan_update(
+            prescription_id: int, request: MedicationPlanCreateRequest
+        ) -> PrescriptionImpactResponse:
+            grouping = tuple(
+                GroupingSelection(
+                    time_of_day=item.time_of_day,
+                    existing_schedule_ids=tuple(item.existing_schedule_ids),
+                    mode=DispenseGroupingMode(item.mode.upper()),
+                )
+                for item in request.grouping
+            )
+            impact = medication_plan_workflow.preview_update(
+                prescription_id,
+                **request.model_dump(exclude={"grouping", "times_of_day"}),
+                grouping=grouping,
+                times_of_day=tuple(request.times_of_day),
+            )
+            return PrescriptionImpactResponse(
+                affected_future_dose_count=impact.affected_future_dose_count,
+                affected_container_ids=list(impact.affected_container_ids),
+                requires_repreparation=impact.requires_repreparation,
+                messages=list(impact.messages),
+            )
+
+        @router.put(
+            "/medication-plans/{prescription_id}",
+            response_model=MedicationPlanResponse,
+        )
+        def update_medication_plan(
+            prescription_id: int, request: MedicationPlanCreateRequest
+        ) -> MedicationPlanResponse:
+            grouping = tuple(
+                GroupingSelection(
+                    time_of_day=item.time_of_day,
+                    existing_schedule_ids=tuple(item.existing_schedule_ids),
+                    mode=DispenseGroupingMode(item.mode.upper()),
+                )
+                for item in request.grouping
+            )
+            payload = request.model_dump(exclude={"grouping", "times_of_day"})
+            result = medication_plan_workflow.update(
+                prescription_id,
+                **payload,
+                grouping=grouping,
+                times_of_day=tuple(request.times_of_day),
+            )
+            impact = result.impact
+            return MedicationPlanResponse(
+                medication_id=result.medication_id,
+                prescription_id=result.prescription_id,
+                schedule_ids=list(result.schedule_ids),
+                grouping_decision_ids=list(result.grouping_decision_ids),
+                impact=None
+                if impact is None
+                else PrescriptionImpactResponse(
+                    affected_future_dose_count=impact.affected_future_dose_count,
+                    affected_container_ids=list(impact.affected_container_ids),
+                    requires_repreparation=impact.requires_repreparation,
+                    messages=list(impact.messages),
+                ),
+            )
+
+    if preparation_projection is not None:
+
+        @router.get("/preparation/events", response_model=list[PreparationEventResponse])
+        def list_preparation_events() -> list[PreparationEventResponse]:
+            return [
+                PreparationEventResponse(
+                    event_key=item.event_key,
+                    due_at=item.due_at,
+                    items=[
+                        DispenseItemResponse(
+                            medication_id=dispense_item.medication_id,
+                            quantity=dispense_item.quantity,
+                        )
+                        for dispense_item in item.items
+                    ],
+                    scheduled_dose_ids=list(item.scheduled_dose_ids),
+                    assigned_container_id=item.assigned_container_id,
+                    readiness=item.readiness,
+                )
+                for item in preparation_projection.events()
+            ]
+
+    if storage_acceptance is not None:
+
+        @router.post("/storage-acceptance/manual", response_model=StorageAcceptanceResponse)
+        def manual_storage_acceptance(
+            request: StorageAcceptanceRequest,
+        ) -> StorageAcceptanceResponse:
+            result = storage_acceptance.accept(
+                container_id=request.container_id,
+                mode=StorageMatchMode.MANUAL,
+                manual_event_key=request.event_key,
+                force_storage=request.force_storage,
+                assignment_source="NORMAL_INSERTION",
+            )
+            return StorageAcceptanceResponse(
+                container_id=result.container_id,
+                outcome=result.outcome.value,
+                match_mode=result.match_mode.value,
+                matched_event_key=result.matched_event_key,
+                carrier_slot=result.carrier_slot,
+                verification_decision=result.verification_decision,
+                reason=result.reason,
+            )
+
+    @router.get(
+        "/grouping-decisions",
+        response_model=list[DispenseGroupingDecisionResponse],
+    )
+    def list_grouping_decisions() -> list[DispenseGroupingDecisionResponse]:
+        return [_grouping_response(item) for item in service.list_grouping_decisions()]
+
+    @router.post(
+        "/grouping-decisions",
+        response_model=DispenseGroupingDecisionResponse,
+        status_code=status.HTTP_201_CREATED,
+    )
+    def create_grouping_decision(
+        request: DispenseGroupingDecisionCreateRequest,
+    ) -> DispenseGroupingDecisionResponse:
+        view = service.create_grouping_decision(
+            grouping_decision_id=request.grouping_decision_id,
+            patient_id=request.patient_id,
+            schedule_ids=tuple(request.schedule_ids),
+            grouping_key=request.grouping_key,
+            mode=request.mode,
+            effective_from=request.effective_from,
+            active=request.active,
+        )
+        return _grouping_response(view)
 
     @router.get("/next-dose", response_model=NextDoseResponse | None)
     def get_next_dose() -> NextDoseResponse | None:
@@ -373,7 +689,7 @@ def create_router(
         @router.post("/refill/start", response_model=LoadWorkflowResponse)
         def refill_start(request: RefillStartRequest) -> LoadWorkflowResponse:
             view = refill_workflow.start(
-                compartment_id=request.compartment_id,
+                container_id=request.container_id,
                 contents=[(item.medication_id, item.quantity) for item in request.contents],
             )
             return _load_workflow_response(view)
@@ -399,6 +715,68 @@ def create_router(
         @router.post("/dose-workflow/tick", response_model=DoseTickResponse)
         def dose_workflow_tick() -> DoseTickResponse:
             return _dose_tick_response(dose_orchestrator.tick())
+
+        @router.post("/doses/{scheduled_dose_id}/collected")
+        def mark_dose_collected(
+            scheduled_dose_id: int,
+            request: PickupCollectedRequest,
+        ) -> dict[str, int]:
+            pickup_event_id = dose_orchestrator.mark_collected(
+                scheduled_dose_id,
+                ActorContext(actor_id=request.actor_id, role=request.actor_role),
+            )
+            return {"pickup_event_id": pickup_event_id}
+
+    if pre_gate_confirmation is not None:
+
+        @router.get("/pre-gate-confirmations", response_model=list[PreGateConfirmationResponse])
+        def list_pre_gate_confirmations() -> list[PreGateConfirmationResponse]:
+            return [
+                PreGateConfirmationResponse(
+                    confirmation_id=item.confirmation_id,
+                    event_key=item.event_key,
+                    scheduled_dose_ids=list(item.scheduled_dose_ids),
+                    container_id=item.container_id,
+                    requested_at=item.requested_at,
+                    expires_at=item.expires_at,
+                    state=item.state.value,
+                    advisory_decision=item.advisory_decision,
+                    override_acknowledged=item.override_acknowledged,
+                    actor_id=item.actor.actor_id,
+                    actor_role=item.actor.role,
+                )
+                for item in pre_gate_confirmation.pending()
+            ]
+
+        @router.post(
+            "/pre-gate-confirmations/{confirmation_id}/decision",
+            response_model=PreGateConfirmationResponse,
+        )
+        def decide_pre_gate_confirmation(
+            confirmation_id: int,
+            request: PreGateConfirmationDecisionRequest,
+        ) -> PreGateConfirmationResponse:
+            item = pre_gate_confirmation.decide(
+                confirmation_id,
+                approved=request.approved,
+                actor=ActorContext(actor_id=request.actor_id, role=request.actor_role),
+                override_mismatch_acknowledged=request.override_mismatch_acknowledged,
+            )
+            if dose_orchestrator is not None:
+                dose_orchestrator.tick()
+            return PreGateConfirmationResponse(
+                confirmation_id=item.confirmation_id,
+                event_key=item.event_key,
+                scheduled_dose_ids=list(item.scheduled_dose_ids),
+                container_id=item.container_id,
+                requested_at=item.requested_at,
+                expires_at=item.expires_at,
+                state=item.state.value,
+                advisory_decision=item.advisory_decision,
+                override_acknowledged=item.override_acknowledged,
+                actor_id=item.actor.actor_id,
+                actor_role=item.actor.role,
+            )
 
     if simulated_clock_service is not None:
 
@@ -428,8 +806,8 @@ def create_router(
         def development_move(request: SimulatorMoveRequest) -> SimulatorStatusResponse:
             return _simulator_response(
                 development_service.move(
-                    position=request.position,
-                    station=request.station,
+                    slot=request.slot,
+                    base_position=request.base_position,
                 )
             )
 
@@ -439,9 +817,7 @@ def create_router(
 
         @router.post("/development/insert", response_model=SimulatorStatusResponse)
         def development_insert(request: SimulatorInsertRequest) -> SimulatorStatusResponse:
-            return _simulator_response(
-                development_service.insert_compartment(request.compartment_id)
-            )
+            return _simulator_response(development_service.insert_container(request.container_id))
 
         @router.post("/development/eject", response_model=SimulatorStatusResponse)
         def development_eject() -> SimulatorStatusResponse:
@@ -476,7 +852,7 @@ def create_router(
         def development_qa_insert(
             request: SimulatorInsertRequest,
         ) -> SimulatorStatusResponse:
-            return _simulator_response(development_service.qa_insert_only(request.compartment_id))
+            return _simulator_response(development_service.qa_insert_only(request.container_id))
 
         @router.post("/development/qa/store", response_model=SimulatorStatusResponse)
         def development_qa_store() -> SimulatorStatusResponse:
@@ -486,32 +862,32 @@ def create_router(
         def development_qa_check(
             request: SimulatorInsertRequest,
         ) -> SimulatorStatusResponse:
-            return _simulator_response(development_service.qa_check_at_a(request.compartment_id))
+            return _simulator_response(development_service.qa_check_at_a(request.container_id))
 
         @router.post("/development/qa/dispense", response_model=SimulatorStatusResponse)
         def development_qa_dispense(
             request: SimulatorInsertRequest,
         ) -> SimulatorStatusResponse:
-            return _simulator_response(development_service.qa_dispense_at_l(request.compartment_id))
+            return _simulator_response(development_service.qa_dispense_at_l(request.container_id))
 
         @router.post("/development/qa/fail", response_model=SimulatorStatusResponse)
         def development_qa_fail(
             request: SimulatorInsertRequest,
         ) -> SimulatorStatusResponse:
-            return _simulator_response(development_service.qa_fail_check(request.compartment_id))
+            return _simulator_response(development_service.qa_fail_check(request.container_id))
 
         @router.post("/development/qa/consume", response_model=SimulatorStatusResponse)
         def development_qa_consume(
             request: SimulatorInsertRequest,
         ) -> SimulatorStatusResponse:
             return _simulator_response(
-                development_service.qa_consume_or_timeout(request.compartment_id)
+                development_service.qa_consume_or_timeout(request.container_id)
             )
 
         @router.post("/development/qa/remove", response_model=SimulatorStatusResponse)
         def development_qa_remove(
             request: SimulatorInsertRequest,
         ) -> SimulatorStatusResponse:
-            return _simulator_response(development_service.qa_remove(request.compartment_id))
+            return _simulator_response(development_service.qa_remove(request.container_id))
 
     return router

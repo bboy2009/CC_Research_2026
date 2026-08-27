@@ -9,7 +9,7 @@ from medicine_dispenser.adapters.vision.models import (
     ProviderDetection,
     ProviderInference,
 )
-from medicine_dispenser.domain.enums import Station
+from medicine_dispenser.domain.enums import BasePosition
 from medicine_dispenser.ports.camera_port import CapturedImage
 
 
@@ -36,7 +36,7 @@ def _image() -> CapturedImage:
         extension=".jpg",
         mime_type="image/jpeg",
         image_bytes=b"target",
-        station=Station.A,
+        base_position=BasePosition.A,
     )
 
 

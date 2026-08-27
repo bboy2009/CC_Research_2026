@@ -6,4 +6,4 @@ class DomainValidationError(ValueError):
 
 
 class PlacementInvariantError(DomainValidationError):
-    """Raised when carousel compartment placement violates a V3 invariant."""
+    """Raised when carousel container placement violates a V3 invariant."""
