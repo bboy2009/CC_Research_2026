@@ -1,0 +1,537 @@
+/* M6.6 Preparation Step 2 — annotated UI corrections. */
+
+/*
+ * Use the time label as the typography reference for all explanatory text
+ * in a preparation slot.  Keep only the time itself emphasized.
+ */
+.v5-preparation-page .preparation-slot-row__time strong {
+  font-size: 0.87rem;
+  font-weight: 700;
+}
+
+.v5-preparation-page .preparation-slot-row__time span,
+.v5-preparation-page .preparation-slot-row__medicines span,
+.v5-preparation-page .preparation-slot-row__medicines em,
+.v5-preparation-page .preparation-help {
+  font-size: 0.87rem !important;
+  font-weight: 400 !important;
+  font-style: normal !important;
+  line-height: 1.35;
+}
+
+/* Remove the old meal-context pill treatment so it reads as ordinary guidance. */
+.v5-preparation-page .preparation-slot-row__medicines em {
+  padding: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--theme-text-muted, #66717d) !important;
+}
+
+/*
+ * Make the row continuation affordance obvious without turning the entire
+ * row into a second button.  The whole row remains clickable.
+ */
+.v5-preparation-page .preparation-slot-row__arrow {
+  display: grid;
+  place-items: center;
+  justify-self: end;
+  width: 34px;
+  height: 34px;
+  border: 1px solid color-mix(in srgb, var(--brand-navy, #0b4f87) 30%, transparent);
+  border-radius: 50%;
+  background: color-mix(
+    in srgb,
+    var(--brand-navy, #0b4f87) 10%,
+    var(--theme-card-bg, #ffffff)
+  );
+  color: var(--brand-navy, #0b4f87) !important;
+  font-size: 1.75rem !important;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.v5-preparation-page .preparation-slot-row:hover .preparation-slot-row__arrow,
+.v5-preparation-page .preparation-slot-row:focus-visible .preparation-slot-row__arrow {
+  background: var(--brand-navy, #0b4f87);
+  color: #ffffff !important;
+  border-color: var(--brand-navy, #0b4f87);
+}
+
+/* Match the explanatory note size to the slot time and keep it left aligned. */
+.v5-preparation-page .preparation-help {
+  margin-top: 0;
+  text-align: left;
+}
+
+/* Back action: no arrow, dark-blue button. */
+.v5-preparation-page .v5-back-calendar-button {
+  background: var(--brand-navy, #0b4f87) !important;
+  border-color: var(--brand-navy, #0b4f87) !important;
+  color: #ffffff !important;
+  font-weight: 700;
+}
+
+.v5-preparation-page .v5-back-calendar-button:hover,
+.v5-preparation-page .v5-back-calendar-button:focus-visible {
+  background: color-mix(in srgb, var(--brand-navy, #0b4f87) 88%, #000000) !important;
+  border-color: color-mix(in srgb, var(--brand-navy, #0b4f87) 88%, #000000) !important;
+}
+
+/* Keep the larger text comfortable on narrow screens. */
+@media (max-width: 640px) {
+  .v5-preparation-page .preparation-slot-row {
+    grid-template-columns: 108px minmax(0, 1fr) 38px;
+  }
+
+  .v5-preparation-page .preparation-slot-row__arrow {
+    width: 32px;
+    height: 32px;
+    font-size: 1.6rem !important;
+  }
+}
+
+
+/* M6.6 Preparation Step 2 — visually center the continuation chevron. */
+.v5-preparation-page .preparation-slot-row__arrow {
+  position: relative;
+  padding: 0 !important;
+}
+
+.v5-preparation-page .preparation-slot-row__arrow-glyph {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: block;
+  line-height: 1;
+  transform: translate(-50%, -53%);
+}
+
+
+/* ==========================================================================
+   M6.6 Preparation Step 3 — annotated UI corrections
+   ========================================================================== */
+
+.v5-preparation-page {
+  --step3-reference-font-size: 0.66rem;
+}
+
+/*
+ * The selected-time-slot line is the minimum typography reference for Step 3.
+ * Raise all previously smaller support/detail text to at least this size.
+ */
+.v5-preparation-page .preparation-medicines-card > p,
+.v5-preparation-page .preparation-container-card > p,
+.v5-preparation-page .preparation-medicine-table__header,
+.v5-preparation-page .preparation-medicine-row,
+.v5-preparation-page .preparation-add-medicine-row select,
+.v5-preparation-page .preparation-add-medicine-row button,
+.v5-preparation-page .preparation-new-medication,
+.v5-preparation-page .v5-container-choice__title strong,
+.v5-preparation-page .v5-container-choice__title em,
+.v5-preparation-page .v5-container-choice small,
+.v5-preparation-page .v5-container-choice .text-action,
+.v5-preparation-page .v5-container-legend {
+  font-size: var(--step3-reference-font-size) !important;
+  line-height: 1.35;
+}
+
+/* Keep supporting/descriptive text regular unless it is a heading/value. */
+.v5-preparation-page .preparation-medicines-card > p,
+.v5-preparation-page .preparation-container-card > p,
+.v5-preparation-page .v5-container-choice small,
+.v5-preparation-page .v5-container-legend {
+  font-weight: 400 !important;
+}
+
+/*
+ * Normalize the radio after the global input rules.  The global input
+ * min-width/min-height/padding otherwise makes the control oversized.
+ */
+.v5-preparation-page .v5-container-choice input[type="radio"] {
+  appearance: auto;
+  width: 18px !important;
+  min-width: 18px !important;
+  max-width: 18px !important;
+  height: 18px !important;
+  min-height: 18px !important;
+  max-height: 18px !important;
+  padding: 0 !important;
+  margin: 2px 0 0 !important;
+  border-radius: 50%;
+  accent-color: var(--brand-navy, #0b4f87);
+  cursor: pointer;
+}
+
+/* The full eligible row is now an explicit selection target. */
+.v5-preparation-page .v5-container-choice.is-selectable {
+  cursor: pointer;
+}
+
+.v5-preparation-page .v5-container-choice.is-selectable:hover,
+.v5-preparation-page .v5-container-choice.is-selectable:focus-visible {
+  border-color: var(--brand-navy, #0b4f87);
+  background: color-mix(
+    in srgb,
+    var(--brand-navy, #0b4f87) 7%,
+    var(--theme-card-bg, #ffffff)
+  );
+  outline: none;
+}
+
+.v5-preparation-page .v5-container-choice.is-selected {
+  border-color: var(--brand-navy, #0b4f87) !important;
+  box-shadow: inset 3px 0 0 var(--brand-navy, #0b4f87);
+}
+
+.v5-preparation-page .v5-container-choice.is-unavailable {
+  cursor: default;
+}
+
+/* Back action: no arrow and use the same dark-blue action treatment. */
+.v5-preparation-page .v5-back-time-slots-button {
+  background: var(--brand-navy, #0b4f87) !important;
+  border-color: var(--brand-navy, #0b4f87) !important;
+  color: #ffffff !important;
+}
+
+.v5-preparation-page .v5-back-time-slots-button:hover,
+.v5-preparation-page .v5-back-time-slots-button:focus-visible {
+  background: color-mix(
+    in srgb,
+    var(--brand-navy, #0b4f87) 88%,
+    #000000
+  ) !important;
+  border-color: color-mix(
+    in srgb,
+    var(--brand-navy, #0b4f87) 88%,
+    #000000
+  ) !important;
+}
+
+
+/* ==========================================================================
+   M6.6 Preparation Step 3 — Container state color alignment
+   ========================================================================== */
+
+.v5-preparation-page {
+  --container-unassigned: #d6a51d;
+  --container-assigned: #0b4f87;
+  --container-inserted: #2aa76e;
+}
+
+/* UNASSIGNED — gold/yellow. */
+.v5-preparation-page .v5-container-choice.state-unassigned {
+  border-left: 4px solid var(--container-unassigned);
+}
+
+.v5-preparation-page .v5-container-choice.state-unassigned .v5-container-choice__title em {
+  color: var(--container-unassigned) !important;
+}
+
+.v5-preparation-page .v5-container-choice.state-unassigned input[type="radio"] {
+  accent-color: var(--container-unassigned);
+}
+
+.v5-preparation-page .v5-container-choice.state-unassigned.is-selected {
+  border-color: var(--container-unassigned) !important;
+  box-shadow: inset 4px 0 0 var(--container-unassigned) !important;
+  background: color-mix(
+    in srgb,
+    var(--container-unassigned) 9%,
+    var(--theme-card-bg, #ffffff)
+  ) !important;
+}
+
+.v5-preparation-page .v5-container-choice.state-unassigned.is-selectable:hover,
+.v5-preparation-page .v5-container-choice.state-unassigned.is-selectable:focus-visible {
+  border-color: var(--container-unassigned) !important;
+  background: color-mix(
+    in srgb,
+    var(--container-unassigned) 7%,
+    var(--theme-card-bg, #ffffff)
+  ) !important;
+}
+
+/* ASSIGNED — dark blue. */
+.v5-preparation-page .v5-container-choice.state-assigned {
+  border-left: 4px solid var(--container-assigned);
+}
+
+.v5-preparation-page .v5-container-choice.state-assigned .v5-container-choice__title em,
+.v5-preparation-page .v5-container-choice.state-assigned .text-action {
+  color: var(--container-assigned) !important;
+}
+
+/* ASSIGNED AND INSERTED — green. */
+.v5-preparation-page .v5-container-choice.state-assigned_inserted,
+.v5-preparation-page .v5-container-choice.state-assigned-and-inserted {
+  border-left: 4px solid var(--container-inserted);
+}
+
+.v5-preparation-page
+  .v5-container-choice.state-assigned_inserted
+  .v5-container-choice__title
+  em,
+.v5-preparation-page
+  .v5-container-choice.state-assigned-and-inserted
+  .v5-container-choice__title
+  em {
+  color: var(--container-inserted) !important;
+}
+
+/* Keep the legend fully synchronized with the row colors. */
+.v5-preparation-page .state-dot--unassigned {
+  background: var(--container-unassigned) !important;
+}
+
+.v5-preparation-page .state-dot--assigned {
+  background: var(--container-assigned) !important;
+}
+
+.v5-preparation-page .state-dot--inserted {
+  background: var(--container-inserted) !important;
+}
+
+/* The selected radio should not revert to the generic navy selection color. */
+.v5-preparation-page
+  .v5-container-choice.state-unassigned.is-selected
+  input[type="radio"] {
+  accent-color: var(--container-unassigned) !important;
+}
+
+
+/* ==========================================================================
+   M6.6 Preparation Step 3 — align Container status column
+   ========================================================================== */
+
+/*
+ * Container ID and state use fixed columns so Assigned, Unassigned, and
+ * Assigned and Inserted begin at the same horizontal position.
+ */
+.v5-preparation-page .v5-container-choice__title {
+  display: grid !important;
+  grid-template-columns: 62px minmax(0, 1fr);
+  align-items: center;
+  justify-content: start !important;
+  column-gap: 8px;
+}
+
+.v5-preparation-page .v5-container-choice__title strong {
+  min-width: 0;
+}
+
+.v5-preparation-page .v5-container-choice__title em {
+  justify-self: start;
+  text-align: left;
+}
+
+/* Keep the linked preparation action compact and visually separate. */
+.v5-preparation-page .v5-container-choice > .text-action {
+  min-width: auto;
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+
+
+/* ==========================================================================
+   M6.6 Preparation Step 4 — Review screen corrections
+   ========================================================================== */
+
+.v5-preparation-page {
+  /*
+   * "Position L" is the minimum typography reference requested for this page.
+   * The existing Position L value is 0.70rem.
+   */
+  --review-min-font-size: 0.70rem;
+}
+
+/* No text inside the Review card should be smaller than Position L. */
+.v5-preparation-page .v5-review-card small,
+.v5-preparation-page .v5-status-chip,
+.v5-preparation-page .v5-review-table__header,
+.v5-preparation-page .v5-review-table__row,
+.v5-preparation-page .v5-review-note {
+  font-size: var(--review-min-font-size) !important;
+  line-height: 1.35;
+}
+
+/* Keep labels legible but subordinate to their values. */
+.v5-preparation-page .v5-review-card small,
+.v5-preparation-page .v5-review-table__header {
+  font-weight: 700;
+  letter-spacing: 0.035em;
+}
+
+/* Align the three summary fact columns consistently. */
+.v5-preparation-page .v5-review-facts {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  align-items: start;
+  column-gap: 20px;
+}
+
+.v5-preparation-page .v5-review-facts > div {
+  display: grid;
+  grid-template-rows: auto auto;
+  align-content: start;
+  justify-items: start;
+  min-width: 0;
+}
+
+.v5-preparation-page .v5-review-facts > div > small,
+.v5-preparation-page .v5-review-facts > div > strong {
+  width: 100%;
+  text-align: left;
+}
+
+.v5-preparation-page .v5-review-facts strong {
+  font-size: var(--review-min-font-size) !important;
+}
+
+/*
+ * Use one shared column definition for both header and data rows so
+ * Medicine / Strength / Quantity remain vertically aligned.
+ */
+.v5-preparation-page .v5-review-table {
+  --review-table-columns:
+    minmax(0, 1.55fr)
+    minmax(110px, 0.95fr)
+    minmax(80px, 0.55fr);
+}
+
+.v5-preparation-page .v5-review-table__header,
+.v5-preparation-page .v5-review-table__row {
+  grid-template-columns: var(--review-table-columns) !important;
+  align-items: center;
+  column-gap: 16px;
+}
+
+.v5-preparation-page .v5-review-table__header > *,
+.v5-preparation-page .v5-review-table__row > * {
+  justify-self: start;
+  min-width: 0;
+  text-align: left;
+}
+
+/* Back action: dark-blue button, no arrow, same text size as Save for later. */
+.v5-preparation-page .v5-back-container-button,
+.v5-preparation-page .v5-flow-footer--review .secondary-button {
+  font-size: var(--review-min-font-size) !important;
+  line-height: 1.2;
+}
+
+.v5-preparation-page .v5-back-container-button {
+  background: var(--brand-navy, #0b4f87) !important;
+  border-color: var(--brand-navy, #0b4f87) !important;
+  color: #ffffff !important;
+}
+
+.v5-preparation-page .v5-back-container-button:hover,
+.v5-preparation-page .v5-back-container-button:focus-visible {
+  background: color-mix(
+    in srgb,
+    var(--brand-navy, #0b4f87) 88%,
+    #000000
+  ) !important;
+  border-color: color-mix(
+    in srgb,
+    var(--brand-navy, #0b4f87) 88%,
+    #000000
+  ) !important;
+}
+
+/* Maintain column alignment on narrower views without text collision. */
+@media (max-width: 640px) {
+  .v5-preparation-page .v5-review-facts {
+    grid-template-columns: 1fr !important;
+    row-gap: 10px;
+  }
+
+  .v5-preparation-page .v5-review-table {
+    --review-table-columns:
+      minmax(0, 1.35fr)
+      minmax(88px, 0.85fr)
+      minmax(64px, 0.55fr);
+  }
+}
+
+
+/* ==========================================================================
+   M6.6 Preparation Step 3 — cancel a non-inserted Container assignment
+   ========================================================================== */
+
+/*
+ * Cancellation is intentionally available only on the currently selected
+ * ASSIGNED Container. ASSIGNED_INSERTED never renders this control.
+ */
+.v5-preparation-page .v5-container-choice__cancel {
+  width: auto;
+  min-width: max-content;
+  padding: 4px 6px;
+  color: #a54800 !important;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.v5-preparation-page .v5-container-choice__cancel:hover,
+.v5-preparation-page .v5-container-choice__cancel:focus-visible {
+  color: #7c3500 !important;
+  text-decoration: underline;
+}
+
+.v5-preparation-page .v5-container-choice__cancel:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  text-decoration: none;
+}
+
+/* Give the row action enough space without disturbing the status alignment. */
+.v5-preparation-page .v5-container-choice:has(.v5-container-choice__cancel) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 8px;
+}
+
+
+/* ==========================================================================
+   M6.6 Preparation Step 4 — stronger review-column alignment
+   ========================================================================== */
+
+/*
+ * Use one shared three-column grid across the Review facts area and the
+ * Medicine/Strength/Quantity table so the vertical column boundaries line up.
+ */
+.v5-preparation-page .v5-review-card {
+  --review-shared-columns: repeat(3, minmax(0, 1fr));
+}
+
+.v5-preparation-page .v5-review-facts,
+.v5-preparation-page .v5-review-table__header,
+.v5-preparation-page .v5-review-table__row {
+  grid-template-columns: var(--review-shared-columns) !important;
+  column-gap: 0 !important;
+}
+
+.v5-preparation-page .v5-review-facts > div,
+.v5-preparation-page .v5-review-table__header > *,
+.v5-preparation-page .v5-review-table__row > * {
+  padding-right: 16px;
+  box-sizing: border-box;
+  min-width: 0;
+  text-align: left;
+  justify-self: stretch !important;
+}
+
+/* Keep values aligned cleanly beneath their corresponding headings. */
+.v5-preparation-page .v5-review-facts > div > small,
+.v5-preparation-page .v5-review-facts > div > strong,
+.v5-preparation-page .v5-review-table__header > *,
+.v5-preparation-page .v5-review-table__row > * {
+  text-align: left !important;
+}
+
+/* On narrow screens, retain the mobile-safe single-column facts layout. */
+@media (max-width: 640px) {
+  .v5-preparation-page .v5-review-facts {
+    grid-template-columns: 1fr !important;
+    row-gap: 10px;
+  }
+}

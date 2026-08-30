@@ -1,9 +1,10 @@
-import type { CarouselResponse, ContainerResponse } from "../models/api";
+import type { CarouselResponse, ContainerResponse, LoadWorkflowResponse } from "../models/api";
 
 interface CarouselViewProps {
   carousel: CarouselResponse;
   containers: ContainerResponse[];
   selectedContainer: string | null;
+  activeInsertion?: LoadWorkflowResponse | null;
   onSelectContainer: (id: string) => void;
 }
 
@@ -51,6 +52,7 @@ export function CarouselView({
   carousel,
   containers,
   selectedContainer,
+  activeInsertion = null,
   onSelectContainer,
 }: CarouselViewProps) {
   const containerById = new Map(
@@ -117,6 +119,18 @@ export function CarouselView({
                   ? "is-faulted"
                   : "is-occupied";
             const selectionClass = selected ? " is-selected" : "";
+            const insertionTarget = activeInsertion !== null && item.base_position === "L";
+            const insertionDetected =
+              insertionTarget &&
+              (activeInsertion.phase === "INSERTION_DETECTED" ||
+                activeInsertion.phase === "VERIFICATION_FAILED" ||
+                activeInsertion.phase === "COMPLETED" ||
+                activeInsertion.phase === "COMPLETED_REPOSITION_FAILED");
+            const insertionClass = insertionTarget
+              ? insertionDetected
+                ? " is-insertion-target is-insertion-detected"
+                : " is-insertion-target"
+              : "";
             const occupancyStateClass = occupied ? "is-occupied" : "is-empty";
 
             return (
@@ -129,7 +143,7 @@ export function CarouselView({
                 data-lifecycle={lifecycle ?? "EMPTY"}
                 data-visual-state={containerStateClass.replace("is-", "")}
                 data-occupancy={occupied ? "occupied" : "empty"}
-                className={`landing-segment ${containerStateClass}${selectionClass}`}
+                className={`landing-segment ${containerStateClass}${selectionClass}${insertionClass}`}
                 role={occupied ? "button" : undefined}
                 tabIndex={occupied ? 0 : undefined}
                 onClick={() => item.container_id && onSelectContainer(item.container_id)}

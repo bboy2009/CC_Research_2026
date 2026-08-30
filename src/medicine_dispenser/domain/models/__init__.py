@@ -25,6 +25,10 @@ from medicine_dispenser.domain.models.events import (
 from medicine_dispenser.domain.models.grouping import DispenseGroupingDecision
 from medicine_dispenser.domain.models.medication import ContainerMedication, Medication
 from medicine_dispenser.domain.models.patient import Patient
+from medicine_dispenser.domain.models.preparation_plan import (
+    ContainerPreparationItem,
+    ContainerPreparationPlan,
+)
 from medicine_dispenser.domain.models.prescription import Prescription
 from medicine_dispenser.domain.models.schedule import Schedule
 from medicine_dispenser.domain.models.scheduled_dose import DoseAssignment, ScheduledDose
@@ -51,6 +55,8 @@ __all__ = [
     "Container",
     "ContainerMedication",
     "ContainerPlacement",
+    "ContainerPreparationItem",
+    "ContainerPreparationPlan",
     "DeviceDispenseEvent",
     "DispenseGroupingDecision",
     "DispenseItem",

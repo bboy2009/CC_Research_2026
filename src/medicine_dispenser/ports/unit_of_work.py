@@ -14,6 +14,7 @@ from medicine_dispenser.ports.repositories import (
     PatientRepositoryPort,
     PlacementRepositoryPort,
     PreGateConfirmationRepositoryPort,
+    PreparationPlanRepositoryPort,
     PrescriptionRepositoryPort,
     ScheduledDoseRepositoryPort,
     ScheduleRepositoryPort,
@@ -44,6 +45,9 @@ class UnitOfWork(Protocol):
 
     @property
     def dose_assignments(self) -> DoseAssignmentRepositoryPort: ...
+
+    @property
+    def preparation_plans(self) -> PreparationPlanRepositoryPort: ...
 
     @property
     def containers(self) -> ContainerRepositoryPort: ...

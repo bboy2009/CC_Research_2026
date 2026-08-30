@@ -174,7 +174,21 @@ class ScheduledDoseWorkflow:
                 # Re-open state below after the handoff has been safely cleared.
                 return self._process_group(scheduled_dose_ids, event_key)
 
-            expected = self._combined_expected_contents(schedules)
+            plan = uow.preparation_plans.get_by_event_key(event_key)
+            if plan is not None and plan.active:
+                plan_items = tuple(uow.preparation_plans.list_items(plan.preparation_id))
+                expected = tuple(
+                    ContainerMedication(
+                        container_id="C-1",
+                        medication_id=item.medication_id,
+                        quantity=item.quantity,
+                    )
+                    for item in plan_items
+                )
+                if not expected:
+                    expected = self._combined_expected_contents(schedules)
+            else:
+                expected = self._combined_expected_contents(schedules)
             assignments = tuple(
                 assignment
                 for dose in doses

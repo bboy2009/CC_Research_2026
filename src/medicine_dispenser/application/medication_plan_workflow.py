@@ -586,6 +586,28 @@ class MedicationPlanWorkflow:
                     )
                 members.add(existing_id)
 
+            # A newer caregiver grouping choice supersedes any older active
+            # decision that covers one or more of the same schedules. Older
+            # M6.6 code did not deactivate these decisions, which could leave
+            # two active decisions for one schedule and break preparation
+            # materialization.
+            for existing_decision in uow.grouping_decisions.list_all():
+                if not existing_decision.active:
+                    continue
+                if not members.intersection(existing_decision.schedule_ids):
+                    continue
+                uow.grouping_decisions.save(
+                    DispenseGroupingDecision(
+                        grouping_decision_id=existing_decision.grouping_decision_id,
+                        patient_id=existing_decision.patient_id,
+                        schedule_ids=existing_decision.schedule_ids,
+                        grouping_key=existing_decision.grouping_key,
+                        mode=existing_decision.mode,
+                        effective_from=existing_decision.effective_from,
+                        active=False,
+                    )
+                )
+
             decision_id = uow.grouping_decisions.next_id()
             decision = DispenseGroupingDecision(
                 grouping_decision_id=decision_id,

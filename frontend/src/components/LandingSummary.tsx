@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
+import { api } from "../api/client";
 import type {
   AlertResponse,
   ContainerResponse,
@@ -18,6 +19,7 @@ interface SummaryProps {
   containers: ContainerResponse[];
   doseWorkflow: DoseWorkflowOverviewResponse | null;
   onViewWorkflows: () => void;
+  onSelectPreparationDate?: (date: string) => void;
   onViewAll: () => void;
   onAddNew: () => void;
 }
@@ -148,32 +150,53 @@ function projectedDispenseEvents(
     .sort((a, b) => a.date.getTime() - b.date.getTime());
 }
 
-function containerMatchesEvent(
-  container: ContainerResponse,
-  event: ProjectedDispenseEvent,
-) {
-  if (
-    !container.active ||
-    container.content_validity !== "MATCHED" ||
-    container.assignment_state !== "ASSIGNED" ||
-    container.storage_outcome !== "ACCEPTED_ASSIGNED"
-  )
-    return false;
+function dueMinuteKey(value: string) {
+  /*
+   * Both projected schedule events and persisted ScheduledDose events are
+   * identified to the minute. Keep the ISO date/time prefix so an exact
+   * scheduled occurrence is matched rather than a Container with coincidentally
+   * identical contents.
+   */
+  const match = value.match(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/);
+  return match?.[0] ?? value.slice(0, 16);
+}
 
-  const actual = container.contents.filter((item) => item.quantity > 0);
-  if (actual.length !== event.items.length) return false;
-
-  const actualByMedication = new Map(
-    actual.map((item) => [item.medication_id, item.quantity]),
-  );
-
-  return event.items.every(
-    (item) => actualByMedication.get(item.medication_id) === item.quantity,
+function containerIsActuallyLoaded(container: ContainerResponse | undefined) {
+  return Boolean(
+    container &&
+      container.active &&
+      container.carrier_slot !== null &&
+      container.content_validity === "MATCHED" &&
+      container.assignment_state === "ASSIGNED" &&
+      container.storage_outcome === "ACCEPTED_ASSIGNED" &&
+      container.recovery_needed !== true,
   );
 }
 
-function eventIsLoaded(event: ProjectedDispenseEvent, containers: ContainerResponse[]) {
-  return containers.some((container) => containerMatchesEvent(container, event));
+function eventIsLoaded(
+  event: ProjectedDispenseEvent,
+  containers: ContainerResponse[],
+  doseWorkflow: DoseWorkflowOverviewResponse | null,
+) {
+  const exactEvents = (doseWorkflow?.events ?? []).filter(
+    (actual) => dueMinuteKey(actual.due_at) === event.key,
+  );
+
+  // A projection alone is never enough to mark a date Loaded. There must be an
+  // actual persisted ScheduledDose/dispense event for this exact date and time.
+  if (exactEvents.length === 0) return false;
+
+  const containerById = new Map(
+    containers.map((container) => [container.container_id, container]),
+  );
+
+  // More than one physical dispense event can intentionally exist at the same
+  // clock time. The projected time is Loaded only when every actual event at
+  // that time has its own verified, assigned, physically inserted Container.
+  return exactEvents.every((actual) => {
+    if (!actual.container_id) return false;
+    return containerIsActuallyLoaded(containerById.get(actual.container_id));
+  });
 }
 
 function eventLabel(event: ProjectedDispenseEvent) {
@@ -197,7 +220,6 @@ export function NextDoseSummary({
     <section className="landing-card next-dose-card">
       <div className="summary-card__heading">
         <span>NEXT SCHEDULED DOSE</span>
-        <button className="text-action" onClick={onViewWorkflows}>View All</button>
       </div>
       {nextDose ? (
         <>
@@ -276,16 +298,42 @@ export function PrescriptionSummary({
   );
 }
 
+interface ScheduleCalendarProps {
+  schedules: ScheduleResponse[];
+  medications: MedicationResponse[];
+  containers: ContainerResponse[];
+  doseWorkflow: DoseWorkflowOverviewResponse | null;
+  onViewWorkflows: () => void;
+  onSelectDate?: (date: string) => void;
+  selectedDate?: string | null;
+  variant?: "home" | "schedule";
+}
+
+function formatCalendarEventDate(value: Date) {
+  return new Intl.DateTimeFormat(undefined, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  }).format(value);
+}
+
+function formatCalendarEventTime(value: Date) {
+  return new Intl.DateTimeFormat(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(value);
+}
+
 export function ScheduleCalendar({
   schedules,
   medications,
   containers,
   doseWorkflow,
   onViewWorkflows,
-}: Pick<
-  SummaryProps,
-  "schedules" | "medications" | "containers" | "doseWorkflow" | "onViewWorkflows"
->) {
+  onSelectDate,
+  selectedDate = null,
+  variant = "home",
+}: ScheduleCalendarProps) {
   const simulatedNow = useMemo(
     () => new Date(doseWorkflow?.now ?? new Date().toISOString()),
     [doseWorkflow?.now],
@@ -298,16 +346,52 @@ export function ScheduleCalendar({
     return date;
   }, [monthOffset, simulatedNow]);
 
+  const year = viewDate.getFullYear();
+  const monthIndex = viewDate.getMonth();
+  const [preparationDates, setPreparationDates] = useState<Set<string> | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    setPreparationDates(null);
+    void api
+      .preparationCalendar(year, monthIndex + 1)
+      .then((response) => {
+        if (active) setPreparationDates(new Set(response.dates));
+      })
+      .catch(() => {
+        if (active) setPreparationDates(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [monthIndex, year]);
+
+  const calendarProjectionStart = useMemo(
+    () => new Date(year, monthIndex, 1, 0, 0, 0, 0),
+    [monthIndex, year],
+  );
+  const calendarProjectionDays = daysInMonth(year, monthIndex) - 1;
   const projected = useMemo(
-    () => projectedDispenseEvents(schedules, medications, simulatedNow),
+    () => projectedDispenseEvents(
+      schedules,
+      medications,
+      calendarProjectionStart,
+      calendarProjectionDays,
+    ),
+    [calendarProjectionDays, calendarProjectionStart, medications, schedules],
+  );
+  const upcomingProjected = useMemo(
+    () => projectedDispenseEvents(schedules, medications, simulatedNow, 90),
     [medications, schedules, simulatedNow],
   );
 
-  const year = viewDate.getFullYear();
-  const monthIndex = viewDate.getMonth();
   const firstWeekday = new Date(year, monthIndex, 1).getDay();
   const monthDays = daysInMonth(year, monthIndex);
-  const todayText = isoDate(simulatedNow.getFullYear(), simulatedNow.getMonth(), simulatedNow.getDate());
+  const todayText = isoDate(
+    simulatedNow.getFullYear(),
+    simulatedNow.getMonth(),
+    simulatedNow.getDate(),
+  );
 
   const successfulDates = new Set<string>();
   const failedDates = new Set<string>();
@@ -323,32 +407,65 @@ export function ScheduleCalendar({
     projectedByDate.set(event.dateText, events);
   });
 
-  const lastDispensed = latestDispensedDose(doseWorkflow?.doses ?? []);
-  const nextNotLoaded = projected.find((event) => !eventIsLoaded(event, containers)) ?? null;
-  const monthName = new Intl.DateTimeFormat(undefined, { month: "short", year: "numeric" }).format(viewDate);
+  const upcomingGroups = new Map<string, ProjectedDispenseEvent[]>();
+  for (const event of upcomingProjected) {
+    if (!upcomingGroups.has(event.dateText) && upcomingGroups.size >= 5) break;
+    const existing = upcomingGroups.get(event.dateText) ?? [];
+    existing.push(event);
+    upcomingGroups.set(event.dateText, existing);
+  }
+  const upcomingPreparationGroups = [...upcomingGroups.entries()].slice(0, 5);
 
-  return (
-    <section className="landing-card schedule-card">
+  const lastDispensed = latestDispensedDose(doseWorkflow?.doses ?? []);
+  const nextNotLoaded = upcomingProjected.find((event) => !eventIsLoaded(event, containers, doseWorkflow)) ?? null;
+  const monthName = new Intl.DateTimeFormat(undefined, {
+    month: "long",
+    year: "numeric",
+  }).format(viewDate);
+
+  const calendar = (
+    <div className="v5-calendar-pane">
       <div className="calendar-toolbar">
-        <button className="calendar-nav" onClick={() => setMonthOffset((value) => value - 1)} aria-label="Previous month">‹</button>
+        <button
+          className="calendar-nav"
+          type="button"
+          onClick={() => setMonthOffset((value) => value - 1)}
+          aria-label="Previous month"
+        >
+          ‹
+        </button>
         <strong>{monthName}</strong>
-        <button className="calendar-nav" onClick={() => setMonthOffset((value) => value + 1)} aria-label="Next month">›</button>
+        <button
+          className="calendar-nav"
+          type="button"
+          onClick={() => setMonthOffset((value) => value + 1)}
+          aria-label="Next month"
+        >
+          ›
+        </button>
       </div>
 
       <div className="calendar-weekdays" aria-hidden="true">
-        {["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"].map((day) => <span key={day}>{day}</span>)}
+        {["S", "M", "T", "W", "T", "F", "S"].map((day, index) => (
+          <span key={`${day}-${index}`}>{day}</span>
+        ))}
       </div>
       <div className="calendar-grid">
-        {Array.from({ length: firstWeekday }, (_, index) => <span key={`blank-${index}`} />)}
+        {Array.from({ length: firstWeekday }, (_, index) => (
+          <span key={`blank-${index}`} />
+        ))}
         {Array.from({ length: monthDays }, (_, index) => {
           const day = index + 1;
           const dateText = isoDate(year, monthIndex, day);
           const dayEvents = projectedByDate.get(dateText) ?? [];
-          const allLoaded = dayEvents.length > 0 && dayEvents.every((event) => eventIsLoaded(event, containers));
-          const scheduledNotLoaded = dayEvents.length > 0 && !allLoaded;
+          const hasPreparation = preparationDates?.has(dateText) ?? dayEvents.length > 0;
+          const allLoaded =
+            dayEvents.length > 0 && dayEvents.every((event) => eventIsLoaded(event, containers, doseWorkflow));
+          const scheduledNotLoaded = hasPreparation && !allLoaded;
           const dispensed = successfulDates.has(dateText);
           const failed = failedDates.has(dateText);
           const today = dateText === todayText;
+          const selected = dateText === selectedDate;
           const className = [
             "calendar-day",
             failed ? "is-failed" : "",
@@ -356,20 +473,52 @@ export function ScheduleCalendar({
             !failed && !dispensed && allLoaded ? "is-loaded" : "",
             !failed && !dispensed && scheduledNotLoaded ? "is-not-loaded" : "",
             today ? "is-today" : "",
+            selected ? "is-selected" : "",
           ].filter(Boolean).join(" ");
+
+          if (hasPreparation && onSelectDate) {
+            return (
+              <button
+                className={className}
+                key={dateText}
+                type="button"
+                aria-label={`Select ${dateText} for preparation`}
+                aria-pressed={selected}
+                onClick={() => onSelectDate(dateText)}
+              >
+                {day}
+              </button>
+            );
+          }
           return <span className={className} key={dateText}>{day}</span>;
         })}
       </div>
+    </div>
+  );
 
+  const legend = (
+    <div className="calendar-legend" aria-label="Calendar status legend">
+      <span><i className="calendar-legend__dot is-dispensed" />Dispensed</span>
+      <span><i className="calendar-legend__dot is-failed" />Failed</span>
+      <span><i className="calendar-legend__dot is-loaded" />Loaded</span>
+      <span><i className="calendar-legend__dot is-not-loaded" />Not loaded</span>
+    </div>
+  );
+
+  const doseSummary = (
+    <div className="v5-calendar-summary">
       <div className="dose-summary-block">
         <div className="dose-summary-heading">
           <span>LAST DISPENSED DOSE</span>
-          <button className="text-action" onClick={onViewWorkflows}>View All</button>
         </div>
         {lastDispensed ? (
-          <button className="dose-summary-row" onClick={onViewWorkflows}>
+          <button className="dose-summary-row" type="button" onClick={onViewWorkflows}>
             <strong>{formatDateTime(lastDispensed.due_at)}</strong>
-            <span>{lastDispensed.container_id ? `(Container ${lastDispensed.container_id})` : "Container not recorded"}</span>
+            <span>
+              {lastDispensed.container_id
+                ? `Container ${lastDispensed.container_id}`
+                : "Container not recorded"}
+            </span>
           </button>
         ) : (
           <p className="empty-summary">No completed dispense recorded.</p>
@@ -381,23 +530,66 @@ export function ScheduleCalendar({
           <span>NEXT DOSE NOT YET LOADED</span>
         </div>
         {nextNotLoaded ? (
-          <button className="dose-summary-row" onClick={onViewWorkflows}>
+          <button
+            className="dose-summary-row"
+            type="button"
+            onClick={() => onSelectDate?.(nextNotLoaded.dateText)}
+          >
             <strong>{formatDateTime(nextNotLoaded.date.toISOString())}</strong>
-            <span>({eventLabel(nextNotLoaded)})</span>
+            <span>{eventLabel(nextNotLoaded)}</span>
           </button>
         ) : (
-          <p className="empty-summary">All projected upcoming doses have matching loaded contents.</p>
+          <p className="empty-summary">All projected upcoming doses are loaded.</p>
         )}
-        <button className="summary-add-action" onClick={onViewWorkflows}>Add New</button>
       </div>
+    </div>
+  );
 
-      <div className="calendar-legend" aria-label="Calendar status legend">
-        <span><i className="calendar-legend__dot is-dispensed" />Dose successfully dispensed</span>
-        <span><i className="calendar-legend__dot is-failed" />Dose failed to be dispensed correctly</span>
-        <span><i className="calendar-legend__dot is-loaded" />Dose already loaded</span>
-        <span><i className="calendar-legend__dot is-not-loaded" />Dose not yet loaded</span>
-        <span><i className="calendar-legend__dot is-today" />Today&apos;s date</span>
-      </div>
+  if (variant === "schedule") {
+    return (
+      <section className="landing-card schedule-card schedule-card--workflow">
+        <div className="v5-schedule-layout">
+          <div>
+            {calendar}
+            {legend}
+          </div>
+          <aside className="v5-schedule-side">
+            {doseSummary}
+            <div className="v5-upcoming-preparations">
+              <div className="dose-summary-heading">
+                <span>UPCOMING PREPARATIONS</span>
+                <button className="text-action" type="button" onClick={onViewWorkflows}>
+                  View all
+                </button>
+              </div>
+              <div className="v5-upcoming-preparations__list">
+                {upcomingPreparationGroups.length ? upcomingPreparationGroups.map(([dateText, events]) => (
+                  <button
+                    type="button"
+                    className="v5-preparation-date-row"
+                    key={dateText}
+                    onClick={() => onSelectDate?.(dateText)}
+                  >
+                    <span>
+                      <strong>{formatCalendarEventDate(events[0]?.date ?? new Date(`${dateText}T00:00:00`))}</strong>
+                      <small>{events.map((event) => `${formatCalendarEventTime(event.date)} · ${eventLabel(event)}`).join(" · ")}</small>
+                    </span>
+                    {events.length > 1 ? <em>{events.length} time slots</em> : null}
+                  </button>
+                )) : <p className="empty-summary">No upcoming preparation.</p>}
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="landing-card schedule-card schedule-card--home">
+      {calendar}
+      {doseSummary}
+      {legend}
     </section>
   );
 }

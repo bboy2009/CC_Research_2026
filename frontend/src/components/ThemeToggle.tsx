@@ -31,18 +31,15 @@ export function ThemeToggle() {
         aria-pressed={theme === "light"}
         onClick={() => setTheme("light")}
       >
-        <span aria-hidden="true">☀</span>
-        <span>Light</span>
+        Light
       </button>
-
       <button
         type="button"
         className={`theme-toggle__option ${theme === "dark" ? "is-active" : ""}`}
         aria-pressed={theme === "dark"}
         onClick={() => setTheme("dark")}
       >
-        <span aria-hidden="true">☾</span>
-        <span>Dark</span>
+        Dark
       </button>
     </div>
   );

@@ -18,6 +18,9 @@ from medicine_dispenser.persistence.repositories.grouping_repository import (
 from medicine_dispenser.persistence.repositories.medication_repository import MedicationRepository
 from medicine_dispenser.persistence.repositories.patient_repository import PatientRepository
 from medicine_dispenser.persistence.repositories.placement_repository import PlacementRepository
+from medicine_dispenser.persistence.repositories.preparation_plan_repository import (
+    PreparationPlanRepository,
+)
 from medicine_dispenser.persistence.repositories.prescription_repository import (
     PrescriptionRepository,
 )
@@ -37,6 +40,7 @@ __all__ = [
     "MedicationRepository",
     "PatientRepository",
     "PrescriptionRepository",
+    "PreparationPlanRepository",
     "PlacementRepository",
     "ScheduleRepository",
     "ScheduledDoseRepository",

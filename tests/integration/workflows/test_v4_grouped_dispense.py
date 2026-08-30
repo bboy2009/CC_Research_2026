@@ -141,3 +141,10 @@ def test_same_time_medications_share_one_physical_compartment(tmp_path: Path) ->
     assert compartment is not None
     assert compartment.lifecycle is CompartmentLifecycle.REMOVED
     assert len(inspections) == 2
+
+    overview = orchestrator.overview()
+    assert len(overview.events) == 1
+    event = overview.events[0]
+    assert event.scheduled_dose_ids == (1, 2)
+    assert event.container_id == "C-1"
+    assert event.state == ScheduledDoseState.DISPENSED.value

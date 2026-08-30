@@ -31,4 +31,6 @@ def test_dose_workflow_and_clock_advance_routes(tmp_path: Path) -> None:
         after = datetime.fromisoformat(advance_response.json()["now"])
 
         assert (after - before).total_seconds() == 60
-        assert client.get("/api/dose-workflow").json()["doses"] == []
+        overview = client.get("/api/dose-workflow").json()
+        assert overview["doses"] == []
+        assert overview["events"] == []

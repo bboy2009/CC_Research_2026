@@ -18,9 +18,11 @@ from medicine_dispenser.application.storage_planner import (
 )
 from medicine_dispenser.domain.enums import (
     BasePosition,
+    ContainerContentValidity,
     ContainerLifecycle,
     InspectionOutcome,
     PositionLHandoffState,
+    StorageAcceptanceOutcome,
 )
 from medicine_dispenser.domain.errors import DomainValidationError
 from medicine_dispenser.domain.models import (
@@ -290,11 +292,33 @@ class LoadContainerWorkflow:
 
                 existing = uow.containers.get(active.container_id)
                 active_flag = True if existing is None else existing.active
+                linked_plan = uow.preparation_plans.get_by_container(active.container_id)
+                plan_matches = False
+                if linked_plan is not None and linked_plan.active:
+                    expected = {
+                        item.medication_id: item.quantity
+                        for item in uow.preparation_plans.list_items(linked_plan.preparation_id)
+                    }
+                    requested = {item.medication_id: item.quantity for item in active.contents}
+                    plan_matches = bool(expected) and expected == requested
                 uow.containers.save(
                     Container(
                         active.container_id,
-                        lifecycle=ContainerLifecycle.VERIFIED,
+                        lifecycle=(
+                            ContainerLifecycle.LOADED
+                            if plan_matches
+                            else ContainerLifecycle.VERIFIED
+                        ),
                         active=active_flag,
+                        content_validity=(
+                            ContainerContentValidity.MATCHED
+                            if plan_matches
+                            else ContainerContentValidity.UNKNOWN
+                        ),
+                        storage_outcome=(
+                            StorageAcceptanceOutcome.ACCEPTED_ASSIGNED if plan_matches else None
+                        ),
+                        storage_reason=None,
                     )
                 )
                 uow.placements.save(

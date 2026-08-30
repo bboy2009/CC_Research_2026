@@ -282,9 +282,18 @@ class DoseStatusItemResponse(ApiModel):
     container_id: str | None
 
 
+class DoseEventStatusItemResponse(ApiModel):
+    event_key: str
+    scheduled_dose_ids: list[int]
+    due_at: datetime
+    state: str
+    container_id: str | None
+
+
 class DoseWorkflowOverviewResponse(ApiModel):
     now: datetime
     doses: list[DoseStatusItemResponse]
+    events: list[DoseEventStatusItemResponse]
 
 
 class DoseTickResponse(ApiModel):
@@ -387,6 +396,66 @@ class PreparationEventResponse(ApiModel):
     scheduled_dose_ids: list[int]
     assigned_container_id: str | None
     readiness: str
+
+
+class PreparationMedicationResponse(ApiModel):
+    medication_id: int
+    medication_name: str
+    strength: str | None
+    form: str | None
+    quantity: int
+    notes: str | None
+    meal_context: str | None
+
+
+class PreparationTimeSlotResponse(ApiModel):
+    event_key: str
+    due_at: datetime
+    scheduled_dose_ids: list[int]
+    items: list[PreparationMedicationResponse]
+    meal_context: str | None
+    assigned_container_id: str | None
+    readiness: str
+
+
+class PreparationContainerResponse(ApiModel):
+    container_id: str
+    state: str
+    selectable: bool
+    selected: bool
+    linked_event_key: str | None
+    preparation_due_at: datetime | None
+    medication_names: list[str]
+    base_position: str | None
+
+
+class PreparationDetailResponse(ApiModel):
+    event: PreparationTimeSlotResponse
+    containers: list[PreparationContainerResponse]
+
+
+class PreparationItemRequest(ApiModel):
+    medication_id: int = Field(gt=0)
+    quantity: int = Field(gt=0)
+
+
+class PreparationSaveRequest(ApiModel):
+    event_key: str = Field(min_length=1)
+    items: list[PreparationItemRequest] = Field(min_length=1)
+    container_id: str | None = None
+    actor_id: str = Field(default="caregiver", min_length=1)
+    actor_role: str = Field(default="CAREGIVER", min_length=1)
+
+
+class PreparationSaveResponse(ApiModel):
+    preparation_id: int
+    event_key: str
+    container_id: str | None
+    assigned: bool
+
+
+class PreparationCalendarResponse(ApiModel):
+    dates: list[date]
 
 
 class PickupCollectedRequest(ApiModel):

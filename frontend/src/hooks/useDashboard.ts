@@ -11,6 +11,8 @@ import type {
   NextDoseResponse,
   PrescriptionResponse,
   ScheduleResponse,
+  RefillOverviewResponse,
+  PreGateConfirmationResponse,
 } from "../models/api";
 
 interface DashboardData {
@@ -23,6 +25,8 @@ interface DashboardData {
   schedules: ScheduleResponse[];
   prescriptions: PrescriptionResponse[];
   doseWorkflow: DoseWorkflowOverviewResponse | null;
+  refillOverview: RefillOverviewResponse | null;
+  preGateConfirmations: PreGateConfirmationResponse[];
   loading: boolean;
   error: string | null;
 }
@@ -38,6 +42,8 @@ export function useDashboard() {
     schedules: [],
     prescriptions: [],
     doseWorkflow: null,
+    refillOverview: null,
+    preGateConfirmations: [],
     loading: true,
     error: null,
   });
@@ -54,6 +60,8 @@ export function useDashboard() {
         schedules,
         prescriptions,
         doseWorkflow,
+        refillOverview,
+        preGateConfirmations,
       ] = await Promise.all([
         api.device(),
         api.carousel(),
@@ -64,6 +72,8 @@ export function useDashboard() {
         api.schedules(),
         api.prescriptions(),
         api.doseWorkflow(),
+        api.refill(),
+        api.preGateConfirmations(),
       ]);
       setData({
         device,
@@ -75,6 +85,8 @@ export function useDashboard() {
         schedules,
         prescriptions,
         doseWorkflow,
+        refillOverview,
+        preGateConfirmations,
         loading: false,
         error: null,
       });
