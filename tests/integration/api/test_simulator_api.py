@@ -50,6 +50,12 @@ def _client(tmp_path: Path) -> TestClient:
 def test_development_controls_update_device_and_carousel_api(tmp_path: Path) -> None:
     client = _client(tmp_path)
 
+    initial = client.get("/api/development/status")
+    assert initial.status_code == 200
+    assert initial.json()["state"] == "READY"
+    assert initial.json()["homed"] is True
+    assert initial.json()["slot_at_position_l"] == 1
+
     home = client.post("/api/development/home")
     assert home.status_code == 200
     assert home.json()["state"] == "READY"

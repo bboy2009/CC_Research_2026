@@ -72,9 +72,20 @@ class SimulatorDevelopmentService:
 
     def initialize_from_persistence(self) -> SimulatorStatusView:
         with self._unit_of_work_factory() as uow:
-            pose = uow.carousel.get() or CarouselPose.home()
+            persisted_pose = uow.carousel.get()
             placements = tuple(uow.placements.list_all())
-        self._controls.synchronize(pose, placements)
+
+        if persisted_pose is None or persisted_pose == CarouselPose.home():
+            # A brand-new/reset simulation, or a previous session that was
+            # explicitly parked at HOME, should start with a trusted HOME
+            # reference: Carrier Slot 1 aligned with Base Position L.
+            homed = self._device.home()
+            self._controls.synchronize(homed.pose, placements)
+        else:
+            # Normal restart from a non-HOME persisted pose: preserve the pose
+            # but do not falsely claim that a HOME reference has been established.
+            self._controls.synchronize(persisted_pose, placements)
+
         return self.status()
 
     def _placements(self) -> tuple[ContainerPlacement, ...]:

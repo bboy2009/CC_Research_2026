@@ -15,6 +15,8 @@ from medicine_dispenser.persistence.migrations.versions import (
     v007_confirmation_evidence_alignment,
     v008_provenance_default_correction,
     v009_medication_prescription_editing,
+    v010_m66_preparation_planning,
+    v011_grouping_conflict_repair,
 )
 
 
@@ -70,6 +72,16 @@ MIGRATIONS: tuple[Migration, ...] = (
         version=v009_medication_prescription_editing.VERSION,
         name=v009_medication_prescription_editing.NAME,
         apply=v009_medication_prescription_editing.apply,
+    ),
+    Migration(
+        version=v010_m66_preparation_planning.VERSION,
+        name=v010_m66_preparation_planning.NAME,
+        apply=v010_m66_preparation_planning.apply,
+    ),
+    Migration(
+        version=v011_grouping_conflict_repair.VERSION,
+        name=v011_grouping_conflict_repair.NAME,
+        apply=v011_grouping_conflict_repair.apply,
     ),
 )
 

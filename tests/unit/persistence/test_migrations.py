@@ -14,6 +14,8 @@ EXPECTED_TABLES = {
     "container",
     "container_medication",
     "container_placement",
+    "container_preparation_item",
+    "container_preparation_plan",
     "dispense_grouping_decision",
     "dispense_grouping_member",
     "dose_assignment",
@@ -128,5 +130,56 @@ def test_v008_preserves_placement_supported_by_post_v003_inspection() -> None:
         }
         assert rows["C-old"] == ("UNTRUSTED", "UNKNOWN")
         assert rows["C-new"] == ("ASSERTED", "ASSERTED")
+    finally:
+        connection.close()
+
+
+def test_v011_deactivates_older_overlapping_grouping_decisions() -> None:
+    from medicine_dispenser.persistence.migrations.versions import (
+        v011_grouping_conflict_repair,
+    )
+
+    connection = sqlite3.connect(":memory:")
+    connection.row_factory = sqlite3.Row
+    try:
+        connection.executescript(
+            """
+            CREATE TABLE dispense_grouping_decision (
+                grouping_decision_id INTEGER PRIMARY KEY,
+                patient_id INTEGER NOT NULL,
+                grouping_key TEXT NOT NULL,
+                mode TEXT NOT NULL,
+                effective_from TEXT NOT NULL,
+                active INTEGER NOT NULL
+            );
+            CREATE TABLE dispense_grouping_member (
+                grouping_decision_id INTEGER NOT NULL,
+                schedule_id INTEGER NOT NULL,
+                PRIMARY KEY (grouping_decision_id, schedule_id)
+            );
+
+            INSERT INTO dispense_grouping_decision VALUES
+                (1, 1, 'old', 'TOGETHER', '2026-08-30', 1),
+                (2, 1, 'new', 'TOGETHER', '2026-08-30', 1),
+                (3, 1, 'unrelated', 'SEPARATE', '2026-08-30', 1);
+
+            INSERT INTO dispense_grouping_member VALUES
+                (1, 1),
+                (1, 2),
+                (2, 1),
+                (2, 2),
+                (2, 3),
+                (3, 4);
+            """
+        )
+
+        v011_grouping_conflict_repair.apply(connection)
+
+        rows = connection.execute(
+            "SELECT grouping_decision_id, active FROM dispense_grouping_decision "
+            "ORDER BY grouping_decision_id"
+        ).fetchall()
+        states = {int(row["grouping_decision_id"]): bool(row["active"]) for row in rows}
+        assert states == {1: False, 2: True, 3: True}
     finally:
         connection.close()

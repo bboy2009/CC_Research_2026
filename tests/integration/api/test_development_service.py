@@ -6,6 +6,7 @@ import pytest
 
 from medicine_dispenser.adapters.device import SimulatedDeviceAdapter
 from medicine_dispenser.application import SimulatorDevelopmentService
+from medicine_dispenser.domain.models import CarouselPose, CarrierSlot
 from medicine_dispenser.persistence import Database, SqliteUnitOfWork
 
 
@@ -21,6 +22,62 @@ def _service(tmp_path: Path) -> tuple[SimulatorDevelopmentService, Database]:
     )
     service.initialize_from_persistence()
     return service, database
+
+
+
+def test_fresh_simulator_initializes_at_trusted_home(tmp_path: Path) -> None:
+    service, _database = _service(tmp_path)
+
+    status = service.status()
+
+    assert status.state == "READY"
+    assert status.homed is True
+    assert status.slot_at_position_l == 1
+    assert status.position_l_state == "EMPTY"
+    assert status.position_l_container_id is None
+
+
+
+def test_persisted_home_is_recognized_after_restart(tmp_path: Path) -> None:
+    database = Database(tmp_path / "persisted-home.db")
+    database.initialize()
+    with SqliteUnitOfWork(database) as uow:
+        uow.carousel.save(CarouselPose.home())
+        uow.commit()
+
+    device = SimulatedDeviceAdapter()
+    service = SimulatorDevelopmentService(
+        unit_of_work_factory=lambda: SqliteUnitOfWork(database),
+        device=device,
+        controls=device,
+    )
+
+    status = service.initialize_from_persistence()
+
+    assert status.state == "READY"
+    assert status.homed is True
+    assert status.slot_at_position_l == 1
+
+
+def test_non_home_persisted_pose_is_preserved_without_false_home(tmp_path: Path) -> None:
+    database = Database(tmp_path / "persisted-non-home.db")
+    database.initialize()
+    with SqliteUnitOfWork(database) as uow:
+        uow.carousel.save(CarouselPose(CarrierSlot(4)))
+        uow.commit()
+
+    device = SimulatedDeviceAdapter()
+    service = SimulatorDevelopmentService(
+        unit_of_work_factory=lambda: SqliteUnitOfWork(database),
+        device=device,
+        controls=device,
+    )
+
+    status = service.initialize_from_persistence()
+
+    assert status.state == "POWER_ON"
+    assert status.homed is False
+    assert status.slot_at_position_l == 4
 
 
 def test_simulator_insert_secure_store_and_eject_round_trip(tmp_path: Path) -> None:

@@ -7,6 +7,7 @@ from medicine_dispenser.application.dispense_event_materializer import (
     OccurrenceWithSchedule,
     materialize_device_dispense_events,
 )
+from medicine_dispenser.application.preparation_planning import with_effective_event_items
 from medicine_dispenser.application.service import UnitOfWorkFactory
 from medicine_dispenser.domain.enums import ContainerContentValidity
 from medicine_dispenser.domain.models import Container, DispenseItem
@@ -46,7 +47,8 @@ class PreparationProjectionService:
             decisions = tuple(uow.grouping_decisions.list_all())
             physical_events = materialize_device_dispense_events(occurrences, decisions)
             result: list[PreparationEventView] = []
-            for event in physical_events:
+            for raw_event in physical_events:
+                event = with_effective_event_items(uow, raw_event)
                 assignments = [
                     a
                     for dose_id in event.scheduled_dose_ids
@@ -96,7 +98,8 @@ class PreparationProjectionService:
             events = materialize_device_dispense_events(
                 occurrences, tuple(uow.grouping_decisions.list_all())
             )
-            for event in events:
+            for raw_event in events:
+                event = with_effective_event_items(uow, raw_event)
                 assignments = [
                     a
                     for dose_id in event.scheduled_dose_ids

@@ -10,6 +10,8 @@ from medicine_dispenser.domain.models import (
     Container,
     ContainerMedication,
     ContainerPlacement,
+    ContainerPreparationItem,
+    ContainerPreparationPlan,
     DispenseGroupingDecision,
     DoseAssignment,
     InspectionEvent,
@@ -107,6 +109,26 @@ class DoseAssignmentRepositoryPort(Protocol):
     def next_id(self) -> int: ...
 
     def list_all(self) -> Sequence[DoseAssignment]: ...
+
+
+class PreparationPlanRepositoryPort(Protocol):
+    def save(self, plan: ContainerPreparationPlan) -> None: ...
+
+    def get(self, preparation_id: int) -> ContainerPreparationPlan | None: ...
+
+    def get_by_event_key(self, event_key: str) -> ContainerPreparationPlan | None: ...
+
+    def get_by_container(self, container_id: str) -> ContainerPreparationPlan | None: ...
+
+    def next_id(self) -> int: ...
+
+    def list_all(self) -> Sequence[ContainerPreparationPlan]: ...
+
+    def replace_items(
+        self, preparation_id: int, items: tuple[ContainerPreparationItem, ...]
+    ) -> None: ...
+
+    def list_items(self, preparation_id: int) -> Sequence[ContainerPreparationItem]: ...
 
 
 class ContainerRepositoryPort(Protocol):

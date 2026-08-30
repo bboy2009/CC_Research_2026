@@ -1,7 +1,7 @@
 import type {
   AlertResponse, CarouselResponse, ContainerResponse, DeviceResponse, DoseTickResponse,
   DoseWorkflowOverviewResponse, LoadWorkflowResponse, MedicationResponse, NextDoseResponse,
-  RefillOverviewResponse, ScheduleResponse, SimulatorStatus, MedicationPlanResponse, MedicationPlanRequest, PrescriptionImpactResponse, PrescriptionResponse, PreparationEventResponse, ContainerRecoveryResponse, PatientResponse,
+  RefillOverviewResponse, ScheduleResponse, SimulatorStatus, MedicationPlanResponse, MedicationPlanRequest, PrescriptionImpactResponse, PrescriptionResponse, PreparationEventResponse, ContainerRecoveryResponse, PatientResponse, PreparationTimeSlotResponse, PreparationDetailResponse, PreparationSaveRequest, PreparationSaveResponse, PreparationCalendarResponse, PreGateConfirmationResponse, PreGateConfirmationDecisionRequest,
 } from "../models/api";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -35,6 +35,10 @@ export const api = {
   previewMedicationPlanUpdate:(prescriptionId:number,payload:MedicationPlanRequest)=>request<PrescriptionImpactResponse>(`/api/medication-plans/${prescriptionId}/impact`,{method:"POST",body:JSON.stringify(payload)}),
   updateMedicationPlan:(prescriptionId:number,payload:MedicationPlanRequest)=>request<MedicationPlanResponse>(`/api/medication-plans/${prescriptionId}`,{method:"PUT",body:JSON.stringify(payload)}),
   preparationEvents:()=>request<PreparationEventResponse[]>("/api/preparation/events"),
+  preparationCalendar:(year:number,month:number)=>request<PreparationCalendarResponse>(`/api/preparation/calendar/${year}/${month}`),
+  preparationTimeSlots:(date:string)=>request<PreparationTimeSlotResponse[]>(`/api/preparation/dates/${encodeURIComponent(date)}/time-slots`),
+  preparationDetail:(eventKey:string)=>request<PreparationDetailResponse>(`/api/preparation/detail?event_key=${encodeURIComponent(eventKey)}`),
+  savePreparation:(payload:PreparationSaveRequest)=>request<PreparationSaveResponse>("/api/preparation/plan",{method:"PUT",body:JSON.stringify(payload)}),
   markCollected:(doseId:number,actorId="caregiver")=>request<{pickup_event_id:number}>(`/api/doses/${doseId}/collected`,{method:"POST",body:JSON.stringify({actor_id:actorId,actor_role:"CAREGIVER"})}),
   createMedication:(payload:any)=>request<MedicationResponse>("/api/medications",{method:"POST",body:JSON.stringify({active:true,...payload})}),
   refill:()=>request<RefillOverviewResponse>("/api/refill"),
@@ -42,6 +46,8 @@ export const api = {
   refillObserveInsertion:()=>request<LoadWorkflowResponse>("/api/refill/observe-insertion",{method:"POST"}),
   refillVerify:()=>request<LoadWorkflowResponse>("/api/refill/verify",{method:"POST"}),
   refillClear:()=>request<RefillOverviewResponse>("/api/refill/clear",{method:"POST"}),
+  preGateConfirmations:()=>request<PreGateConfirmationResponse[]>("/api/pre-gate-confirmations"),
+  decidePreGateConfirmation:(confirmationId:number,payload:PreGateConfirmationDecisionRequest)=>request<PreGateConfirmationResponse>(`/api/pre-gate-confirmations/${confirmationId}/decision`,{method:"POST",body:JSON.stringify({actor_id:"caregiver-ui",actor_role:"CAREGIVER",override_mismatch_acknowledged:false,...payload})}),
   simulatorStatus:()=>request<SimulatorStatus>("/api/development/status"),
   home:()=>request<SimulatorStatus>("/api/development/home",{method:"POST"}),
   rotateClockwise:()=>request<SimulatorStatus>("/api/development/rotate/cw",{method:"POST"}),

@@ -1,5 +1,7 @@
 """FastAPI routes for product state, M3 refill, and M4 dose simulation."""
 
+from datetime import date
+
 from fastapi import APIRouter, status
 
 from medicine_dispenser.api.schemas import (
@@ -15,6 +17,7 @@ from medicine_dispenser.api.schemas import (
     DispenseGroupingDecisionCreateRequest,
     DispenseGroupingDecisionResponse,
     DispenseItemResponse,
+    DoseEventStatusItemResponse,
     DoseStatusItemResponse,
     DoseTickResponse,
     DoseWorkflowOverviewResponse,
@@ -30,7 +33,14 @@ from medicine_dispenser.api.schemas import (
     PickupCollectedRequest,
     PreGateConfirmationDecisionRequest,
     PreGateConfirmationResponse,
+    PreparationCalendarResponse,
+    PreparationContainerResponse,
+    PreparationDetailResponse,
     PreparationEventResponse,
+    PreparationMedicationResponse,
+    PreparationSaveRequest,
+    PreparationSaveResponse,
+    PreparationTimeSlotResponse,
     PrescriptionCreateRequest,
     PrescriptionImpactResponse,
     PrescriptionResponse,
@@ -67,6 +77,10 @@ from medicine_dispenser.application.medication_plan_workflow import (
     MedicationPlanWorkflow,
 )
 from medicine_dispenser.application.pre_gate_confirmation import PreGateConfirmationService
+from medicine_dispenser.application.preparation_planning import (
+    PreparationPlanningService,
+    PreparationTimeSlotView,
+)
 from medicine_dispenser.application.preparation_projection import PreparationProjectionService
 from medicine_dispenser.application.read_models import (
     ContainerView,
@@ -265,6 +279,16 @@ def _dose_overview_response(view: DoseWorkflowOverview) -> DoseWorkflowOverviewR
             )
             for item in view.doses
         ],
+        events=[
+            DoseEventStatusItemResponse(
+                event_key=item.event_key,
+                scheduled_dose_ids=list(item.scheduled_dose_ids),
+                due_at=item.due_at,
+                state=item.state,
+                container_id=item.container_id,
+            )
+            for item in view.events
+        ],
     )
 
 
@@ -274,6 +298,31 @@ def _dose_tick_response(result: DoseOrchestratorResult) -> DoseTickResponse:
         created_dose_ids=list(result.created_dose_ids),
         resolved_pickup_ids=list(result.resolved_pickup_ids),
         processed_dose_ids=list(result.processed_dose_ids),
+    )
+
+
+def _preparation_time_slot_response(
+    view: PreparationTimeSlotView,
+) -> PreparationTimeSlotResponse:
+    return PreparationTimeSlotResponse(
+        event_key=view.event_key,
+        due_at=view.due_at,
+        scheduled_dose_ids=list(view.scheduled_dose_ids),
+        items=[
+            PreparationMedicationResponse(
+                medication_id=item.medication_id,
+                medication_name=item.medication_name,
+                strength=item.strength,
+                form=item.form,
+                quantity=item.quantity,
+                notes=item.notes,
+                meal_context=item.meal_context,
+            )
+            for item in view.items
+        ],
+        meal_context=view.meal_context,
+        assigned_container_id=view.assigned_container_id,
+        readiness=view.readiness,
     )
 
 
@@ -287,6 +336,7 @@ def create_router(
     vision_status_service: VisionStatusService | None = None,
     medication_plan_workflow: MedicationPlanWorkflow | None = None,
     preparation_projection: PreparationProjectionService | None = None,
+    preparation_planning: PreparationPlanningService | None = None,
     storage_acceptance: ContainerStorageAcceptanceWorkflow | None = None,
     pre_gate_confirmation: PreGateConfirmationService | None = None,
     container_recovery: ContainerRecoveryWorkflow | None = None,
@@ -588,6 +638,69 @@ def create_router(
                     requires_repreparation=impact.requires_repreparation,
                     messages=list(impact.messages),
                 ),
+            )
+
+    if preparation_planning is not None:
+
+        @router.get(
+            "/preparation/calendar/{year}/{month}",
+            response_model=PreparationCalendarResponse,
+        )
+        def preparation_calendar(year: int, month: int) -> PreparationCalendarResponse:
+            return PreparationCalendarResponse(
+                dates=list(preparation_planning.month_has_events(year=year, month=month))
+            )
+
+        @router.get(
+            "/preparation/dates/{target_date}/time-slots",
+            response_model=list[PreparationTimeSlotResponse],
+        )
+        def preparation_time_slots(target_date: date) -> list[PreparationTimeSlotResponse]:
+            return [
+                _preparation_time_slot_response(item)
+                for item in preparation_planning.time_slots(target_date)
+            ]
+
+        @router.get(
+            "/preparation/detail",
+            response_model=PreparationDetailResponse,
+        )
+        def preparation_detail(event_key: str) -> PreparationDetailResponse:
+            detail = preparation_planning.detail(event_key)
+            return PreparationDetailResponse(
+                event=_preparation_time_slot_response(detail.event),
+                containers=[
+                    PreparationContainerResponse(
+                        container_id=item.container_id,
+                        state=item.state,
+                        selectable=item.selectable,
+                        selected=item.selected,
+                        linked_event_key=item.linked_event_key,
+                        preparation_due_at=item.preparation_due_at,
+                        medication_names=list(item.medication_names),
+                        base_position=item.base_position,
+                    )
+                    for item in detail.containers
+                ],
+            )
+
+        @router.put(
+            "/preparation/plan",
+            response_model=PreparationSaveResponse,
+        )
+        def save_preparation_plan(request: PreparationSaveRequest) -> PreparationSaveResponse:
+            result = preparation_planning.save(
+                event_key=request.event_key,
+                items=tuple((item.medication_id, item.quantity) for item in request.items),
+                container_id=request.container_id,
+                actor_id=request.actor_id,
+                actor_role=request.actor_role,
+            )
+            return PreparationSaveResponse(
+                preparation_id=result.preparation_id,
+                event_key=result.event_key,
+                container_id=result.container_id,
+                assigned=result.assigned,
             )
 
     if preparation_projection is not None:

@@ -40,6 +40,7 @@ from medicine_dispenser.application import (
     PickupWorkflow,
     PositionLClearanceWorkflow,
     PreGateConfirmationService,
+    PreparationPlanningService,
     PreparationProjectionService,
     RefillWorkflow,
     ScheduledDoseWorkflow,
@@ -205,6 +206,7 @@ def create_application(settings: Settings | None = None) -> FastAPI:
     service = MedicineDispenserService(unit_of_work_factory)
     medication_plan_workflow = MedicationPlanWorkflow(unit_of_work_factory)
     preparation_projection = PreparationProjectionService(unit_of_work_factory)
+    preparation_planning = PreparationPlanningService(unit_of_work_factory)
     vision, vision_status_service = _compose_vision(runtime_settings)
 
     device, simulation_controls = _compose_device(runtime_settings)
@@ -354,6 +356,7 @@ def create_application(settings: Settings | None = None) -> FastAPI:
         vision_status_service=vision_status_service,
         medication_plan_workflow=medication_plan_workflow,
         preparation_projection=preparation_projection,
+        preparation_planning=preparation_planning,
         storage_acceptance=storage_acceptance,
         pre_gate_confirmation=pre_gate_confirmation,
         container_recovery=container_recovery,

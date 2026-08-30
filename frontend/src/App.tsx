@@ -4,6 +4,9 @@ import { AppSidebar, type PrimaryView } from "./components/AppSidebar";
 import { CarouselView } from "./components/CarouselView";
 import { ContainerDetail } from "./components/ContainerDetail";
 import { DevelopmentControls } from "./components/DevelopmentControls";
+import { HomeDosePickup } from "./components/HomeDosePickup";
+import { HomeInsertionPanel } from "./components/HomeInsertionPanel";
+import { HomeMedicationVerification } from "./components/HomeMedicationVerification";
 import {
   LatestAlertSummary,
   NextDoseSummary,
@@ -14,13 +17,25 @@ import { MedicationPage } from "./components/MedicationPage";
 import { MedicationDetail } from "./components/MedicationDetail";
 import { NewMedicationFlow } from "./components/NewMedicationFlow";
 import { PreparationPage } from "./components/PreparationPage";
+import { PreparationProgress } from "./components/PreparationProgress";
 import { ScheduledDosePanel } from "./components/ScheduledDosePanel";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { useDashboard } from "./hooks/useDashboard";
 
-type View = PrimaryView | "add-medication" | "edit-medication" | "medication-detail" | "preparation";
+type View =
+  | PrimaryView
+  | "add-medication"
+  | "edit-medication"
+  | "medication-detail"
+  | "preparation"
+  | "schedule-medication"
+  | "schedule-add-medication"
+  | "schedule-edit-medication";
 
-function pageTitle(view: View) {
+type PreparationViewStage = "slots" | "define" | "review";
+type ScheduleMedicationIntent = "add-time" | "edit-date";
+
+function pageTitle(view: View, preparationStage: PreparationViewStage) {
   switch (view) {
     case "schedule":
       return "Schedule";
@@ -33,7 +48,15 @@ function pageTitle(view: View) {
     case "medication-detail":
       return "Prescription";
     case "preparation":
-      return "Preparation";
+      if (preparationStage === "define") return "Confirm Preparation";
+      if (preparationStage === "review") return "Container Definition";
+      return "Preparation for Selected Date";
+    case "schedule-medication":
+      return "Add Preparation Time";
+    case "schedule-add-medication":
+      return "Add Medication Schedule";
+    case "schedule-edit-medication":
+      return "Edit Medication Schedule";
     case "device-settings":
       return "Device & Settings";
     case "activity":
@@ -43,16 +66,71 @@ function pageTitle(view: View) {
   }
 }
 
+function pageKicker(view: View, preparationStage: PreparationViewStage) {
+  if (view === "medications" || view === "add-medication" || view === "edit-medication" || view === "medication-detail") {
+    return "Medication management";
+  }
+  if (
+    view === "schedule" ||
+    view === "schedule-medication" ||
+    view === "schedule-add-medication" ||
+    view === "schedule-edit-medication"
+  ) {
+    return "Medication schedule";
+  }
+  if (view === "preparation") {
+    return preparationStage === "review"
+      ? "Confirm before inserting"
+      : "Medication schedule";
+  }
+  if (view === "activity") return "Medication activity";
+  if (view === "device-settings") return "Device configuration";
+  return "Medicine dispensing device";
+}
+
 function primaryFor(view: View): PrimaryView {
-  if (view === "add-medication" || view === "edit-medication" || view === "medication-detail") return "medications";
-  if (view === "preparation") return "schedule";
+  if (view === "add-medication" || view === "edit-medication" || view === "medication-detail") {
+    return "medications";
+  }
+  if (
+    view === "preparation" ||
+    view === "schedule-medication" ||
+    view === "schedule-add-medication" ||
+    view === "schedule-edit-medication"
+  ) {
+    return "schedule";
+  }
   return view;
+}
+
+function persistedManufacturers(medications: Array<{ manufacturer?: string | null }>) {
+  const seen = new Set<string>();
+  const values: string[] = [];
+
+  medications.forEach((medication) => {
+    const manufacturer = medication.manufacturer?.trim();
+    if (!manufacturer) return;
+    const key = manufacturer.toLocaleLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    values.push(manufacturer);
+  });
+
+  return values.sort((a, b) => a.localeCompare(b));
 }
 
 export default function App() {
   const dashboard = useDashboard();
+  const knownManufacturers = useMemo(
+    () => persistedManufacturers(dashboard.medications),
+    [dashboard.medications],
+  );
   const [selectedContainer, setSelectedContainer] = useState<string | null>(null);
   const [selectedPrescriptionId, setSelectedPrescriptionId] = useState<number | null>(null);
+  const [selectedPreparationDate, setSelectedPreparationDate] = useState<string | null>(null);
+  const [preparationStage, setPreparationStage] = useState<PreparationViewStage>("slots");
+  const [scheduleMedicationIntent, setScheduleMedicationIntent] =
+    useState<ScheduleMedicationIntent>("add-time");
   const [view, setView] = useState<View>("home");
   const container = useMemo(
     () => dashboard.containers.find((item) => item.container_id === selectedContainer) ?? null,
@@ -68,6 +146,95 @@ export default function App() {
   }
 
   const content = (() => {
+    if (view === "schedule-medication") {
+      return (
+        <MedicationPage
+          medications={dashboard.medications}
+          prescriptions={dashboard.prescriptions}
+          schedules={dashboard.schedules}
+          mode="schedule"
+          scheduleIntent={scheduleMedicationIntent}
+          preparationDate={selectedPreparationDate}
+          onBack={() =>
+            setView(scheduleMedicationIntent === "edit-date" ? "schedule" : "preparation")
+          }
+          onAddMedication={() => setView("schedule-add-medication")}
+          onSelectPrescription={(prescriptionId) => {
+            setSelectedPrescriptionId(prescriptionId);
+            setView("schedule-edit-medication");
+          }}
+        />
+      );
+    }
+
+    if (view === "schedule-add-medication") {
+      return (
+        <NewMedicationFlow
+          knownManufacturers={knownManufacturers}
+          schedules={dashboard.schedules}
+          preferredStartDate={selectedPreparationDate}
+          onCancel={() => setView("schedule-medication")}
+          onSaved={async () => {
+            await dashboard.refresh();
+            setView(scheduleMedicationIntent === "edit-date" ? "schedule" : "preparation");
+          }}
+        />
+      );
+    }
+
+    if (view === "schedule-edit-medication") {
+      const prescription =
+        dashboard.prescriptions.find(
+          (item) => item.prescription_id === selectedPrescriptionId,
+        ) ?? null;
+      const medication = prescription
+        ? dashboard.medications.find(
+            (item) => item.medication_id === prescription.medication_id,
+          ) ?? null
+        : null;
+
+      if (!prescription || !medication) {
+        return (
+          <section className="detail-page">
+            <div className="error-banner">
+              The selected prescription is no longer available.
+            </div>
+            <button
+              className="secondary-button"
+              type="button"
+              onClick={() => setView("schedule-medication")}
+            >
+              Back to schedule selection
+            </button>
+          </section>
+        );
+      }
+
+      const medicationSchedules = dashboard.schedules.filter(
+        (item) =>
+          item.prescription_id === prescription.prescription_id && item.active,
+      );
+
+      return (
+        <NewMedicationFlow
+          knownManufacturers={knownManufacturers}
+          medication={medication}
+          prescription={prescription}
+          medicationSchedules={medicationSchedules}
+          prescriptionId={prescription.prescription_id}
+          schedules={dashboard.schedules}
+          initialStep={3}
+          onCancel={() =>
+            setView(scheduleMedicationIntent === "edit-date" ? "schedule" : "schedule-medication")
+          }
+          onSaved={async () => {
+            await dashboard.refresh();
+            setView(scheduleMedicationIntent === "edit-date" ? "schedule" : "preparation");
+          }}
+        />
+      );
+    }
+
     if (view === "medications") {
       return (
         <MedicationPage
@@ -86,6 +253,7 @@ export default function App() {
     if (view === "add-medication") {
       return (
         <NewMedicationFlow
+          knownManufacturers={knownManufacturers}
           schedules={dashboard.schedules}
           onCancel={() => setView("medications")}
           onSaved={async () => {
@@ -116,6 +284,7 @@ export default function App() {
       if (view === "edit-medication") {
         return (
           <NewMedicationFlow
+            knownManufacturers={knownManufacturers}
             medication={medication}
             prescription={prescription}
             medicationSchedules={medicationSchedules}
@@ -141,26 +310,89 @@ export default function App() {
     }
 
     if (view === "preparation") {
-      return <PreparationPage onBack={() => setView("schedule")} />;
+      if (!selectedPreparationDate) {
+        return (
+          <section className="detail-page">
+            <div className="error-banner">Select a date on the Schedule calendar first.</div>
+            <button className="secondary-button" type="button" onClick={() => setView("schedule")}>Back to Schedule</button>
+          </section>
+        );
+      }
+      return (
+        <PreparationPage
+          selectedDate={selectedPreparationDate}
+          device={dashboard.device}
+          onBackToCalendar={() => setView("schedule")}
+          onManageSchedule={() => {
+            setScheduleMedicationIntent("add-time");
+            setView("schedule-medication");
+          }}
+          onAddMedication={() => setView("schedule-add-medication")}
+          onStageChange={setPreparationStage}
+          onFinished={async () => {
+            await dashboard.refresh();
+            setView("schedule");
+          }}
+          onStartInsertionOnHome={(containerId) => {
+            setSelectedContainer(containerId);
+            setView("home");
+            void dashboard.refresh();
+          }}
+          onResolvePositionL={() => {
+            setView("home");
+            void dashboard.refresh();
+          }}
+        />
+      );
     }
 
     if (view === "schedule") {
       return (
-        <section className="detail-page">
-          <div className="detail-page__heading">
-            <div>
-              <span className="landing-kicker">Medication schedule</span>
-              <h1>Schedule</h1>
-            </div>
-            <button className="primary-button" onClick={() => setView("preparation")}>Preparation</button>
-          </div>
+        <section className="detail-page v5-schedule-page">
+          <PreparationProgress activeStep={1} />
           <ScheduleCalendar
             schedules={dashboard.schedules}
             medications={dashboard.medications}
             containers={dashboard.containers}
             doseWorkflow={dashboard.doseWorkflow}
-            onViewWorkflows={() => setView("preparation")}
+            variant="schedule"
+            selectedDate={selectedPreparationDate}
+            onViewWorkflows={() => setView("activity")}
+            onSelectDate={(date) => {
+              /*
+               * Calendar selection is intentionally idempotent. A date can have
+               * multiple dispense events, so clicking the already-selected date
+               * must not leave the preparation flow and jump into prescription
+               * editing. The caregiver can keep the date selected and continue to
+               * Step 2 to define the next time slot on that same date.
+               */
+              setSelectedPreparationDate(date);
+            }}
           />
+          <div className="v5-flow-footer v5-flow-footer--end">
+            <button
+              className="secondary-button"
+              type="button"
+              disabled={!selectedPreparationDate}
+              onClick={() => {
+                setScheduleMedicationIntent("edit-date");
+                setView("schedule-medication");
+              }}
+            >
+              Edit schedule
+            </button>
+            <button
+              className="primary-button"
+              type="button"
+              disabled={!selectedPreparationDate}
+              onClick={() => {
+                setPreparationStage("slots");
+                setView("preparation");
+              }}
+            >
+              Continue
+            </button>
+          </div>
         </section>
       );
     }
@@ -168,12 +400,6 @@ export default function App() {
     if (view === "activity") {
       return (
         <section className="detail-page">
-          <div className="detail-page__heading">
-            <div>
-              <span className="landing-kicker">History and exceptions</span>
-              <h1>Activity</h1>
-            </div>
-          </div>
           <LatestAlertSummary
             alerts={dashboard.alerts}
             onViewWorkflows={() => setView("device-settings")}
@@ -191,9 +417,6 @@ export default function App() {
     if (view === "device-settings") {
       return (
         <section className="device-detail-page">
-          <div className="detail-page__heading">
-            <div><span className="landing-kicker">Device and preferences</span><h1>Device & Settings</h1></div>
-          </div>
           <div className="device-settings-grid">
             <div className="landing-card detail-card">
               <h2>Device status</h2>
@@ -221,26 +444,45 @@ export default function App() {
                 carousel={dashboard.carousel}
                 containers={dashboard.containers}
                 selectedContainer={selectedContainer}
+                activeInsertion={dashboard.refillOverview?.active ?? null}
                 onSelectContainer={setSelectedContainer}
               />
             ) : null}
-            <details className="developer-disclosure">
-              <summary>Device controls</summary>
-              <DevelopmentControls device={dashboard.device} onChanged={dashboard.refresh} />
-            </details>
+            <DevelopmentControls device={dashboard.device} onChanged={dashboard.refresh} />
           </div>
           <div className="landing-column landing-column--summary">
             <NextDoseSummary
               nextDose={dashboard.nextDose}
-              onViewWorkflows={() => setView("preparation")}
+              onViewWorkflows={() => setView("schedule")}
             />
             <LatestAlertSummary alerts={dashboard.alerts} onViewWorkflows={() => setView("activity")} />
+            {dashboard.preGateConfirmations.length ? (
+              <HomeMedicationVerification
+                confirmations={dashboard.preGateConfirmations}
+                doseWorkflow={dashboard.doseWorkflow}
+                schedules={dashboard.schedules}
+                medications={dashboard.medications}
+                onChanged={dashboard.refresh}
+              />
+            ) : null}
+            <HomeDosePickup
+              doseWorkflow={dashboard.doseWorkflow}
+              device={dashboard.device}
+              onChanged={dashboard.refresh}
+            />
             <PrescriptionSummary
               medications={dashboard.medications}
               schedules={dashboard.schedules}
               onViewAll={() => setView("medications")}
               onAddNew={() => setView("add-medication")}
             />
+            {dashboard.refillOverview?.active ? (
+              <HomeInsertionPanel
+                workflow={dashboard.refillOverview.active}
+                device={dashboard.device}
+                onChanged={dashboard.refresh}
+              />
+            ) : null}
           </div>
           <div className="landing-column landing-column--schedule">
             <ScheduleCalendar
@@ -248,7 +490,13 @@ export default function App() {
               medications={dashboard.medications}
               containers={dashboard.containers}
               doseWorkflow={dashboard.doseWorkflow}
+              variant="home"
+              selectedDate={selectedPreparationDate}
               onViewWorkflows={() => setView("schedule")}
+              onSelectDate={(date) => {
+                setSelectedPreparationDate(date);
+                setView("schedule");
+              }}
             />
           </div>
         </section>
@@ -267,19 +515,24 @@ export default function App() {
 
   return (
     <div className="app-shell app-frame">
-      <AppSidebar current={primaryFor(view)} onNavigate={navigate} />
+      <AppSidebar
+        current={primaryFor(view)}
+        onNavigate={navigate}
+        systemState={dashboard.device?.state}
+        activeFault={dashboard.device?.active_fault}
+      />
       <div className="app-frame__main">
         <header className="app-page-header">
-          <div>
-            <span className="landing-kicker">Medicine Dispensing Device</span>
-            <h1>{pageTitle(view)}</h1>
+          <div className="app-page-header__title">
+            <div className="app-mobile-brand" aria-label="MediCare-taker">
+              <span aria-hidden="true">+</span>
+              <strong>MediCare<em>-taker</em></strong>
+            </div>
+            <span className="landing-kicker">{pageKicker(view, preparationStage)}</span>
+            <h1>{pageTitle(view, preparationStage)}</h1>
           </div>
           <div className="landing-header-actions">
             <ThemeToggle />
-            <div className="landing-system-state">
-              <span className={`system-dot ${dashboard.device?.active_fault ? "has-fault" : ""}`} />
-              {dashboard.device?.active_fault ?? dashboard.device?.state ?? "Connecting"}
-            </div>
           </div>
         </header>
         <main className="landing-workspace app-frame__workspace">

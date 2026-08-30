@@ -14,6 +14,7 @@ from medicine_dispenser.application.dispense_event_materializer import (
     materialize_device_dispense_events,
 )
 from medicine_dispenser.application.errors import ApplicationConflictError
+from medicine_dispenser.application.preparation_planning import with_effective_event_items
 from medicine_dispenser.application.service import UnitOfWorkFactory
 from medicine_dispenser.application.storage_planner import execute_secure_storage
 from medicine_dispenser.domain.enums import (
@@ -484,8 +485,11 @@ class ContainerStorageAcceptanceWorkflow:
             for dose in uow.scheduled_doses.list_all()
             if dose.due_at >= now and dose.schedule_id in schedules
         )
-        return materialize_device_dispense_events(
-            occurrences, tuple(uow.grouping_decisions.list_all())
+        return tuple(
+            with_effective_event_items(uow, event)
+            for event in materialize_device_dispense_events(
+                occurrences, tuple(uow.grouping_decisions.list_all())
+            )
         )
 
     @staticmethod

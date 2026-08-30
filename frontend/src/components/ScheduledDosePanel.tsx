@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { api } from "../api/client";
-import type { DoseWorkflowOverviewResponse } from "../models/api";
+import type {
+  DoseEventStatusItemResponse,
+  DoseWorkflowOverviewResponse,
+} from "../models/api";
 
 interface ScheduledDosePanelProps {
   onChanged: () => Promise<void>;
@@ -13,13 +16,27 @@ const TERMINAL_STATES = new Set([
   "AMBIGUOUS_PICKUP",
   "BLOCKED",
   "FAILED",
+  "CANCELLED",
 ]);
 
 function stateTone(state: string) {
   if (state === "READY_FOR_PICKUP" || state === "COLLECTED") return "success";
-  if (state === "WAITING_FOR_ACCESS" || state === "NOT_COLLECTED") return "warning";
-  if (state === "BLOCKED" || state === "FAILED" || state === "AMBIGUOUS_PICKUP") return "danger";
+  if (
+    state === "WAITING_FOR_ACCESS" ||
+    state === "NOT_COLLECTED" ||
+    state === "MIXED"
+  ) {
+    return "warning";
+  }
+  if (state === "BLOCKED" || state === "FAILED" || state === "AMBIGUOUS_PICKUP") {
+    return "danger";
+  }
   return "normal";
+}
+
+function eventLabel(event: DoseEventStatusItemResponse) {
+  const count = event.scheduled_dose_ids.length;
+  return count === 1 ? `Dose #${event.scheduled_dose_ids[0]}` : `${count} schedules`;
 }
 
 export function ScheduledDosePanel({ onChanged }: ScheduledDosePanelProps) {
@@ -42,8 +59,14 @@ export function ScheduledDosePanel({ onChanged }: ScheduledDosePanelProps) {
     return () => window.clearInterval(timer);
   }, [refresh]);
 
-  const currentDose = useMemo(
-    () => overview?.doses.find((dose) => !TERMINAL_STATES.has(dose.state)) ?? null,
+  const currentEvent = useMemo(
+    () =>
+      overview?.events.find((event) =>
+        event.scheduled_dose_ids.some((doseId) => {
+          const dose = overview.doses.find((item) => item.scheduled_dose_id === doseId);
+          return dose != null && !TERMINAL_STATES.has(dose.state);
+        }),
+      ) ?? null,
     [overview],
   );
 
@@ -62,8 +85,17 @@ export function ScheduledDosePanel({ onChanged }: ScheduledDosePanelProps) {
   }
 
   async function simulateCollected() {
+    if (!currentEvent || !overview) return;
     await api.handoff("EMPTY");
-    await api.doseTick();
+    for (const doseId of currentEvent.scheduled_dose_ids) {
+      const dose = overview.doses.find((item) => item.scheduled_dose_id === doseId);
+      if (
+        dose &&
+        ["DISPENSED", "READY_FOR_PICKUP", "AMBIGUOUS_PICKUP"].includes(dose.state)
+      ) {
+        await api.markCollected(doseId, "caregiver-ui");
+      }
+    }
     await api.handoff("AUTO");
   }
 
@@ -102,24 +134,26 @@ export function ScheduledDosePanel({ onChanged }: ScheduledDosePanelProps) {
         </button>
       </div>
 
-      {currentDose ? (
-        <div className={`dose-current dose-current--${stateTone(currentDose.state)}`}>
+      {currentEvent ? (
+        <div className={`dose-current dose-current--${stateTone(currentEvent.state)}`}>
           <div>
-            <span className="eyebrow">Current dose</span>
-            <strong>Dose #{currentDose.scheduled_dose_id}</strong>
-            <span>Due {new Date(currentDose.due_at).toLocaleString()}</span>
+            <span className="eyebrow">Current dispense event</span>
+            <strong>{eventLabel(currentEvent)}</strong>
+            <span>Due {new Date(currentEvent.due_at).toLocaleString()}</span>
           </div>
           <div>
             <span className="eyebrow">State</span>
-            <strong>{currentDose.state.replaceAll("_", " ")}</strong>
-            <span>{currentDose.container_id ?? "Container not yet assigned"}</span>
+            <strong>{currentEvent.state.replaceAll("_", " ")}</strong>
+            <span>{currentEvent.container_id ?? "Container not yet assigned"}</span>
           </div>
         </div>
       ) : (
-        <div className="dose-empty">No active scheduled dose. Advance the simulated clock when a schedule is configured.</div>
+        <div className="dose-empty">
+          No active scheduled dose. Advance the simulated clock when a schedule is configured.
+        </div>
       )}
 
-      {currentDose?.state === "READY_FOR_PICKUP" ? (
+      {currentEvent && ["DISPENSED", "READY_FOR_PICKUP"].includes(currentEvent.state) ? (
         <div className="dose-pickup-actions">
           <span>Pickup simulation</span>
           <button disabled={busy} onClick={() => void run(simulateCollected)}>
@@ -135,12 +169,14 @@ export function ScheduledDosePanel({ onChanged }: ScheduledDosePanelProps) {
       ) : null}
 
       <div className="dose-history">
-        {(overview?.doses ?? []).slice(-6).reverse().map((dose) => (
-          <div className="dose-history__row" key={dose.scheduled_dose_id}>
-            <span>#{dose.scheduled_dose_id}</span>
-            <span>{new Date(dose.due_at).toLocaleString()}</span>
-            <strong>{dose.state.replaceAll("_", " ")}</strong>
-            <span>{dose.container_id ?? "—"}</span>
+        {(overview?.events ?? []).slice(-6).reverse().map((event) => (
+          <div className="dose-history__row" key={event.event_key}>
+            <span title={event.scheduled_dose_ids.map((id) => `#${id}`).join(", ")}>
+              {eventLabel(event)}
+            </span>
+            <span>{new Date(event.due_at).toLocaleString()}</span>
+            <strong>{event.state.replaceAll("_", " ")}</strong>
+            <span>{event.container_id ?? "—"}</span>
           </div>
         ))}
       </div>

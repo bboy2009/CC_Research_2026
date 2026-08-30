@@ -16,6 +16,7 @@ from medicine_dispenser.application.service import (
 from medicine_dispenser.domain.enums import (
     ContainerContentValidity,
     ContainerLifecycle,
+    DispenseGroupingMode,
     ScheduledDoseState,
     StorageAcceptanceOutcome,
 )
@@ -50,7 +51,7 @@ class MedicationPlanCreatePayload(TypedDict):
 
 def _factory(tmp_path: Path) -> UnitOfWorkFactory:
     database = Database(tmp_path / "medication-plan.db")
-    assert database.initialize() == 9
+    assert database.initialize() == 11
 
     def factory() -> SqliteUnitOfWork:
         return SqliteUnitOfWork(database)
@@ -171,3 +172,50 @@ def test_edit_releases_assignment_and_marks_container_for_reprepare(tmp_path: Pa
         assert stored_container.content_validity is ContainerContentValidity.MISMATCHED
         assert stored_container.storage_outcome is StorageAcceptanceOutcome.ACCEPTED_UNASSIGNED
         assert stored_container.storage_reason == "PRESCRIPTION_CHANGED_REPREPARE_REQUIRED"
+
+
+def test_new_grouping_choice_supersedes_overlapping_active_decision(tmp_path: Path) -> None:
+    factory = _factory(tmp_path)
+    workflow = MedicationPlanWorkflow(factory)
+
+    first_payload = _base_payload()
+    first_payload["name"] = "Medication A"
+    first_payload["frequency"] = "ONCE_DAILY"
+    first_payload["times_of_day"] = (time(8),)
+    first = workflow.create(**first_payload)
+
+    second_payload = _base_payload()
+    second_payload["name"] = "Medication B"
+    second_payload["frequency"] = "ONCE_DAILY"
+    second_payload["times_of_day"] = (time(8),)
+    second_payload["grouping"] = (
+        GroupingSelection(
+            time_of_day=time(8),
+            existing_schedule_ids=(first.schedule_ids[0],),
+            mode=DispenseGroupingMode.TOGETHER,
+        ),
+    )
+    second = workflow.create(**second_payload)
+
+    third_payload = _base_payload()
+    third_payload["name"] = "Medication C"
+    third_payload["frequency"] = "ONCE_DAILY"
+    third_payload["times_of_day"] = (time(8),)
+    third_payload["grouping"] = (
+        GroupingSelection(
+            time_of_day=time(8),
+            existing_schedule_ids=(first.schedule_ids[0], second.schedule_ids[0]),
+            mode=DispenseGroupingMode.TOGETHER,
+        ),
+    )
+    third = workflow.create(**third_payload)
+
+    with factory() as uow:
+        decisions = uow.grouping_decisions.list_all()
+
+    assert len(decisions) == 2
+    assert decisions[0].active is False
+    assert decisions[1].active is True
+    assert decisions[1].schedule_ids == tuple(
+        sorted((first.schedule_ids[0], second.schedule_ids[0], third.schedule_ids[0]))
+    )

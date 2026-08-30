@@ -3479,3 +3479,3479 @@ html[data-theme="dark"] .medication-page-row:focus-visible {
   color: var(--theme-text-muted, #9fb0c2);
   padding-inline: 0.2rem;
 }
+
+/* --------------------------------------------------------------------------
+   M6.6 Preparation planning flow
+   -------------------------------------------------------------------------- */
+
+button.calendar-day {
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+button.calendar-day:hover,
+button.calendar-day:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--theme-link, #0073c9) 28%, transparent);
+  outline-offset: 2px;
+}
+
+.preparation-flow {
+  max-width: 1360px;
+  display: grid;
+  gap: 16px;
+}
+
+.preparation-flow .flow-page__header p {
+  margin: 6px 0 0;
+  color: var(--theme-text-muted, #66717d);
+}
+
+.preparation-progress {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  padding: 16px 20px;
+  border: 1px solid var(--theme-divider, #d7dde3);
+  border-radius: 16px;
+  background: var(--theme-surface, #fff);
+}
+
+.preparation-progress__step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  color: var(--theme-text-muted, #66717d);
+}
+
+.preparation-progress__step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: calc(50% + 30px);
+  right: 18px;
+  top: 50%;
+  height: 2px;
+  background: var(--theme-divider, #d7dde3);
+}
+
+.preparation-progress__step > span {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 50%;
+  background: #8793a1;
+  color: #fff;
+  font-weight: 800;
+}
+
+.preparation-progress__step > div {
+  display: grid;
+  gap: 3px;
+}
+
+.preparation-progress__step small {
+  font-size: .72rem;
+}
+
+.preparation-progress__step strong {
+  color: var(--theme-text-strong, #202428);
+  font-size: .94rem;
+}
+
+.preparation-progress__step.is-active > span,
+.preparation-progress__step.is-complete > span {
+  background: var(--theme-link, #0073c9);
+}
+
+.preparation-progress__step.is-active,
+.preparation-progress__step.is-active strong {
+  color: var(--theme-link, #0073c9);
+}
+
+.preparation-progress__step.is-complete:not(:last-child)::after {
+  background: var(--theme-link, #0073c9);
+}
+
+.preparation-back {
+  justify-self: start;
+}
+
+.selected-date-banner {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 22px;
+  border: 1px solid color-mix(in srgb, var(--theme-link, #0073c9) 18%, var(--theme-divider, #d7dde3));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--theme-link, #0073c9) 7%, var(--theme-surface, #fff));
+}
+
+.selected-date-banner__icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  border-radius: 50%;
+  background: var(--theme-link, #0073c9);
+  color: #fff;
+  font-size: 1.5rem;
+}
+
+.selected-date-banner > div {
+  display: grid;
+  gap: 4px;
+}
+
+.selected-date-banner strong {
+  font-size: 1.45rem;
+  color: var(--theme-text-strong, #202428);
+}
+
+.selected-date-banner span {
+  color: var(--theme-text-muted, #66717d);
+}
+
+.selected-date-banner--time b {
+  color: var(--theme-link, #0073c9);
+}
+
+.preparation-section-title {
+  margin: 6px 0 0;
+  font-size: 1rem;
+}
+
+.preparation-slot-list {
+  display: grid;
+  gap: 10px;
+}
+
+.preparation-slot-row {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  min-height: 96px;
+  padding: 15px 18px;
+  border: 1px solid var(--theme-divider, #d7dde3);
+  border-radius: 14px;
+  background: var(--theme-surface, #fff);
+  color: var(--theme-text, #202428);
+  text-align: left;
+  cursor: pointer;
+}
+
+.preparation-slot-row:hover,
+.preparation-slot-row:focus-visible {
+  border-color: var(--theme-link, #0073c9);
+  background: color-mix(in srgb, var(--theme-link, #0073c9) 5%, var(--theme-surface, #fff));
+}
+
+.preparation-slot-row__time,
+.preparation-slot-row__medicines {
+  display: grid;
+  gap: 5px;
+}
+
+.preparation-slot-row__time strong {
+  font-size: 1.25rem;
+}
+
+.preparation-slot-row__time span,
+.preparation-slot-row__medicines span {
+  color: var(--theme-text-muted, #66717d);
+}
+
+.preparation-slot-row__medicines em {
+  justify-self: start;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--theme-link, #0073c9) 12%, transparent);
+  color: var(--theme-link, #0073c9);
+  font-style: normal;
+  font-weight: 750;
+  font-size: .78rem;
+}
+
+.preparation-slot-row__arrow {
+  justify-self: end;
+  font-size: 2rem;
+  color: var(--theme-link, #0073c9);
+}
+
+.preparation-add-slot {
+  justify-self: stretch;
+  min-height: 48px;
+  border: 1px dashed var(--theme-link, #0073c9);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--theme-link, #0073c9);
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.preparation-help {
+  margin: -8px 0 0;
+  color: var(--theme-text-muted, #66717d);
+  font-size: .8rem;
+  text-align: center;
+}
+
+.preparation-confirm-grid {
+  display: grid;
+  grid-template-columns: minmax(420px, .9fr) minmax(650px, 1.25fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.preparation-medicines-card,
+.preparation-container-card,
+.insertion-card {
+  padding: 20px;
+}
+
+.preparation-medicines-card h2,
+.preparation-container-card h2,
+.insertion-card h2 {
+  margin: 0 0 6px;
+}
+
+.preparation-medicines-card > p,
+.preparation-container-card > p {
+  margin: 0 0 16px;
+  color: var(--theme-text-muted, #66717d);
+}
+
+.preparation-medicine-table {
+  display: grid;
+}
+
+.preparation-medicine-table__header,
+.preparation-medicine-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 1.35fr) 90px 124px 100px minmax(110px, 1fr) 34px;
+  gap: 10px;
+  align-items: center;
+}
+
+.preparation-medicine-table__header {
+  padding: 9px 6px;
+  border-bottom: 1px solid var(--theme-divider, #d7dde3);
+  color: var(--theme-text-muted, #66717d);
+  font-size: .68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.preparation-medicine-row {
+  min-height: 64px;
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--theme-divider, #d7dde3);
+  font-size: .84rem;
+}
+
+.quantity-stepper {
+  display: grid;
+  grid-template-columns: 34px 42px 34px;
+  align-items: center;
+  border: 1px solid var(--theme-divider, #d7dde3);
+  border-radius: 9px;
+  overflow: hidden;
+}
+
+.quantity-stepper button,
+.icon-action {
+  min-height: 34px;
+  border: 0;
+  background: transparent;
+  color: var(--theme-link, #0073c9);
+  cursor: pointer;
+}
+
+.quantity-stepper strong {
+  text-align: center;
+}
+
+.preparation-add-medicine-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.preparation-add-medicine-row select {
+  min-height: 44px;
+  border: 1px solid var(--theme-divider, #d7dde3);
+  border-radius: 10px;
+  padding: 0 10px;
+  background: var(--theme-surface, #fff);
+  color: var(--theme-text, #202428);
+}
+
+.preparation-new-medication {
+  margin-top: 10px;
+}
+
+.preparation-container-list {
+  display: grid;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.preparation-container-list__header,
+.preparation-container-row {
+  display: grid;
+  grid-template-columns: 100px 150px 150px minmax(160px, 1fr) 110px 130px;
+  gap: 10px;
+  align-items: center;
+  min-width: 800px;
+}
+
+.preparation-container-list__header {
+  padding: 9px 8px;
+  color: var(--theme-text-muted, #66717d);
+  font-size: .66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--theme-divider, #d7dde3);
+}
+
+.preparation-container-row {
+  min-height: 48px;
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--theme-divider, #d7dde3);
+  font-size: .79rem;
+}
+
+.preparation-container-row label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.preparation-container-row input[type="radio"] {
+  width: 18px;
+  height: 18px;
+}
+
+.preparation-container-row.state-assigned,
+.preparation-container-row.state-assigned_inserted {
+  color: var(--theme-text-muted, #66717d);
+  background: color-mix(in srgb, var(--theme-divider, #d7dde3) 22%, transparent);
+}
+
+.preparation-container-row:has(input:checked) {
+  outline: 2px solid var(--theme-link, #0073c9);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--theme-link, #0073c9) 7%, transparent);
+}
+
+.container-state-label {
+  font-weight: 750;
+}
+
+.state-unassigned .container-state-label {
+  color: var(--theme-link, #0073c9);
+}
+
+.state-assigned_inserted .container-state-label {
+  color: #18874d;
+}
+
+.container-state-legend {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid var(--theme-divider, #d7dde3);
+  border-radius: 10px;
+  font-size: .76rem;
+}
+
+.container-state-legend > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.state-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  border-radius: 50%;
+}
+
+.state-dot--unassigned { background: var(--theme-link, #0073c9); }
+.state-dot--assigned { background: #788596; }
+.state-dot--inserted { background: #18874d; }
+
+.preparation-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.preparation-confirm-actions button {
+  min-width: 180px;
+  min-height: 50px;
+}
+
+.success-banner {
+  padding: 12px 14px;
+  border: 1px solid #35a46b;
+  border-radius: 10px;
+  background: color-mix(in srgb, #35a46b 10%, var(--theme-surface, #fff));
+  color: var(--theme-text-strong, #202428);
+}
+
+.insertion-card {
+  display: grid;
+  gap: 16px;
+}
+
+.insertion-card__summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.insertion-card__summary > div {
+  display: grid;
+  gap: 5px;
+  padding: 12px;
+  border: 1px solid var(--theme-divider, #d7dde3);
+  border-radius: 10px;
+}
+
+.insertion-card__summary span {
+  color: var(--theme-text-muted, #66717d);
+  font-size: .75rem;
+}
+
+.insertion-medication-list {
+  margin: 0;
+  padding-left: 22px;
+}
+
+.preparation-guidance {
+  padding: 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--theme-link, #0073c9) 8%, var(--theme-surface, #fff));
+}
+
+@media (max-width: 1100px) {
+  .preparation-confirm-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .preparation-medicine-table {
+    overflow-x: auto;
+  }
+
+  .preparation-medicine-table__header,
+  .preparation-medicine-row {
+    min-width: 720px;
+  }
+}
+
+@media (max-width: 720px) {
+  .preparation-progress {
+    padding: 10px;
+  }
+
+  .preparation-progress__step {
+    gap: 6px;
+  }
+
+  .preparation-progress__step:not(:last-child)::after {
+    display: none;
+  }
+
+  .preparation-progress__step > div strong {
+    font-size: .72rem;
+  }
+
+  .preparation-progress__step small {
+    display: none;
+  }
+
+  .selected-date-banner strong {
+    font-size: 1.08rem;
+  }
+
+  .preparation-slot-row {
+    grid-template-columns: 105px minmax(0, 1fr) 28px;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .preparation-slot-row__time strong {
+    font-size: 1rem;
+  }
+
+  .container-state-legend,
+  .insertion-card__summary {
+    grid-template-columns: 1fr;
+  }
+
+  .preparation-confirm-actions {
+    flex-direction: column;
+  }
+
+  .preparation-confirm-actions button {
+    width: 100%;
+  }
+}
+
+
+/* M6.6 option 1 — preparation time-slot creation uses the real prescription scheduler. */
+.medications-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.schedule-handoff-banner {
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--theme-link, #0073c9) 24%, transparent);
+  border-left: 4px solid var(--theme-link, #0073c9);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--theme-link, #0073c9) 7%, var(--theme-surface, #fff));
+  color: var(--theme-text, #152231);
+  line-height: 1.5;
+}
+
+.schedule-edit-hint {
+  margin-top: 4px;
+  color: var(--theme-link, #0073c9) !important;
+  font-weight: 750;
+}
+
+html[data-theme="dark"] .schedule-handoff-banner {
+  background: color-mix(in srgb, var(--theme-link, #55b7e6) 10%, var(--theme-surface, #12202d));
+}
+
+@media (max-width: 760px) {
+  .medications-page__actions {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .medications-page__actions > button {
+    flex: 1 1 180px;
+  }
+}
+
+/* ========================================================================== 
+   PrototypeDesignV5 visual alignment
+   Brand palette is derived from the supplied crest: navy, orange, gold,
+   white/stone neutrals. Semantic success/error colors remain distinct.
+   ========================================================================== */
+
+:root,
+:root[data-theme="light"] {
+  --brand-navy: #0b467e;
+  --brand-navy-deep: #082f58;
+  --brand-blue: #1d5c94;
+  --brand-blue-soft: #dce8f4;
+  --brand-orange: #d36a00;
+  --brand-gold: #cfa43a;
+  --brand-stone: #f7f3ee;
+  --brand-ink: #142236;
+  --theme-page-bg: #f7f3ee;
+  --theme-page-bg-elevated: #fbfaf8;
+  --theme-card-bg: #ffffff;
+  --theme-card-bg-soft: #f1f4f8;
+  --theme-card-border: #d8dee6;
+  --theme-card-shadow: rgba(36, 45, 58, 0.12);
+  --theme-text: #273344;
+  --theme-text-strong: #142236;
+  --theme-text-muted: #6e7885;
+  --theme-link: #0b568f;
+  --theme-divider: #d9dee5;
+  --theme-input-bg: #ffffff;
+  --theme-input-border: #cbd3dc;
+  --theme-blue-card: #245f9b;
+  --theme-blue-card-border: #245f9b;
+  --theme-alert-card: #ffffff;
+  --theme-alert-problem: #fff1e4;
+  --theme-alert-problem-border: #d36a00;
+  --theme-mechanical-bg: #ffffff;
+  --surface: var(--theme-card-bg);
+  --line: var(--theme-divider);
+  --border: var(--theme-divider);
+  --text-muted: var(--theme-text-muted);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --brand-navy: #2c78b4;
+  --brand-navy-deep: #071c31;
+  --brand-blue: #2e75ad;
+  --brand-blue-soft: #173a5c;
+  --brand-orange: #e47b16;
+  --brand-gold: #d4ad4d;
+  --brand-stone: #0b2036;
+  --brand-ink: #f3f7fb;
+  --theme-page-bg: #0a2036;
+  --theme-page-bg-elevated: #0d2945;
+  --theme-card-bg: #153653;
+  --theme-card-bg-soft: #1a4164;
+  --theme-card-border: #315875;
+  --theme-card-shadow: rgba(0, 0, 0, 0.28);
+  --theme-text: #dce8f2;
+  --theme-text-strong: #ffffff;
+  --theme-text-muted: #9bb0c3;
+  --theme-link: #77b9e7;
+  --theme-divider: #31516b;
+  --theme-input-bg: #102b46;
+  --theme-input-border: #416781;
+  --theme-blue-card: #285f96;
+  --theme-blue-card-border: #3b79aa;
+  --theme-alert-card: #153653;
+  --theme-alert-problem: #4a2d1c;
+  --theme-alert-problem-border: #b86220;
+  --theme-mechanical-bg: #153653;
+  --surface: var(--theme-card-bg);
+  --line: var(--theme-divider);
+  --border: var(--theme-divider);
+  --text-muted: var(--theme-text-muted);
+  color-scheme: dark;
+}
+
+html[data-theme] body {
+  background: var(--theme-page-bg);
+  color: var(--theme-text);
+}
+
+/* V5 application shell */
+.app-frame {
+  grid-template-columns: 168px minmax(0, 1fr);
+  background: var(--theme-page-bg);
+}
+
+.app-sidebar {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: 18px 10px 14px;
+  background: var(--theme-card-bg);
+  border-color: var(--theme-divider);
+}
+
+.app-sidebar__brand {
+  display: block;
+  padding: 0 8px 16px;
+  border-bottom: 0;
+}
+
+.brand-lockup {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--theme-text-strong);
+  white-space: nowrap;
+}
+
+.brand-lockup__mark,
+.app-mobile-brand > span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  border: 2px solid var(--brand-navy);
+  border-radius: 50%;
+  color: var(--brand-navy);
+  font-size: 1.2rem;
+  line-height: 1;
+  font-weight: 850;
+}
+
+.brand-lockup strong {
+  font-size: 0.82rem;
+  letter-spacing: -0.02em;
+}
+
+.brand-lockup strong span,
+.app-mobile-brand strong em {
+  color: var(--brand-orange);
+  font-style: normal;
+  font-weight: inherit;
+}
+
+.app-sidebar__brand-subtitle {
+  display: block;
+  margin: 3px 0 0 31px;
+  padding: 0;
+  color: var(--theme-text-muted);
+  font-size: 0.61rem;
+}
+
+.app-sidebar__nav {
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.app-sidebar__nav button {
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: 7px;
+  color: var(--theme-text);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.app-sidebar__nav button:hover {
+  background: color-mix(in srgb, var(--brand-navy) 7%, transparent);
+}
+
+.app-sidebar__nav button.is-current {
+  background: color-mix(in srgb, var(--brand-blue) 13%, var(--theme-card-bg));
+  color: var(--brand-navy);
+}
+
+:root[data-theme="dark"] .app-sidebar__nav button.is-current {
+  background: color-mix(in srgb, var(--brand-blue) 28%, var(--theme-card-bg));
+  color: #a9d5f4;
+}
+
+.app-sidebar__nav-dot {
+  width: 5px;
+  height: 5px;
+}
+
+.app-sidebar__system {
+  margin-top: auto;
+  padding: 9px 10px;
+  border: 1px solid var(--theme-divider);
+  border-radius: 8px;
+  background: var(--theme-card-bg-soft);
+}
+
+.app-sidebar__system-label {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--theme-text-muted);
+  font-size: 0.55rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.app-sidebar__system strong {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--theme-text-strong);
+  font-size: 0.66rem;
+  font-weight: 650;
+  text-transform: capitalize;
+}
+
+.app-sidebar__system strong i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #20a565;
+}
+
+.app-sidebar__system.has-fault strong i {
+  background: var(--brand-orange);
+}
+
+.app-page-header {
+  min-height: 76px;
+  padding: 14px 24px;
+  background: var(--theme-card-bg);
+  border-color: var(--theme-divider);
+}
+
+.app-page-header__title {
+  min-width: 0;
+}
+
+.app-page-header h1 {
+  margin: 1px 0 0;
+  color: var(--theme-text-strong);
+  font-size: clamp(1.35rem, 2vw, 1.78rem);
+  letter-spacing: -0.035em;
+}
+
+.landing-kicker {
+  color: var(--brand-navy) !important;
+  font-size: 0.59rem;
+  font-weight: 850;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+:root[data-theme="dark"] .landing-kicker {
+  color: #86bfe7 !important;
+}
+
+.app-mobile-brand {
+  display: none;
+}
+
+.app-frame__workspace,
+.landing-workspace {
+  max-width: none;
+  padding: 22px 24px 44px;
+  background: var(--theme-page-bg);
+}
+
+.detail-page,
+.medications-page,
+.medication-wizard,
+.device-detail-page {
+  max-width: 1020px;
+}
+
+.landing-card {
+  border: 1px solid var(--theme-card-border);
+  border-radius: 12px;
+  background: var(--theme-card-bg);
+  box-shadow: 0 5px 14px var(--theme-card-shadow);
+}
+
+.primary-button,
+.secondary-button {
+  min-height: 38px;
+  border-radius: 7px;
+  padding: 0.48rem 0.78rem;
+  font-size: 0.76rem;
+  font-weight: 720;
+}
+
+.primary-button,
+html[data-theme] .primary-button {
+  border-color: var(--brand-navy);
+  background: var(--brand-navy);
+  color: #ffffff;
+}
+
+.primary-button:hover:not(:disabled) {
+  border-color: var(--brand-navy-deep);
+  background: var(--brand-navy-deep);
+}
+
+.secondary-button,
+html[data-theme] .secondary-button {
+  border-color: var(--theme-input-border);
+  background: var(--theme-card-bg-soft);
+  color: var(--theme-text-strong);
+}
+
+.text-action,
+.summary-card__link,
+.calendar-nav {
+  color: var(--brand-navy);
+}
+
+:root[data-theme="dark"] .text-action,
+:root[data-theme="dark"] .summary-card__link,
+:root[data-theme="dark"] .calendar-nav {
+  color: #89c4ed;
+}
+
+/* Theme switch mirrors the small V5 pill. */
+.theme-toggle {
+  gap: 0;
+  padding: 2px;
+  border-color: var(--theme-divider);
+  border-radius: 999px;
+  box-shadow: none;
+}
+
+.theme-toggle__option {
+  min-height: 27px;
+  min-width: 44px;
+  padding: 3px 8px;
+  font-size: 0.66rem;
+}
+
+.theme-toggle__option.is-active {
+  background: var(--brand-navy);
+  color: #ffffff;
+  box-shadow: none;
+}
+
+/* Home — three-column balance from V5 pages 1 / 7. */
+.landing-grid {
+  max-width: 1200px;
+  margin: 0 auto;
+  grid-template-columns: minmax(350px, 1.05fr) minmax(330px, 0.92fr) minmax(330px, 0.92fr);
+  gap: 14px;
+}
+
+.landing-column {
+  gap: 12px;
+}
+
+.carousel-card {
+  padding: 12px;
+}
+
+.carousel-card__status {
+  min-height: 28px;
+  font-size: 0.65rem;
+}
+
+.next-dose-card {
+  min-height: 116px;
+  padding: 15px 18px;
+  background: var(--brand-blue) !important;
+  border-color: var(--brand-blue) !important;
+  color: #ffffff !important;
+}
+
+.next-dose-card .summary-card__heading,
+.next-dose-card .summary-card__primary,
+.next-dose-card .summary-card__secondary,
+.next-dose-card .summary-card__link,
+.next-dose-card .text-action {
+  color: #ffffff !important;
+}
+
+.next-dose-card .summary-card__primary {
+  font-size: clamp(1.2rem, 1.7vw, 1.55rem);
+}
+
+.alert-summary-card {
+  min-height: 126px;
+  padding: 15px 18px;
+}
+
+.prescriptions-card {
+  min-height: 220px;
+  padding: 15px 18px 12px;
+}
+
+.prescription-row {
+  grid-template-columns: minmax(140px, 1fr) minmax(120px, 0.8fr);
+  padding: 8px 0;
+}
+
+.prescription-row strong {
+  color: var(--theme-text-strong) !important;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.prescription-row span {
+  text-align: right;
+  font-size: 0.72rem;
+}
+
+.summary-add-action {
+  color: var(--brand-orange) !important;
+  font-size: 0.78rem;
+  text-transform: none;
+}
+
+.schedule-card--home {
+  min-height: 0;
+  padding: 14px 16px 12px;
+}
+
+.schedule-card--home .calendar-day {
+  width: 31px;
+  height: 31px;
+  font-size: 0.69rem;
+}
+
+/* Brand/status calendar colors. */
+.calendar-day {
+  background: transparent;
+  color: var(--theme-text-strong) !important;
+}
+
+.calendar-day.is-dispensed {
+  background: color-mix(in srgb, var(--brand-navy) 15%, var(--theme-card-bg));
+  border-color: transparent;
+}
+
+.calendar-day.is-failed {
+  background: color-mix(in srgb, var(--brand-orange) 20%, var(--theme-card-bg));
+  border-color: transparent;
+  color: var(--brand-orange) !important;
+}
+
+.calendar-day.is-loaded {
+  background: color-mix(in srgb, var(--brand-gold) 26%, var(--theme-card-bg));
+  border-color: transparent;
+}
+
+.calendar-day.is-not-loaded {
+  background: color-mix(in srgb, #aeb8c2 26%, var(--theme-card-bg));
+  border-color: transparent;
+}
+
+.calendar-day.is-today {
+  border-color: var(--brand-navy) !important;
+  box-shadow: none !important;
+}
+
+.calendar-day.is-selected {
+  background: var(--brand-navy) !important;
+  border-color: var(--brand-navy) !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand-navy) 16%, transparent) !important;
+}
+
+.calendar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--theme-divider);
+  color: var(--theme-text-muted);
+  font-size: 0.59rem;
+}
+
+.calendar-legend__dot.is-dispensed { background: var(--brand-navy); }
+.calendar-legend__dot.is-failed { background: var(--brand-orange); }
+.calendar-legend__dot.is-loaded { background: var(--brand-gold); }
+.calendar-legend__dot.is-not-loaded { background: #b8c1ca; }
+.calendar-legend__dot.is-today { background: var(--brand-navy); }
+
+/* Schedule — V5 page 3. */
+.v5-schedule-page {
+  max-width: 880px;
+}
+
+.v5-progress {
+  margin: 0 0 14px;
+}
+
+.v5-progress__eyebrow {
+  margin: 0 0 6px;
+  color: var(--brand-navy);
+  font-size: 0.57rem;
+  font-weight: 850;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+:root[data-theme="dark"] .v5-progress__eyebrow {
+  color: #89c4ed;
+}
+
+.v5-progress__track {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+}
+
+.v5-progress__step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--theme-text-muted);
+}
+
+.v5-progress__step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 15px;
+  left: 78px;
+  right: 10px;
+  height: 2px;
+  background: var(--theme-divider);
+}
+
+.v5-progress__step.is-complete:not(:last-child)::after {
+  background: var(--brand-navy);
+}
+
+.v5-progress__number {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border: 1px solid var(--theme-divider);
+  border-radius: 50%;
+  background: var(--theme-card-bg-soft);
+  color: var(--theme-text-muted);
+  font-size: 0.69rem;
+  font-weight: 850;
+}
+
+.v5-progress__step.is-current .v5-progress__number,
+.v5-progress__step.is-complete .v5-progress__number {
+  border-color: var(--brand-navy);
+  background: var(--brand-navy);
+  color: #ffffff;
+}
+
+.v5-progress__copy {
+  display: grid;
+  min-width: 0;
+}
+
+.v5-progress__copy small {
+  color: var(--theme-text-muted);
+  font-size: 0.49rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.v5-progress__copy strong {
+  overflow: hidden;
+  color: var(--theme-text-strong);
+  font-size: 0.68rem;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.schedule-card--workflow {
+  min-height: 0;
+  padding: 15px;
+}
+
+.v5-schedule-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(270px, 0.8fr);
+  gap: 16px;
+}
+
+.v5-schedule-side {
+  min-width: 0;
+  padding-left: 14px;
+  border-left: 1px solid var(--theme-divider);
+}
+
+.v5-calendar-pane .calendar-toolbar {
+  margin-bottom: 12px;
+}
+
+.v5-calendar-pane .calendar-day {
+  width: 34px;
+  height: 34px;
+  font-size: 0.72rem;
+}
+
+.v5-calendar-summary .dose-summary-block {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.v5-calendar-summary .dose-summary-block + .dose-summary-block {
+  margin-top: 11px;
+  padding-top: 11px;
+  border-top: 1px solid var(--theme-divider);
+}
+
+.dose-summary-heading {
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.dose-summary-row {
+  gap: 2px;
+  padding: 5px 0;
+  text-align: left;
+}
+
+.dose-summary-row strong {
+  color: var(--theme-text-strong) !important;
+  font-size: 0.72rem;
+}
+
+.dose-summary-row span {
+  color: var(--theme-text-muted);
+  font-size: 0.61rem;
+}
+
+.v5-upcoming-preparations {
+  margin-top: 13px;
+  padding-top: 12px;
+  border-top: 1px solid var(--theme-divider);
+}
+
+.v5-upcoming-preparations__list {
+  max-height: 190px;
+  overflow-y: auto;
+  margin-top: 5px;
+  scrollbar-width: thin;
+}
+
+.v5-preparation-date-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 7px 0;
+  border: 0;
+  border-bottom: 1px solid var(--theme-divider);
+  border-radius: 0;
+  background: transparent;
+  color: var(--theme-text);
+  text-align: left;
+}
+
+.v5-preparation-date-row > span {
+  display: grid;
+  gap: 2px;
+}
+
+.v5-preparation-date-row strong {
+  color: var(--theme-text-strong);
+  font-size: 0.68rem;
+}
+
+.v5-preparation-date-row small {
+  overflow: hidden;
+  color: var(--theme-text-muted);
+  font-size: 0.57rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.v5-preparation-date-row em {
+  align-self: start;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: var(--brand-blue-soft);
+  color: var(--brand-navy);
+  font-size: 0.52rem;
+  font-style: normal;
+  font-weight: 750;
+}
+
+.v5-flow-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  padding-top: 13px;
+  border-top: 1px solid var(--theme-divider);
+}
+
+.v5-flow-footer--end {
+  justify-content: flex-end;
+}
+
+/* Medications — V5 page 2. */
+.medications-page {
+  max-width: 700px;
+}
+
+.v5-page-intro {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.v5-page-intro > p {
+  margin: 0;
+  color: var(--theme-text-muted);
+  font-size: 0.77rem;
+  line-height: 1.45;
+}
+
+.medication-list-card {
+  border-radius: 12px;
+}
+
+.medication-list-card__heading {
+  padding: 12px 14px;
+}
+
+.medication-list-card__heading strong {
+  color: var(--theme-text-strong);
+  font-size: 0.88rem;
+}
+
+.medication-list-card__heading span {
+  display: inline-grid;
+  place-items: center;
+  min-width: 21px;
+  height: 21px;
+  border-radius: 999px;
+  background: var(--theme-card-bg-soft);
+  font-size: 0.65rem;
+}
+
+.medication-page-list {
+  display: grid;
+  gap: 6px;
+  padding: 0 12px 10px;
+}
+
+.medication-page-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: 82px;
+  padding: 11px 12px;
+  border: 1px solid var(--theme-divider);
+  border-radius: 8px;
+  background: var(--theme-card-bg-soft);
+  text-align: left;
+}
+
+.medication-page-row:hover,
+.medication-page-row:focus-visible {
+  border-color: color-mix(in srgb, var(--brand-navy) 42%, var(--theme-divider));
+  background: color-mix(in srgb, var(--brand-navy) 5%, var(--theme-card-bg-soft));
+}
+
+.medication-page-row__copy {
+  display: grid;
+  gap: 2px;
+}
+
+.medication-page-row strong {
+  color: var(--theme-text-strong);
+  font-size: 0.78rem;
+}
+
+.medication-page-row span {
+  color: var(--theme-text-muted);
+  font-size: 0.63rem;
+  line-height: 1.3;
+}
+
+.medication-page-row__action {
+  align-self: start;
+  padding: 4px 8px;
+  border: 1px solid var(--theme-divider);
+  border-radius: 999px;
+  background: var(--theme-card-bg);
+  color: var(--theme-text-muted) !important;
+  font-size: 0.57rem !important;
+  white-space: nowrap;
+}
+
+.medication-list-card__footer {
+  padding: 10px 12px;
+}
+
+.medication-list-card__footer .primary-button {
+  background: var(--brand-navy);
+}
+
+/* Preparation pages — V5 pages 4–6. */
+.v5-preparation-page {
+  max-width: 820px;
+  gap: 12px;
+}
+
+.v5-selected-context {
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--brand-blue-soft);
+}
+
+:root[data-theme="dark"] .v5-selected-context {
+  background: #214b75;
+}
+
+.v5-selected-context .selected-date-banner__icon {
+  width: 35px;
+  height: 35px;
+  flex-basis: 35px;
+  border-radius: 7px;
+  background: var(--theme-card-bg);
+  border: 1px solid color-mix(in srgb, var(--brand-navy) 28%, var(--theme-divider));
+  color: var(--brand-navy);
+  font-size: 0.9rem;
+}
+
+:root[data-theme="dark"] .v5-selected-context .selected-date-banner__icon {
+  color: #8ec7ef;
+}
+
+.v5-selected-context strong {
+  font-size: 0.85rem;
+}
+
+.v5-selected-context span {
+  font-size: 0.66rem;
+}
+
+.preparation-section-title {
+  font-size: 0.82rem;
+}
+
+.preparation-slot-list {
+  gap: 7px;
+}
+
+.preparation-slot-row {
+  grid-template-columns: 110px minmax(0, 1fr) 22px;
+  min-height: 58px;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: var(--theme-card-bg);
+  box-shadow: 0 3px 8px var(--theme-card-shadow);
+}
+
+.preparation-slot-row__time strong {
+  font-size: 0.87rem;
+}
+
+.preparation-slot-row__time span,
+.preparation-slot-row__medicines span {
+  font-size: 0.63rem;
+}
+
+.preparation-slot-row__medicines em {
+  padding: 0;
+  background: transparent;
+  color: var(--brand-navy);
+  font-size: 0.6rem;
+}
+
+:root[data-theme="dark"] .preparation-slot-row__medicines em {
+  color: #8ec7ef;
+}
+
+.preparation-slot-row__arrow {
+  font-size: 1.25rem;
+}
+
+.preparation-add-slot {
+  min-height: 38px;
+  border-color: var(--theme-divider);
+  border-radius: 7px;
+  color: var(--brand-navy);
+  font-size: 0.67rem;
+}
+
+.preparation-help {
+  margin: 0;
+  text-align: left;
+  font-size: 0.62rem;
+  line-height: 1.5;
+}
+
+.v5-empty-card {
+  padding: 16px;
+  font-size: 0.72rem;
+}
+
+.v5-define-grid {
+  grid-template-columns: minmax(0, 1.08fr) minmax(290px, 0.78fr);
+  gap: 12px;
+}
+
+.preparation-medicines-card,
+.preparation-container-card {
+  padding: 14px;
+}
+
+.preparation-medicines-card h2,
+.preparation-container-card h2 {
+  font-size: 0.86rem;
+}
+
+.preparation-medicines-card > p,
+.preparation-container-card > p {
+  margin-bottom: 10px;
+  font-size: 0.63rem;
+  line-height: 1.4;
+}
+
+.preparation-medicine-table__header,
+.preparation-medicine-row {
+  grid-template-columns: minmax(120px, 1.25fr) 70px 92px minmax(90px, 0.9fr) 24px;
+  gap: 7px;
+}
+
+.preparation-medicine-table__header {
+  padding: 6px 3px;
+  font-size: 0.52rem;
+}
+
+.preparation-medicine-row {
+  min-height: 48px;
+  padding: 6px 3px;
+  font-size: 0.64rem;
+}
+
+.quantity-stepper {
+  grid-template-columns: 25px 30px 25px;
+  border-radius: 7px;
+}
+
+.quantity-stepper button,
+.icon-action {
+  min-height: 28px;
+  padding: 0;
+  color: var(--brand-navy);
+}
+
+.preparation-add-medicine-row {
+  margin-top: 9px;
+}
+
+.preparation-add-medicine-row select,
+.preparation-add-medicine-row button {
+  min-height: 34px;
+  font-size: 0.61rem;
+}
+
+.preparation-new-medication {
+  margin-top: 7px;
+  font-size: 0.59rem;
+}
+
+.v5-container-choice-list {
+  display: grid;
+  gap: 6px;
+  max-height: 350px;
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
+}
+
+.v5-container-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  min-height: 54px;
+  padding: 7px 9px;
+  border: 1px solid var(--theme-divider);
+  border-radius: 8px;
+  background: var(--theme-card-bg-soft);
+}
+
+.v5-container-choice.is-selected {
+  border-color: var(--brand-navy);
+  background: color-mix(in srgb, var(--brand-navy) 8%, var(--theme-card-bg));
+}
+
+.v5-container-choice label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.v5-container-choice input[type="radio"] {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  margin: 2px 0 0;
+  accent-color: var(--brand-navy);
+}
+
+.v5-container-choice__copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.v5-container-choice__title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 7px;
+}
+
+.v5-container-choice__title strong {
+  color: var(--theme-text-strong);
+  font-size: 0.68rem;
+}
+
+.v5-container-choice__title em {
+  color: var(--theme-text-muted);
+  font-size: 0.52rem;
+  font-style: normal;
+  font-weight: 750;
+}
+
+.v5-container-choice.state-unassigned .v5-container-choice__title em {
+  color: var(--brand-navy);
+}
+
+.v5-container-choice.state-assigned_inserted .v5-container-choice__title em {
+  color: #2a9d67;
+}
+
+.v5-container-choice small {
+  overflow: hidden;
+  color: var(--theme-text-muted);
+  font-size: 0.54rem;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+}
+
+.v5-container-choice .text-action {
+  font-size: 0.53rem;
+  white-space: nowrap;
+}
+
+.v5-container-legend {
+  grid-template-columns: repeat(3, auto);
+  justify-content: start;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 8px 0 0;
+  border: 0;
+  border-top: 1px solid var(--theme-divider);
+  border-radius: 0;
+  font-size: 0.55rem;
+}
+
+.state-dot--unassigned { background: var(--brand-gold); }
+.state-dot--assigned { background: var(--brand-navy); }
+.state-dot--inserted { background: #2a9d67; }
+
+.v5-review-card {
+  max-width: 650px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.v5-review-card__topline {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.v5-review-card__topline > div {
+  display: grid;
+  gap: 2px;
+}
+
+.v5-review-card small {
+  color: var(--theme-text-muted);
+  font-size: 0.52rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.v5-review-card__topline strong {
+  color: var(--theme-text-strong);
+  font-size: 1.45rem;
+}
+
+.v5-status-chip {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--brand-blue-soft);
+  color: var(--brand-navy);
+  font-size: 0.55rem;
+  font-weight: 750;
+}
+
+.v5-review-facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 13px 0 10px;
+}
+
+.v5-review-facts > div {
+  display: grid;
+  gap: 3px;
+}
+
+.v5-review-facts strong {
+  color: var(--theme-text-strong);
+  font-size: 0.7rem;
+}
+
+.v5-review-table {
+  margin-top: 8px;
+  border-top: 1px solid var(--theme-divider);
+}
+
+.v5-review-table__header,
+.v5-review-table__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) 1fr 0.55fr;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--theme-divider);
+  font-size: 0.65rem;
+}
+
+.v5-review-table__header {
+  color: var(--theme-text-muted);
+  font-size: 0.51rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.v5-review-table__row strong {
+  color: var(--theme-text-strong);
+}
+
+.v5-review-note {
+  margin: 10px 0 0;
+  color: var(--theme-text-muted);
+  font-size: 0.59rem;
+  line-height: 1.45;
+}
+
+.v5-flow-footer--review > div {
+  display: flex;
+  gap: 8px;
+}
+
+/* Keep the existing wizard while making it visually consistent with V5. */
+.medication-wizard {
+  max-width: 720px;
+}
+
+.medication-wizard__screen,
+.medication-wizard__top,
+.medication-wizard__content {
+  border-color: var(--theme-divider);
+}
+
+.medication-wizard__screen,
+.medication-time-card,
+.medication-review__summary {
+  background: var(--theme-card-bg);
+}
+
+.medication-wizard__progress span.is-on {
+  background: var(--brand-navy);
+}
+
+.medication-wizard__pill,
+.schedule-edit-hint {
+  color: var(--brand-navy) !important;
+}
+
+.schedule-handoff-banner {
+  border-color: color-mix(in srgb, var(--brand-gold) 65%, var(--theme-divider));
+  border-left-color: var(--brand-orange);
+  background: color-mix(in srgb, var(--brand-gold) 11%, var(--theme-card-bg));
+}
+
+/* Responsive behavior follows V5 pages 13–14: card stack + bottom navigation. */
+@media (max-width: 1080px) {
+  .landing-grid {
+    grid-template-columns: minmax(330px, 1fr) minmax(320px, 0.9fr);
+  }
+
+  .landing-column--schedule {
+    grid-column: 1 / -1;
+  }
+
+  .v5-schedule-layout,
+  .v5-define-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .v5-schedule-side {
+    padding: 14px 0 0;
+    border-top: 1px solid var(--theme-divider);
+    border-left: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .app-frame {
+    display: block;
+    padding-bottom: 62px;
+  }
+
+  .app-sidebar {
+    position: fixed;
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 80;
+    display: block;
+    width: 100%;
+    height: 58px;
+    padding: 4px 6px;
+    border: 0;
+    border-top: 1px solid var(--theme-divider);
+    background: var(--theme-card-bg);
+  }
+
+  .app-sidebar__brand,
+  .app-sidebar__system {
+    display: none;
+  }
+
+  .app-sidebar__nav {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 2px;
+    margin: 0;
+    overflow: visible;
+  }
+
+  .app-sidebar__nav button {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding: 3px 2px;
+    border-radius: 6px;
+    font-size: 0.54rem;
+    line-height: 1.05;
+    text-align: center;
+  }
+
+  .app-sidebar__nav-dot {
+    width: 5px;
+    height: 5px;
+  }
+
+  .app-page-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    min-height: 94px;
+    padding: 8px 12px 10px;
+    align-items: flex-end;
+    background: var(--theme-card-bg);
+  }
+
+  .app-page-header__title {
+    display: grid;
+    gap: 1px;
+  }
+
+  .app-mobile-brand {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 7px;
+  }
+
+  .app-mobile-brand > span {
+    width: 20px;
+    height: 20px;
+    flex-basis: 20px;
+    font-size: 0.95rem;
+  }
+
+  .app-mobile-brand strong {
+    color: var(--theme-text-strong);
+    font-size: 0.7rem;
+  }
+
+  .app-page-header h1 {
+    font-size: 1.18rem;
+  }
+
+  .app-frame__workspace,
+  .landing-workspace {
+    padding: 12px 10px 24px;
+  }
+
+  .landing-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .landing-column--summary {
+    display: contents;
+  }
+
+  .next-dose-card { order: 1; }
+  .alert-summary-card { order: 2; }
+  .landing-column--device { order: 3; }
+  .prescriptions-card { order: 4; }
+  .landing-column--schedule { order: 5; }
+
+  .v5-progress__track {
+    gap: 4px;
+  }
+
+  .v5-progress__step {
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+    text-align: center;
+  }
+
+  .v5-progress__step:not(:last-child)::after {
+    top: 14px;
+    left: calc(50% + 18px);
+    right: calc(-50% + 18px);
+  }
+
+  .v5-progress__number {
+    width: 28px;
+    height: 28px;
+    flex-basis: 28px;
+  }
+
+  .v5-progress__copy small {
+    display: none;
+  }
+
+  .v5-progress__copy strong {
+    max-width: 72px;
+    font-size: 0.52rem;
+    white-space: normal;
+  }
+
+  .schedule-card--workflow {
+    padding: 10px;
+  }
+
+  .v5-calendar-pane .calendar-day,
+  .schedule-card--home .calendar-day {
+    width: 30px;
+    height: 30px;
+  }
+
+  .v5-page-intro,
+  .v5-flow-footer,
+  .v5-flow-footer--review,
+  .v5-flow-footer--review > div {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .v5-page-intro .medications-page__actions,
+  .v5-flow-footer button,
+  .v5-flow-footer--review button {
+    width: 100%;
+  }
+
+  .medication-page-row {
+    min-height: 92px;
+  }
+
+  .preparation-slot-row {
+    grid-template-columns: 86px minmax(0, 1fr) 18px;
+    min-height: 64px;
+  }
+
+  .preparation-medicine-table {
+    overflow-x: auto;
+  }
+
+  .preparation-medicine-table__header,
+  .preparation-medicine-row {
+    min-width: 540px;
+  }
+
+  .v5-container-choice-list {
+    max-height: none;
+  }
+
+  .v5-review-facts {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Theme-specific specificity guards for the V5 overrides. */
+html[data-theme="dark"] .app-sidebar,
+html[data-theme="dark"] .app-page-header {
+  background: var(--theme-card-bg);
+  border-color: var(--theme-divider);
+}
+
+html[data-theme] .text-action,
+html[data-theme] .summary-card__link,
+html[data-theme] .calendar-nav {
+  color: var(--brand-navy);
+}
+
+html[data-theme="dark"] .text-action,
+html[data-theme="dark"] .summary-card__link,
+html[data-theme="dark"] .calendar-nav {
+  color: #89c4ed;
+}
+
+html[data-theme] .calendar-day.is-dispensed {
+  background: color-mix(in srgb, var(--brand-navy) 15%, var(--theme-card-bg));
+  border-color: transparent;
+}
+
+html[data-theme] .calendar-day.is-failed {
+  background: color-mix(in srgb, var(--brand-orange) 20%, var(--theme-card-bg));
+  border-color: transparent;
+  color: var(--brand-orange) !important;
+}
+
+html[data-theme] .calendar-day.is-loaded {
+  background: color-mix(in srgb, var(--brand-gold) 26%, var(--theme-card-bg));
+  border-color: transparent;
+}
+
+html[data-theme] .calendar-day.is-not-loaded {
+  background: color-mix(in srgb, #aeb8c2 26%, var(--theme-card-bg));
+  border-color: transparent;
+}
+
+html[data-theme] .calendar-day.is-selected {
+  background: var(--brand-navy) !important;
+  border-color: var(--brand-navy) !important;
+  color: #ffffff !important;
+}
+
+.medication-page-row {
+  display: grid;
+}
+
+.developer-disclosure {
+  padding: 11px 12px;
+  border: 1px solid var(--theme-card-border);
+  border-radius: 10px;
+  background: var(--theme-card-bg);
+  box-shadow: 0 4px 12px var(--theme-card-shadow);
+}
+
+.developer-disclosure > summary {
+  color: var(--brand-navy);
+  font-size: 0.65rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+:root[data-theme="dark"] .developer-disclosure > summary {
+  color: #89c4ed;
+}
+
+
+/* M6.6 home insertion handoff usability refinement. */
+.landing-grid {
+  max-width: 1260px;
+  grid-template-columns: minmax(420px, 1.08fr) minmax(340px, 0.9fr) minmax(340px, 0.9fr);
+  align-items: start;
+}
+
+.landing-column--summary {
+  display: flex;
+  flex-direction: column;
+}
+
+.landing-column--summary .prescriptions-card {
+  flex: 1 1 auto;
+}
+
+.landing-column--device > .carousel-card,
+.landing-column--schedule > .schedule-card--home {
+  min-height: 526px;
+}
+
+.home-insertion-card {
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+}
+
+.home-insertion-card__header,
+.home-insertion-card__facts,
+.home-insertion-card__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.home-insertion-card__eyebrow {
+  display: block;
+  color: var(--brand-navy);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.home-insertion-card__title {
+  font-size: 1rem;
+  color: var(--theme-text-strong);
+}
+
+.home-insertion-card__phase {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--brand-navy) 10%, var(--theme-card-bg));
+  color: var(--brand-navy);
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.home-insertion-card__phase.is-complete {
+  background: color-mix(in srgb, #2f9e62 15%, var(--theme-card-bg));
+  color: #1f7b4a;
+}
+
+.home-insertion-card__facts > div {
+  min-width: 108px;
+  display: grid;
+  gap: 2px;
+}
+
+.home-insertion-card__facts small,
+.home-insertion-card__medicines span {
+  color: var(--theme-text-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.home-insertion-card__facts strong,
+.home-insertion-card__medicines strong {
+  color: var(--theme-text-strong);
+  font-size: 0.82rem;
+}
+
+.home-insertion-card__body {
+  display: grid;
+  gap: 8px;
+}
+
+.home-insertion-card__message {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--brand-blue) 9%, var(--theme-card-bg));
+  color: var(--theme-text-strong);
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.home-insertion-card__medicines {
+  display: grid;
+  gap: 4px;
+}
+
+.mechanical-controls-card {
+  min-height: 0;
+  padding: 0;
+  border-left-width: 6px;
+}
+
+.device-controls__summary {
+  font-size: 0.82rem;
+  padding-bottom: 2px;
+}
+
+.device-controls__panel {
+  padding: 6px 10px 8px;
+}
+
+.mechanical-pad {
+  grid-template-columns: repeat(5, minmax(60px, 1fr));
+  grid-template-rows: 78px 78px;
+  gap: 2px 8px;
+}
+
+.mechanical-action {
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.mechanical-action__icon {
+  width: 54px;
+  height: 54px;
+  border-width: 2px;
+  font-size: 1.8rem;
+}
+
+.mechanical-action--home .mechanical-action__icon {
+  width: 52px;
+  height: 52px;
+  font-size: 1.65rem;
+}
+
+.mechanical-status {
+  padding-top: 5px;
+  font-size: 0.68rem;
+}
+
+@media (max-width: 1080px) {
+  .landing-grid {
+    grid-template-columns: minmax(330px, 1fr) minmax(320px, 0.92fr);
+  }
+
+  .landing-column--device > .carousel-card,
+  .landing-column--schedule > .schedule-card--home {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .home-insertion-card__actions {
+    justify-content: stretch;
+  }
+
+  .home-insertion-card__actions > button {
+    flex: 1 1 100%;
+  }
+}
+
+
+/* M6.6: lower the Home carousel so it sits clearly below the top status line. */
+.carousel-card {
+  padding-top: 14px;
+}
+
+.landing-carousel-wrap {
+  box-sizing: border-box;
+  align-items: flex-start;
+  padding-top: 34px;
+}
+
+@media (max-width: 900px) {
+  .landing-carousel-wrap {
+    padding-top: 28px;
+  }
+}
+
+@media (max-width: 560px) {
+  .landing-carousel-wrap {
+    padding-top: 24px;
+  }
+}
+
+
+/* M6.6: balance the Home carousel vertically inside its card. */
+@media (min-width: 901px) {
+  .carousel-card {
+    box-sizing: border-box;
+    padding-top: 14px;
+    padding-bottom: 14px;
+  }
+
+  .landing-carousel-wrap {
+    box-sizing: border-box;
+    min-height: 498px;
+    padding: 36px 0 20px;
+    align-items: center;
+  }
+
+  .landing-carousel {
+    width: min(94%, 500px);
+    max-height: 455px;
+  }
+}
+
+@media (max-width: 900px) and (min-width: 561px) {
+  .landing-carousel-wrap {
+    padding: 30px 0 18px;
+    align-items: center;
+  }
+
+  .landing-carousel {
+    width: min(95%, 500px);
+  }
+}
+
+@media (max-width: 560px) {
+  .landing-carousel-wrap {
+    padding: 26px 0 16px;
+    align-items: center;
+  }
+
+  .landing-carousel {
+    width: 96%;
+  }
+}
+
+
+/* M6.6: robust light/dark MediCare-taker logo switching. */
+.app-mobile-brand__image,
+.brand-lockup__image {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Light mode: show only the light artwork. */
+:root:not([data-theme="dark"]) .app-mobile-brand__image--light,
+:root[data-theme="light"] .app-mobile-brand__image--light {
+  display: block !important;
+}
+
+:root:not([data-theme="dark"]) .app-mobile-brand__image--dark,
+:root[data-theme="light"] .app-mobile-brand__image--dark {
+  display: none !important;
+}
+
+/* Dark mode: show only the dark artwork. */
+:root[data-theme="dark"] .app-mobile-brand__image--light {
+  display: none !important;
+}
+
+:root[data-theme="dark"] .app-mobile-brand__image--dark {
+  display: block !important;
+}
+
+/* Sidebar artwork follows the same rule. */
+:root:not([data-theme="dark"]) .brand-lockup__image--light,
+:root[data-theme="light"] .brand-lockup__image--light {
+  display: block !important;
+}
+
+:root:not([data-theme="dark"]) .brand-lockup__image--dark,
+:root[data-theme="light"] .brand-lockup__image--dark {
+  display: none !important;
+}
+
+:root[data-theme="dark"] .brand-lockup__image--light {
+  display: none !important;
+}
+
+:root[data-theme="dark"] .brand-lockup__image--dark {
+  display: block !important;
+}
+
+/* Mobile header logo must never render at the source image's natural size. */
+@media (max-width: 760px) {
+  .app-mobile-brand__image {
+    width: 42px !important;
+    max-width: 42px !important;
+    height: 42px !important;
+    object-fit: contain;
+  }
+}
+
+
+/* ==========================================================================
+   M6.6 — authoritative calendar marker styling
+   Keep this block last so older calendar rules cannot override it.
+   ========================================================================== */
+
+:root {
+  --calendar-dispensed: #12a65a;
+  --calendar-failed: #e52b32;
+  --calendar-loaded: #59afe3;
+  --calendar-not-loaded: #f4bf24;
+  --calendar-today: #0b4f87;
+}
+
+/* Scheduled-dose date markers. */
+html[data-theme] .calendar-day.is-dispensed:not(.is-today) {
+  background: var(--calendar-dispensed) !important;
+  border: 0 !important;
+  color: #ffffff !important;
+  border-radius: 50% !important;
+}
+
+html[data-theme] .calendar-day.is-failed:not(.is-today) {
+  background: var(--calendar-failed) !important;
+  border: 0 !important;
+  color: #ffffff !important;
+  border-radius: 50% !important;
+}
+
+html[data-theme] .calendar-day.is-loaded:not(.is-today) {
+  background: var(--calendar-loaded) !important;
+  border: 0 !important;
+  color: #06233b !important;
+  border-radius: 50% !important;
+}
+
+html[data-theme] .calendar-day.is-not-loaded:not(.is-today) {
+  background: var(--calendar-not-loaded) !important;
+  border: 0 !important;
+  color: #101820 !important;
+  border-radius: 50% !important;
+}
+
+/*
+ * Today is deliberately different from all dose-state circles:
+ * dark-blue rounded rectangle with a light number.
+ */
+html[data-theme] .calendar-day.is-today,
+html[data-theme] .calendar-day.is-today.is-selected,
+html[data-theme] .calendar-day.is-selected.is-today {
+  width: 36px !important;
+  min-width: 36px !important;
+  max-width: 36px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  max-height: 28px !important;
+  padding: 0 !important;
+  background: var(--calendar-today) !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+
+/*
+ * A selected non-today preparation date can retain the normal selected
+ * treatment. It must not override the state-specific today rectangle.
+ */
+html[data-theme] .calendar-day.is-selected:not(.is-today) {
+  box-shadow: 0 0 0 2px color-mix(
+    in srgb,
+    var(--brand-navy, #0b4f87) 18%,
+    transparent
+  ) !important;
+}
+
+/* Calendar legend: one solid color only; never a differently-colored ring. */
+html[data-theme] .calendar-legend__dot,
+html[data-theme] .calendar-legend__dot.is-dispensed,
+html[data-theme] .calendar-legend__dot.is-failed,
+html[data-theme] .calendar-legend__dot.is-loaded,
+html[data-theme] .calendar-legend__dot.is-not-loaded {
+  display: inline-block;
+  width: 11px !important;
+  min-width: 11px !important;
+  height: 11px !important;
+  min-height: 11px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+}
+
+html[data-theme] .calendar-legend__dot.is-dispensed {
+  background: var(--calendar-dispensed) !important;
+}
+
+html[data-theme] .calendar-legend__dot.is-failed {
+  background: var(--calendar-failed) !important;
+}
+
+html[data-theme] .calendar-legend__dot.is-loaded {
+  background: var(--calendar-loaded) !important;
+}
+
+html[data-theme] .calendar-legend__dot.is-not-loaded {
+  background: var(--calendar-not-loaded) !important;
+}
+
+
+/* ======================================================================
+   M6.6 — authoritative carousel occupied-state coloring
+   Installed / occupied Containers and their Slot/Base-Position indicators
+   should use the current blue palette, not the older green palette.
+   Keep this block late in the file so legacy carousel rules cannot win.
+   ====================================================================== */
+html[data-theme] .landing-segment__wedge.is-occupied {
+  fill: var(--brand-blue) !important;
+  stroke: #ffffff !important;
+}
+
+html[data-theme] .landing-segment__base-position-indicator.is-occupied,
+html[data-theme] .landing-segment__carrier-slot-indicator.is-occupied {
+  fill: var(--brand-blue) !important;
+  stroke: #ffffff !important;
+  stroke-width: 2.5 !important;
+}
+
+html[data-theme] .landing-segment.is-selected .landing-segment__wedge.is-occupied {
+  fill: var(--brand-blue) !important;
+}
+
+
+/* ==========================================================================
+   M6.6 — explicit Base Position L insertion checkpoint
+   ========================================================================== */
+.home-insertion-check {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 2px solid var(--calendar-not-loaded, #f4bf24);
+  border-radius: 12px;
+  background: color-mix(
+    in srgb,
+    var(--calendar-not-loaded, #f4bf24) 10%,
+    var(--theme-card-bg, #ffffff)
+  );
+}
+
+.home-insertion-check > span {
+  color: var(--theme-text-muted);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.055em;
+}
+
+.home-insertion-check > strong {
+  color: var(--theme-text-strong);
+  font-size: 0.88rem;
+}
+
+.home-insertion-check > small {
+  color: var(--theme-text-muted);
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+
+.home-insertion-check.is-ready {
+  border-color: var(--calendar-not-loaded, #f4bf24);
+}
+
+.home-insertion-check.is-confirmed {
+  border-color: var(--calendar-loaded, #59afe3);
+  background: color-mix(
+    in srgb,
+    var(--calendar-loaded, #59afe3) 12%,
+    var(--theme-card-bg, #ffffff)
+  );
+}
+
+/* Make the physical insertion location obvious on the carousel. */
+html[data-theme] .landing-segment.is-insertion-target .landing-position-l-marker__bar {
+  fill: var(--calendar-not-loaded, #f4bf24) !important;
+  stroke: var(--calendar-not-loaded, #f4bf24) !important;
+}
+
+html[data-theme] .landing-segment.is-insertion-target .landing-segment__base-position-indicator {
+  stroke: var(--calendar-not-loaded, #f4bf24) !important;
+  stroke-width: 4px !important;
+}
+
+html[data-theme] .landing-segment.is-insertion-target.is-insertion-detected .landing-position-l-marker__bar {
+  fill: var(--calendar-loaded, #59afe3) !important;
+  stroke: var(--calendar-loaded, #59afe3) !important;
+}
+
+html[data-theme] .landing-segment.is-insertion-target.is-insertion-detected .landing-segment__base-position-indicator {
+  stroke: var(--calendar-loaded, #59afe3) !important;
+}
+
+
+/* ======================================================================
+   M6.6 — caregiver medication verification on Home
+   ====================================================================== */
+.medication-verification-card {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border-color: color-mix(in srgb, var(--brand-gold, #d6a51d) 65%, var(--theme-card-border));
+}
+
+.medication-verification-card.has-mismatch {
+  border-color: var(--calendar-failed, #e52b32);
+}
+
+.medication-verification-card__header,
+.medication-verification-card__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.medication-verification-card__header > div {
+  display: grid;
+  gap: 3px;
+}
+
+.medication-verification-card__header > div > span,
+.medication-verification-card__expected > span {
+  color: var(--brand-navy);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.055em;
+}
+
+.medication-verification-card__header > div > strong {
+  color: var(--theme-text-strong);
+  font-size: 1rem;
+}
+
+.medication-verification-card__decision {
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.medication-verification-card__decision.is-match {
+  background: color-mix(in srgb, var(--calendar-dispensed, #12a65a) 14%, var(--theme-card-bg));
+  color: #167246;
+}
+
+.medication-verification-card__decision.is-mismatch {
+  background: color-mix(in srgb, var(--calendar-failed, #e52b32) 12%, var(--theme-card-bg));
+  color: var(--calendar-failed, #e52b32);
+}
+
+.medication-verification-card__decision.is-pending {
+  background: color-mix(in srgb, var(--calendar-not-loaded, #f4bf24) 18%, var(--theme-card-bg));
+  color: var(--theme-text-strong);
+}
+
+.medication-verification-card__pending-count,
+.medication-verification-card__guidance,
+.medication-verification-card__warning {
+  border-radius: 10px;
+  padding: 9px 11px;
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.medication-verification-card__pending-count,
+.medication-verification-card__guidance {
+  background: color-mix(in srgb, var(--brand-blue-soft, #dce8f4) 55%, var(--theme-card-bg));
+  color: var(--theme-text-muted);
+}
+
+.medication-verification-card__warning {
+  display: grid;
+  gap: 6px;
+  background: color-mix(in srgb, var(--calendar-failed, #e52b32) 8%, var(--theme-card-bg));
+  color: var(--theme-text-strong);
+}
+
+.medication-verification-card__warning label {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-weight: 600;
+}
+
+.medication-verification-card__warning input[type="checkbox"] {
+  width: 16px !important;
+  min-width: 16px !important;
+  height: 16px !important;
+  min-height: 16px !important;
+  margin: 1px 0 0;
+  padding: 0 !important;
+  accent-color: var(--brand-navy);
+}
+
+.medication-verification-card__facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.medication-verification-card__facts > div,
+.medication-verification-card__expected {
+  display: grid;
+  gap: 3px;
+}
+
+.medication-verification-card__facts small {
+  color: var(--theme-text-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.035em;
+}
+
+.medication-verification-card__facts strong,
+.medication-verification-card__expected strong {
+  color: var(--theme-text-strong);
+  font-size: 0.8rem;
+}
+
+.medication-verification-card__reject {
+  border-color: color-mix(in srgb, var(--calendar-failed, #e52b32) 45%, var(--theme-card-border));
+  color: var(--calendar-failed, #e52b32);
+}
+
+@media (max-width: 640px) {
+  .medication-verification-card__facts {
+    grid-template-columns: 1fr;
+  }
+
+  .medication-verification-card__actions > button {
+    flex: 1 1 100%;
+  }
+}
+
+
+/* ==========================================================================
+   M6.6 — authoritative Schedule-page typography + control restoration
+   Keep this block last so responsive/legacy rules cannot regress it again.
+   ========================================================================== */
+
+/* Progress strip: all STEP labels and titles match the calendar-day numbers. */
+.v5-progress__eyebrow,
+.v5-progress__copy small,
+.v5-progress__copy > span,
+.v5-progress__copy strong {
+  font-size: 0.72rem !important;
+  line-height: 1.25 !important;
+}
+
+.v5-progress__copy {
+  row-gap: 8px !important;
+}
+
+/* Preserve STEP 1 / STEP 2 / STEP 3 / STEP 4 text at compact widths. */
+@media (max-width: 760px) {
+  .v5-progress__copy small,
+  .v5-progress__copy > span {
+    display: block !important;
+  }
+
+  .v5-progress__copy strong {
+    max-width: none !important;
+    font-size: 0.72rem !important;
+    line-height: 1.25 !important;
+  }
+}
+
+/* Calendar numbers remain the typography reference for Schedule. */
+.schedule-card--workflow .v5-calendar-pane .calendar-day {
+  font-size: 0.72rem !important;
+}
+
+/* Upcoming preparations: date and medication/time detail match calendar numbers. */
+.schedule-card--workflow .v5-preparation-date-row strong,
+.schedule-card--workflow .v5-preparation-date-row small {
+  font-size: 0.72rem !important;
+  line-height: 1.25 !important;
+}
+
+.schedule-card--workflow .v5-preparation-date-row strong {
+  font-weight: 700 !important;
+}
+
+.schedule-card--workflow .v5-preparation-date-row small {
+  font-weight: 400 !important;
+}
+
+/* Keep View all equal to the UPCOMING PREPARATIONS heading. */
+.schedule-card--workflow .dose-summary-heading,
+.schedule-card--workflow .v5-upcoming-preparations .text-action {
+  font-size: 0.58rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.04em !important;
+}
+
+/* Legend typography matches calendar numbers; markers remain solid circles. */
+.schedule-card--workflow .calendar-legend {
+  gap: 10px 16px !important;
+  font-size: 0.72rem !important;
+  line-height: 1.25 !important;
+}
+
+.schedule-card--workflow .calendar-legend > span {
+  gap: 6px !important;
+}
+
+.schedule-card--workflow .calendar-legend__dot,
+.schedule-card--workflow .calendar-legend__dot.is-dispensed,
+.schedule-card--workflow .calendar-legend__dot.is-failed,
+.schedule-card--workflow .calendar-legend__dot.is-loaded,
+.schedule-card--workflow .calendar-legend__dot.is-not-loaded {
+  width: 11px !important;
+  min-width: 11px !important;
+  height: 11px !important;
+  min-height: 11px !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  box-shadow: none !important;
+}
+
+/* ========================================================================== 
+   M6.6 GLOBAL UI REGRESSION GUARD — 2026-08-29
+   Consolidates previously approved visual behavior after feature merges.
+   Keep this block at the end of styles.css.
+   ========================================================================== */
+
+/* Home: approved primary headline sizing. */
+.summary-card__primary {
+  font-size: clamp(1.15rem, 1.55vw, 1.5rem) !important;
+}
+
+/* Home carousel status text matches Device controls reference size. */
+.carousel-card__status > span,
+.carousel-card__status .home-state {
+  font-size: var(--home-reference-label-size, 0.86rem) !important;
+  line-height: 1.25;
+}
+.carousel-card__status .home-state {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 5px 10px;
+  white-space: nowrap;
+}
+
+/* Medications page: approved explanatory text sizing. */
+.medications-page__header p,
+.medication-empty-state p,
+.medications-page .v5-page-intro > p {
+  font-size: 1rem !important;
+  line-height: 1.45;
+}
+
+/* Medication list: one readable scale, metadata regular, medication name bold. */
+.medication-page-row strong,
+.medication-page-row span,
+.medication-page-row__action {
+  font-size: 0.88rem !important;
+  line-height: 1.3;
+}
+.medication-list-card__heading span {
+  min-width: 28px;
+  height: 28px;
+  font-size: 0.88rem !important;
+}
+.medication-page-row__copy > span,
+.medication-page-row__copy > span *,
+.medication-page-row__copy .schedule-edit-hint,
+.medication-page-row__meta span {
+  font-weight: 400 !important;
+}
+.medication-page-row__copy > strong,
+.medication-page-row > strong {
+  font-weight: 700 !important;
+}
+
+/* Add Medication: previously approved +20% field typography. */
+.medication-wizard__fields label {
+  font-size: 0.936rem !important;
+}
+.medication-wizard__fields input,
+.medication-wizard__fields select {
+  font-size: 0.936rem !important;
+}
+.medication-wizard__actions > .primary-button,
+.medication-wizard__actions > .secondary-button {
+  font-size: 0.912rem !important;
+}
+
+/* Add Medication: New badge must remain elliptical at every size. */
+.medication-wizard__pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  width: auto !important;
+  min-width: 48px;
+  height: 28px !important;
+  min-height: 28px;
+  padding: 0 12px !important;
+  border-radius: 999px !important;
+  white-space: nowrap;
+  aspect-ratio: auto !important;
+  flex: 0 0 auto;
+}
+
+/* Schedule/Preparation progress: all text must match the calendar number size. */
+.v5-progress__eyebrow,
+.v5-progress__copy small,
+.v5-progress__copy strong {
+  font-size: 0.72rem !important;
+  line-height: 1.25 !important;
+}
+.v5-progress__copy {
+  row-gap: 8px !important;
+}
+
+/* Schedule page supporting text must not collapse at responsive breakpoints. */
+.schedule-card--workflow .v5-preparation-date-row strong,
+.schedule-card--workflow .v5-preparation-date-row small,
+.schedule-card--workflow .dose-summary-heading,
+.schedule-card--workflow .empty-summary,
+.schedule-card--workflow .dose-summary-row,
+.schedule-card--workflow .calendar-legend {
+  font-size: 0.72rem !important;
+}
+.schedule-card--workflow .v5-preparation-date-row small {
+  font-weight: 400 !important;
+}
+
+/* Continue buttons do not contain visual arrows; code labels are also restored. */
+.v5-flow-footer .primary-button,
+.v5-flow-footer .secondary-button {
+  min-height: 40px;
+}
+
+/* Compact header: one row, logo/title left and theme toggle right. */
+@media (max-width: 760px) {
+  .app-page-header {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: flex-end !important;
+    justify-content: space-between !important;
+    gap: 12px;
+    min-height: 104px;
+    padding: 8px 12px 10px;
+  }
+  .app-page-header__title {
+    display: grid !important;
+    flex: 1 1 auto;
+    width: auto !important;
+    min-width: 0;
+    gap: 1px;
+    justify-items: start;
+    align-content: end;
+  }
+  .app-mobile-brand {
+    display: flex !important;
+    justify-self: start;
+    align-items: center;
+    justify-content: flex-start;
+    width: auto !important;
+    margin: 0 0 6px;
+  }
+  .app-mobile-brand__image {
+    width: 42px !important;
+    height: 42px !important;
+    max-width: 42px !important;
+    max-height: 42px !important;
+    margin: 0;
+    object-fit: contain;
+  }
+  .landing-header-actions {
+    display: flex !important;
+    flex: 0 0 auto;
+    width: auto !important;
+    align-self: flex-end;
+    justify-content: flex-end !important;
+    flex-wrap: nowrap !important;
+    margin: 0 0 4px;
+  }
+  .theme-toggle { flex: 0 0 auto; white-space: nowrap; }
+
+  /* Mobile bottom navigation: no decorative dots. */
+  .app-sidebar__nav-dot { display: none !important; }
+  .app-sidebar__nav button { gap: 0 !important; }
+
+  .medication-wizard__top .medication-wizard__pill {
+    align-self: flex-start !important;
+    width: auto !important;
+    min-width: 48px;
+    height: 28px !important;
+    min-height: 28px;
+    padding: 0 12px !important;
+    border-radius: 999px !important;
+  }
+
+  /* Do not let compact rules re-shrink progress text. */
+  .v5-progress__eyebrow,
+  .v5-progress__copy small,
+  .v5-progress__copy strong {
+    font-size: 0.72rem !important;
+  }
+}
+
+/* Intermediate widths retain a proper vertical sidebar. */
+@media (min-width: 761px) and (max-width: 900px) {
+  .app-frame {
+    display: grid !important;
+    grid-template-columns: 168px minmax(0, 1fr) !important;
+    padding-bottom: 0 !important;
+  }
+  .app-sidebar {
+    position: sticky !important;
+    top: 0 !important;
+    right: auto !important;
+    bottom: auto !important;
+    left: auto !important;
+    z-index: 20;
+    display: flex !important;
+    flex-direction: column !important;
+    width: auto !important;
+    height: 100vh !important;
+    padding: 18px 10px 14px !important;
+    border-top: 0 !important;
+    border-right: 1px solid var(--theme-divider) !important;
+    border-bottom: 0 !important;
+    background: var(--theme-card-bg) !important;
+    overflow: hidden;
+  }
+  .app-sidebar__brand,
+  .app-sidebar__system { display: block !important; }
+  .app-sidebar__system { margin-top: auto; }
+  .app-sidebar__nav {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 4px !important;
+    margin-top: 6px !important;
+    overflow: visible !important;
+  }
+  .app-sidebar__nav button {
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 38px !important;
+    padding: 0 10px !important;
+    border-radius: 7px;
+    font-size: var(--home-reference-label-size, 0.86rem) !important;
+    line-height: 1.15;
+    text-align: left !important;
+    white-space: normal;
+  }
+  .app-sidebar__nav-dot { display: inline-block !important; }
+  .app-page-header { min-height: 72px; }
+}
+
+/* Resized desktop: prevent card overlap before mobile mode. */
+@media (max-width: 1100px) and (min-width: 901px) {
+  .landing-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 16px;
+  }
+  .landing-column,
+  .landing-column--schedule {
+    grid-column: 1 !important;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .landing-column > *,
+  .carousel-card,
+  .landing-carousel-wrap,
+  .landing-card,
+  .schedule-card {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .carousel-card,
+  .landing-carousel-wrap { overflow: hidden; }
+  .landing-carousel {
+    display: block;
+    width: min(100%, 560px);
+    max-width: 100%;
+    height: auto;
+    margin-inline: auto;
+    overflow: hidden;
+  }
+}
+
+/* ========================================================================== 
+   M6.6 — authoritative responsive layout contract
+   Restores previously approved card ordering and prevents card overlap while
+   resizing from full desktop down to the smallest supported viewport.
+   Keep this block LAST so older responsive rules cannot override it.
+   ========================================================================== */
+
+/* All Home-grid children must be allowed to shrink inside their tracks. */
+.landing-grid,
+.landing-column,
+.landing-column > *,
+.landing-card,
+.carousel-card,
+.schedule-card,
+.home-insertion-card,
+.home-medication-verification {
+  min-width: 0 !important;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.landing-column {
+  width: 100%;
+}
+
+/* Prevent long workflow/status text from forcing cards outside their column. */
+.landing-card,
+.home-insertion-card,
+.home-medication-verification,
+.summary-card__primary,
+.summary-card__secondary,
+.prescription-row,
+.dose-summary-row {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+/* Wide desktop: retain the intended three-column Home layout. */
+@media (min-width: 1321px) {
+  .landing-grid {
+    display: grid !important;
+    grid-template-columns:
+      minmax(420px, 1.08fr)
+      minmax(340px, 0.90fr)
+      minmax(340px, 0.90fr) !important;
+    gap: 14px !important;
+    align-items: start !important;
+  }
+
+  .landing-column--device { grid-column: 1 !important; }
+  .landing-column--summary { grid-column: 2 !important; }
+  .landing-column--schedule { grid-column: 3 !important; }
+}
+
+/* Reduced desktop: device + summary side by side, Calendar below both. */
+@media (min-width: 1101px) and (max-width: 1320px) {
+  .landing-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr) !important;
+    gap: 14px !important;
+    align-items: start !important;
+  }
+
+  .landing-column--device {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+  }
+
+  .landing-column--summary {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+  }
+
+  .landing-column--schedule {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    width: 100% !important;
+  }
+}
+
+/*
+ * Resized desktop + intermediate sidebar mode:
+ * collapse Home to one column before the cards can overlap.
+ */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .landing-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 14px !important;
+    align-items: start !important;
+  }
+
+  .landing-column--device,
+  .landing-column--summary,
+  .landing-column--schedule {
+    grid-column: 1 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* Preserve the approved vertical order. */
+  .landing-column--device { grid-row: 1 !important; }
+  .landing-column--summary { grid-row: 2 !important; }
+  .landing-column--schedule { grid-row: 3 !important; }
+
+  .carousel-card,
+  .schedule-card,
+  .home-insertion-card,
+  .home-medication-verification {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .landing-carousel-wrap {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+  }
+
+  .landing-carousel {
+    display: block;
+    width: min(100%, 560px) !important;
+    max-width: 100% !important;
+    height: auto !important;
+    margin-inline: auto;
+  }
+}
+
+/*
+ * Mobile / smallest view:
+ * keep each semantic column intact.  Do NOT use display:contents on the
+ * summary column because that lets its cards jump ahead of the Carousel.
+ */
+@media (max-width: 760px) {
+  .landing-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+
+  .landing-column--device,
+  .landing-column--summary,
+  .landing-column--schedule {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    gap: 10px !important;
+  }
+
+  /* Stable mobile order: Carousel/controls → summary cards → Calendar. */
+  .landing-column--device { order: 1 !important; }
+  .landing-column--summary { order: 2 !important; }
+  .landing-column--schedule { order: 3 !important; }
+
+  /* Neutralize the older per-card ordering rules. */
+  .next-dose-card,
+  .alert-summary-card,
+  .home-medication-verification,
+  .prescriptions-card,
+  .home-insertion-card,
+  .schedule-card--home {
+    order: initial !important;
+  }
+
+  /* Preserve the intended order inside the summary column. */
+  .next-dose-card { order: 1 !important; }
+  .alert-summary-card { order: 2 !important; }
+  .home-medication-verification { order: 3 !important; }
+  .prescriptions-card { order: 4 !important; }
+  .home-insertion-card { order: 5 !important; }
+
+  .carousel-card,
+  .schedule-card--home,
+  .home-insertion-card,
+  .home-medication-verification,
+  .next-dose-card,
+  .alert-summary-card,
+  .prescriptions-card {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin-inline: 0 !important;
+  }
+
+  .landing-carousel-wrap {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+  }
+
+  .landing-carousel {
+    display: block;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    margin-inline: auto;
+  }
+
+  /* Device controls remain directly below the Carousel and cannot overflow. */
+  .mechanical-controls-card,
+  .device-controls,
+  .device-controls__panel,
+  .mechanical-pad {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+  }
+
+  .mechanical-pad {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-template-areas:
+      "eject . load"
+      "cw home ccw" !important;
+    column-gap: 4px !important;
+  }
+
+  .mechanical-action {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    font-size: 0.68rem !important;
+  }
+
+  /* Bottom navigation retains the previous no-dot correction. */
+  .app-sidebar__nav-dot {
+    display: none !important;
+  }
+
+  .app-sidebar__nav button {
+    gap: 0 !important;
+    min-width: 0 !important;
+  }
+}
+
+/* Extra-small protection against horizontal page overflow. */
+@media (max-width: 420px) {
+  .app-frame__workspace,
+  .landing-workspace {
+    padding-left: 6px !important;
+    padding-right: 6px !important;
+  }
+
+  .landing-card,
+  .carousel-card,
+  .schedule-card,
+  .home-insertion-card,
+  .home-medication-verification {
+    border-radius: 12px;
+  }
+
+  .mechanical-action__icon {
+    width: 46px !important;
+    height: 46px !important;
+    font-size: 1.55rem !important;
+  }
+
+  .mechanical-action--home .mechanical-action__icon {
+    width: 44px !important;
+    height: 44px !important;
+    font-size: 1.45rem !important;
+  }
+}
+
+
+/* M6.6 — explicit post-dispense pickup lifecycle on Home. */
+.home-pickup-card {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border-color: color-mix(in srgb, var(--brand-gold, #f4bf24) 55%, var(--theme-card-border));
+}
+
+.home-pickup-card__heading,
+.home-pickup-card__facts,
+.home-pickup-card__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.home-pickup-card__eyebrow {
+  display: block;
+  color: var(--brand-navy);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.home-pickup-card__heading strong {
+  color: var(--theme-text-strong);
+  font-size: 1rem;
+}
+
+.home-pickup-card__state {
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: var(--theme-card-bg-soft);
+  color: var(--theme-text-muted);
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.home-pickup-card__state.is-present {
+  background: color-mix(in srgb, var(--brand-gold, #f4bf24) 22%, var(--theme-card-bg));
+  color: #7a5700;
+}
+
+.home-pickup-card__facts > div {
+  display: grid;
+  gap: 3px;
+  min-width: 120px;
+}
+
+.home-pickup-card__facts small {
+  color: var(--theme-text-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.home-pickup-card__facts strong {
+  color: var(--theme-text-strong);
+  font-size: 0.82rem;
+}
+
+.home-pickup-card__guidance {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--brand-gold, #f4bf24) 10%, var(--theme-card-bg));
+  color: var(--theme-text-muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.home-pickup-card__actions {
+  justify-content: flex-end;
+}
+
+@media (max-width: 760px) {
+  .home-pickup-card__actions > button {
+    width: 100%;
+  }
+}
+
+
+/* ==========================================================================
+   M6.6 — multiple preparation time slots on one selected date
+   ========================================================================== */
+.preparation-slot-row__status {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin-top: 4px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: var(--theme-card-bg-soft);
+  color: var(--theme-text-muted);
+  font-size: 0.72rem;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.preparation-slot-row__status.is-assigned {
+  background: color-mix(in srgb, var(--brand-navy) 12%, var(--theme-card-bg));
+  color: var(--brand-navy);
+}
+
+.preparation-slot-row__status.is-ready {
+  background: color-mix(in srgb, #2a9d67 15%, var(--theme-card-bg));
+  color: #17643f;
+}
+
+.preparation-slot-row__status.is-inserted-not-ready {
+  background: color-mix(in srgb, var(--brand-gold, #f4bf24) 18%, var(--theme-card-bg));
+  color: #765400;
+}
+
+.v5-flow-footer--end {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+
+/* ======================================================================
+   M6.6 — corrected Schedule Step 1 selection outline
+   Scope this to the workflow Schedule calendar only.
+   Use a real outline rather than box-shadow so calendar status/today rules
+   cannot suppress the visible selection line.
+   ====================================================================== */
+html[data-theme] .schedule-card--workflow
+.v5-calendar-pane .calendar-day.is-selected {
+  outline: 4px solid #000000 !important;
+  outline-offset: 0 !important;
+}
+
+/* Selected Today keeps its distinct dark-blue rectangular fill while using
+   the same black 4px selection outline. */
+html[data-theme] .schedule-card--workflow
+.v5-calendar-pane .calendar-day.is-selected.is-today,
+html[data-theme] .schedule-card--workflow
+.v5-calendar-pane .calendar-day.is-today.is-selected {
+  outline: 4px solid #000000 !important;
+  outline-offset: 0 !important;
+}

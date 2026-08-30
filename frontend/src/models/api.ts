@@ -224,6 +224,27 @@ export interface RefillOverviewResponse {
   active: LoadWorkflowResponse | null;
 }
 
+export interface PreGateConfirmationResponse {
+  confirmation_id: number;
+  event_key: string;
+  scheduled_dose_ids: number[];
+  container_id: string;
+  requested_at: string;
+  expires_at: string;
+  state: string;
+  advisory_decision: string | null;
+  override_acknowledged: boolean;
+  actor_id: string;
+  actor_role: string;
+}
+
+export interface PreGateConfirmationDecisionRequest {
+  approved: boolean;
+  override_mismatch_acknowledged?: boolean;
+  actor_id?: string;
+  actor_role?: string;
+}
+
 export interface DoseStatusItemResponse {
   scheduled_dose_id: number;
   schedule_id: number;
@@ -232,9 +253,18 @@ export interface DoseStatusItemResponse {
   container_id: string | null;
 }
 
+export interface DoseEventStatusItemResponse {
+  event_key: string;
+  scheduled_dose_ids: number[];
+  due_at: string;
+  state: string;
+  container_id: string | null;
+}
+
 export interface DoseWorkflowOverviewResponse {
   now: string;
   doses: DoseStatusItemResponse[];
+  events: DoseEventStatusItemResponse[];
 }
 
 export interface DoseTickResponse {
@@ -251,6 +281,66 @@ export interface PreparationEventResponse {
   scheduled_dose_ids: number[];
   assigned_container_id: string | null;
   readiness: string;
+}
+
+export interface PreparationMedicationResponse {
+  medication_id: number;
+  medication_name: string;
+  strength: string | null;
+  form: string | null;
+  quantity: number;
+  notes: string | null;
+  meal_context: string | null;
+}
+
+export interface PreparationTimeSlotResponse {
+  event_key: string;
+  due_at: string;
+  scheduled_dose_ids: number[];
+  items: PreparationMedicationResponse[];
+  meal_context: string | null;
+  assigned_container_id: string | null;
+  readiness: string;
+}
+
+export type PreparationContainerState =
+  | "UNASSIGNED"
+  | "ASSIGNED"
+  | "ASSIGNED_INSERTED";
+
+export interface PreparationContainerResponse {
+  container_id: string;
+  state: PreparationContainerState;
+  selectable: boolean;
+  selected: boolean;
+  linked_event_key: string | null;
+  preparation_due_at: string | null;
+  medication_names: string[];
+  base_position: string | null;
+}
+
+export interface PreparationDetailResponse {
+  event: PreparationTimeSlotResponse;
+  containers: PreparationContainerResponse[];
+}
+
+export interface PreparationSaveRequest {
+  event_key: string;
+  items: Array<{ medication_id: number; quantity: number }>;
+  container_id: string | null;
+  actor_id?: string;
+  actor_role?: string;
+}
+
+export interface PreparationSaveResponse {
+  preparation_id: number;
+  event_key: string;
+  container_id: string | null;
+  assigned: boolean;
+}
+
+export interface PreparationCalendarResponse {
+  dates: string[];
 }
 
 export interface ContainerRecoveryResponse {

@@ -22,6 +22,9 @@ interface Props {
   prescription?: PrescriptionResponse | null;
   medicationSchedules?: ScheduleResponse[];
   prescriptionId?: number | null;
+  preferredStartDate?: string | null;
+  initialStep?: 1 | 2 | 3 | 4;
+  knownManufacturers?: string[];
 }
 
 const STEP_TITLES = ["Medication", "Instructions / dose", "Schedule", "Review"];
@@ -41,7 +44,15 @@ const FORM_OPTIONS: Array<{ value: MedicationForm; label: string; singular: stri
   { value: "PACKET", label: "Individual packet", singular: "packet", plural: "packets" },
 ];
 
-const MANUFACTURERS = ["Bayer", "GSK", "Johnson & Johnson", "Merck", "Novartis", "Pfizer", "Sanofi"];
+const DEFAULT_MANUFACTURERS = [
+  "Bayer",
+  "GSK",
+  "Johnson & Johnson",
+  "Merck",
+  "Novartis",
+  "Pfizer",
+  "Sanofi",
+];
 
 const DEFAULT_TIMES: Record<Exclude<FrequencyCode, "AS_NEEDED">, string[]> = {
   ONCE_DAILY: ["08:00"],
@@ -49,6 +60,14 @@ const DEFAULT_TIMES: Record<Exclude<FrequencyCode, "AS_NEEDED">, string[]> = {
   THREE_TIMES_DAILY: ["06:00", "12:00", "18:00"],
   EVERY_6_HOURS: ["06:00", "12:00", "18:00", "00:00"],
   EVERY_4_HOURS: ["06:00", "10:00", "14:00", "18:00", "22:00", "02:00"],
+};
+
+type MealAnchoredFrequency = "ONCE_DAILY" | "TWICE_DAILY" | "THREE_TIMES_DAILY";
+
+const MEAL_ANCHOR_TIMES: Record<MealAnchoredFrequency, string[]> = {
+  ONCE_DAILY: ["06:00"],
+  TWICE_DAILY: ["06:00", "18:00"],
+  THREE_TIMES_DAILY: ["06:00", "12:00", "18:00"],
 };
 
 function localTodayText() {
@@ -109,11 +128,28 @@ function addMinutes(time: string, minutes: number) {
 
 function defaultTimes(frequency: FrequencyCode, mealRelationship: MealRelationship) {
   if (frequency === "AS_NEEDED") return [];
-  const base = DEFAULT_TIMES[frequency];
-  if (!["ONCE_DAILY", "TWICE_DAILY", "THREE_TIMES_DAILY"].includes(frequency)) return [...base];
-  if (mealRelationship === "BEFORE_MEAL") return base.map((time) => addMinutes(time, -30));
-  if (mealRelationship === "AFTER_MEAL") return base.map((time) => addMinutes(time, 30));
-  return [...base];
+
+  const standardTimes = DEFAULT_TIMES[frequency];
+  const mealAnchored =
+    frequency === "ONCE_DAILY" ||
+    frequency === "TWICE_DAILY" ||
+    frequency === "THREE_TIMES_DAILY";
+
+  if (!mealAnchored || mealRelationship === "NONE") {
+    return [...standardTimes];
+  }
+
+  const mealTimes = MEAL_ANCHOR_TIMES[frequency];
+
+  if (mealRelationship === "BEFORE_MEAL") {
+    return mealTimes.map((time) => addMinutes(time, -30));
+  }
+
+  if (mealRelationship === "AFTER_MEAL") {
+    return mealTimes.map((time) => addMinutes(time, 30));
+  }
+
+  return [...mealTimes];
 }
 
 function timeContext(frequency: FrequencyCode, index: number, mealRelationship: MealRelationship) {
@@ -156,6 +192,9 @@ export function NewMedicationFlow({
   prescription = null,
   medicationSchedules = [],
   prescriptionId = null,
+  preferredStartDate = null,
+  initialStep = 1,
+  knownManufacturers = [],
 }: Props) {
   const editing = medication !== null;
   const parsedStrength = parseStrength(medication?.strength);
@@ -164,13 +203,20 @@ export function NewMedicationFlow({
     ? "LIMITED"
     : "LIFETIME");
   const initialQuantity = prescription?.dose_quantity ?? medicationSchedules[0]?.quantity ?? 1;
-  const initialStartDate = prescription?.start_date ?? medicationSchedules[0]?.start_date ?? localTodayText();
-  const initialEndDate = prescription?.end_date ?? medicationSchedules.find((item) => item.end_date)?.end_date ?? null;
+  const derivedStartDate =
+    prescription?.start_date ??
+    medicationSchedules[0]?.start_date ??
+    preferredStartDate ??
+    localTodayText();
+  const initialEndDate =
+    prescription?.end_date ??
+    medicationSchedules.find((item) => item.end_date)?.end_date ??
+    null;
   const estimatedCourse = prescription?.course_quantity ?? (initialEndDate && dailyDoseCount(initialFrequency)
     ? Math.max(
         1,
         Math.round(
-          ((new Date(`${initialEndDate}T12:00:00`).getTime() - new Date(`${initialStartDate}T12:00:00`).getTime()) /
+          ((new Date(`${initialEndDate}T12:00:00`).getTime() - new Date(`${derivedStartDate}T12:00:00`).getTime()) /
             86_400_000 + 1) *
             initialQuantity *
             (dailyDoseCount(initialFrequency) ?? 1),
@@ -178,7 +224,7 @@ export function NewMedicationFlow({
       )
     : 30);
 
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(initialStep);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [impact, setImpact] = useState<PrescriptionImpactResponse | null>(null);
@@ -188,13 +234,29 @@ export function NewMedicationFlow({
   const [strengthValue, setStrengthValue] = useState(parsedStrength.value);
   const [strengthUnit, setStrengthUnit] = useState<StrengthUnit>(parsedStrength.unit);
   const [form, setForm] = useState<MedicationForm>(inferForm(medication?.form));
-  const initialManufacturer = medication?.manufacturer ?? "";
+  const initialManufacturer = medication?.manufacturer?.trim() ?? "";
+  const manufacturers = useMemo(() => {
+    const options: string[] = [];
+    const seen = new Set<string>();
+
+    function add(value: string | null | undefined) {
+      const manufacturer = value?.trim();
+      if (!manufacturer) return;
+      const key = manufacturer.toLocaleLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      options.push(manufacturer);
+    }
+
+    DEFAULT_MANUFACTURERS.forEach(add);
+    knownManufacturers.forEach(add);
+    add(initialManufacturer);
+    return options;
+  }, [initialManufacturer, knownManufacturers]);
   const [manufacturerChoice, setManufacturerChoice] = useState(
-    initialManufacturer && !MANUFACTURERS.includes(initialManufacturer) ? "OTHER" : initialManufacturer,
+    initialManufacturer && manufacturers.includes(initialManufacturer) ? initialManufacturer : "",
   );
-  const [manufacturerOther, setManufacturerOther] = useState(
-    initialManufacturer && !MANUFACTURERS.includes(initialManufacturer) ? initialManufacturer : "",
-  );
+  const [manufacturerOther, setManufacturerOther] = useState("");
 
   const [quantity, setQuantity] = useState(initialQuantity);
   const [frequency, setFrequency] = useState<FrequencyCode>(initialFrequency);
@@ -204,7 +266,7 @@ export function NewMedicationFlow({
   const [instructions, setInstructions] = useState(
     prescription?.instructions ?? medicationSchedules.find((item) => item.instructions)?.instructions ?? "",
   );
-  const [startDate, setStartDate] = useState(initialStartDate);
+  const [startDate, setStartDate] = useState(derivedStartDate);
   const [durationType, setDurationType] = useState<PrescriptionDurationType>(
     prescription?.duration_type ?? medicationSchedules.find((item) => item.duration_type)?.duration_type ?? initialDuration,
   );
@@ -371,7 +433,7 @@ export function NewMedicationFlow({
 
     setError(null);
     if (step < 4) {
-      setStep((value) => value + 1);
+      setStep((value) => Math.min(4, value + 1) as 1 | 2 | 3 | 4);
       return;
     }
 
@@ -453,7 +515,7 @@ export function NewMedicationFlow({
                 Manufacturer <span className="field-optional">optional</span>
                 <select value={manufacturerChoice} onChange={(event) => setManufacturerChoice(event.target.value)}>
                   <option value="">Not specified</option>
-                  {MANUFACTURERS.map((item) => <option key={item} value={item}>{item}</option>)}
+                  {manufacturers.map((item) => <option key={item} value={item}>{item}</option>)}
                   <option value="OTHER">Other…</option>
                 </select>
               </label>
@@ -626,7 +688,7 @@ export function NewMedicationFlow({
             {step === 1 ? (
               <button type="button" className="secondary-button" onClick={onCancel}>Cancel</button>
             ) : (
-              <button type="button" className="secondary-button" onClick={() => { setError(null); setStep((value) => value - 1); }}>Back</button>
+              <button type="button" className="secondary-button" onClick={() => { setError(null); setStep((value) => Math.max(1, value - 1) as 1 | 2 | 3 | 4); }}>Back</button>
             )}
             <button className="primary-button" disabled={saving || impactLoading} type="submit">
               {step === 1 ? "Continue" : step === 2 ? "Schedule" : step === 3 ? "Review" : saving ? "Saving…" : editing ? "Save changes" : "Save medication"}

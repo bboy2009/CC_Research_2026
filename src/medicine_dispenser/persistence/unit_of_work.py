@@ -16,6 +16,7 @@ from medicine_dispenser.persistence.repositories import (
     PatientRepository,
     PlacementRepository,
     PreGateConfirmationRepository,
+    PreparationPlanRepository,
     PrescriptionRepository,
     ScheduledDoseRepository,
     ScheduleRepository,
@@ -94,6 +95,10 @@ class SqliteUnitOfWork:
     @property
     def dose_assignments(self) -> DoseAssignmentRepository:
         return DoseAssignmentRepository(self._active_connection)
+
+    @property
+    def preparation_plans(self) -> PreparationPlanRepository:
+        return PreparationPlanRepository(self._active_connection)
 
     @property
     def containers(self) -> ContainerRepository:
