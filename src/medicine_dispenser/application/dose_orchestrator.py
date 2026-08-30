@@ -150,9 +150,8 @@ class DoseOrchestrator:
                 container_ids = {
                     assignment.container_id
                     for member in members
-                    if (assignment := uow.dose_assignments.get_for_dose(
-                        member.scheduled_dose_id
-                    )) is not None
+                    if (assignment := uow.dose_assignments.get_for_dose(member.scheduled_dose_id))
+                    is not None
                 }
                 container_id = next(iter(container_ids)) if len(container_ids) == 1 else None
                 events.append(

@@ -24,7 +24,6 @@ def _service(tmp_path: Path) -> tuple[SimulatorDevelopmentService, Database]:
     return service, database
 
 
-
 def test_fresh_simulator_initializes_at_trusted_home(tmp_path: Path) -> None:
     service, _database = _service(tmp_path)
 
@@ -35,7 +34,6 @@ def test_fresh_simulator_initializes_at_trusted_home(tmp_path: Path) -> None:
     assert status.slot_at_position_l == 1
     assert status.position_l_state == "EMPTY"
     assert status.position_l_container_id is None
-
 
 
 def test_persisted_home_is_recognized_after_restart(tmp_path: Path) -> None:
